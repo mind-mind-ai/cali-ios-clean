@@ -49,11 +49,13 @@ struct RootContainerView: View {
     @EnvironmentObject var store: CaliStore
     @EnvironmentObject var timer: TimerController
     @ObservedObject private var notif = NotificationManager.shared
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var activeTab: MainTab = .calendar
     @State private var externalEditDateKey: String?
     @State private var showNotificationsSheet = false
+    @State private var showLanguageSheet = false
     @Namespace private var dockNamespace
 
     private var isRegular: Bool { sizeClass == .regular }
@@ -91,13 +93,23 @@ struct RootContainerView: View {
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
             }
+        
         }
         .sheet(isPresented: $showNotificationsSheet) {
             NotificationSettingsSheet()
                 .environmentObject(store)
         }
+        .sheet(isPresented: $showLanguageSheet) {
+            LanguagePickerSheet()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+        }
         .onOpenURL { url in
             handleDeepLink(url)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .caliOpenTodayEditor)) { _ in
+            selectTab(.calendar)
+            externalEditDateKey = CaliDate.iso(Date())
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             timer.reconcileAfterBackground()
@@ -162,7 +174,7 @@ struct RootContainerView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(CaliTheme.fgStrong)
                 if isRegular {
-                    Text("Calisthenics · Kalenteri · Taidot · Ajastin · Tilastot")
+                    Text("Calisthenics · \(lang.t("Kalenteri")) · \(lang.t("Taidot")) · \(lang.t("Ajastin")) · \(lang.t("Tilastot"))")
                         .font(.system(size: 10.5))
                         .foregroundStyle(CaliTheme.fgDim)
                 } else {
@@ -193,6 +205,30 @@ struct RootContainerView: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showLanguageSheet = true
+            } label: {
+                VStack(spacing: -1) {
+                    Text(lang.current.flag)
+                        .font(.system(size: 12.5))
+                        .lineLimit(1)
+                    Text(lang.current.shortCode)
+                        .font(.system(size: 7.5, weight: .bold))
+                        .foregroundStyle(CaliTheme.fgStrong)
+                        .lineLimit(1)
+                }
+                .frame(width: 34, height: 34)
+                .background {
+                    Circle()
+                        .fill(CaliTheme.card2)
+                        .overlay(Circle().fill(CaliTheme.glassSheen))
+                }
+                .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: CaliTheme.todayBlue, strong: false), lineWidth: 0.9))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(lang.t("Valitse kieli"))
 
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -315,7 +351,7 @@ struct RootContainerView: View {
                     }
                 }
 
-                Text(tab.title)
+                Text(lang.tabTitle(tab))
                     .font(.system(size: isRegular ? 10.5 : 9.5, weight: isSel ? .semibold : .medium))
                     .foregroundStyle(isSel ? CaliTheme.fgStrong : CaliTheme.fgDim)
                     .lineLimit(1)

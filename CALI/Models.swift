@@ -12,7 +12,7 @@ enum CaliConstants {
 }
 
 enum WorkoutType: String, CaseIterable, Codable, Identifiable {
-    case push, pull, leg, core, upper, full, skill, rest, sick, miss
+    case push, pull, leg, legcore, core, upper, full, skill, rest, sick, miss
 
     var id: String { rawValue }
 
@@ -21,6 +21,7 @@ enum WorkoutType: String, CaseIterable, Codable, Identifiable {
         case .push: "Push"
         case .pull: "Pull"
         case .leg: "Leg"
+        case .legcore: "Leg/Core"
         case .core: "Core"
         case .upper: "Upper"
         case .full: "Full"
@@ -40,6 +41,7 @@ enum WorkoutType: String, CaseIterable, Codable, Identifiable {
         case .push: "PUSH"
         case .pull: "PULL"
         case .leg: "LEG"
+        case .legcore: "L/C"
         case .core: "CORE"
         case .upper: "UP"
         case .full: "FULL"
@@ -52,7 +54,7 @@ enum WorkoutType: String, CaseIterable, Codable, Identifiable {
 
     var isDone: Bool {
         switch self {
-        case .push, .pull, .leg, .core, .upper, .full, .skill: true
+        case .push, .pull, .leg, .legcore, .core, .upper, .full, .skill: true
         case .rest, .sick, .miss: false
         }
     }
@@ -62,7 +64,7 @@ enum WorkoutType: String, CaseIterable, Codable, Identifiable {
     }
 
     static var workoutCases: [WorkoutType] {
-        [.push, .pull, .leg, .core, .upper, .full, .skill]
+        [.push, .pull, .leg, .legcore, .core, .upper, .full, .skill]
     }
 }
 
@@ -307,12 +309,12 @@ enum CaliDefaults {
     ]
 
     static let weeklyPlan: [WeeklyPlanDay] = [
-        WeeklyPlanDay(code: "MA", title: "Upper Body Push · Voima", detail: "Wall HSPU / Pike-punnerrukset, renkailla dipit & liukupunnerrus, erillinen keski-olkapää kumilla + puolikkaat loppuun.", intensity: 3),
+        WeeklyPlanDay(code: "MA", title: "Upper Body Push · Voima", detail: "Wall HSPU / Pike-punnerrukset, renkailla dipit & liukupunnerrus, erillinen keskiolkapää kumilla + puolikkaat loppuun.", intensity: 3),
         WeeklyPlanDay(code: "TI", title: "Lower Body · Jalka & Räjähtävyys", detail: "Pistol Squat (yksipuolinen), bulgarialainen kyykky / 100 kyykkyä repulla, pohkeet + hyppynaru lämmittelyksi.", intensity: 3),
         WeeklyPlanDay(code: "KE", title: "Core & Skill · Keskivartalo", detail: "L-Sit → V-Sit pidot renkailla/lattialla, 100 leg raises, dragon flag / rollaattori & käsinseisontatasapaino.", intensity: 2),
         WeeklyPlanDay(code: "TO", title: "Upper Body Pull · Selkä & Veto", detail: "Räjähtävät leuat rintaan (Muscle-Up -pohja), renkailla yläselkä & takaolkapää, Front Lever -pidot, yksipuolinen veto.", intensity: 3),
         WeeklyPlanDay(code: "PE", title: "Active Recovery · Liikkuvuus", detail: "Kevyt lenkki tai kävely, ranteiden & olkapäiden huolto, lonkankoukistajien avaus.", intensity: 1),
-        WeeklyPlanDay(code: "LA", title: "Full Body · Heikot kohdat & Renkaat", detail: "Yhdistelmätreeni: yksipuoliset heikommalle puolelle, taka/keski-olkapää, renkaat + valittu taitoharjoitus.", intensity: 2),
+        WeeklyPlanDay(code: "LA", title: "Full Body · Heikot kohdat & Renkaat", detail: "Yhdistelmätreeni: yksipuoliset heikommalle puolelle, taka-/keskiolkapää, renkaat + valittu taitoharjoitus.", intensity: 2),
         WeeklyPlanDay(code: "SU", title: "Recovery · Täysi palautuminen", detail: "Rauhallinen venyttely, uni ja ruokailut kuntoon uutta viikkoa varten.", intensity: 1)
     ]
 

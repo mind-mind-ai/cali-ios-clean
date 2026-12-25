@@ -30,6 +30,7 @@ enum CaliTheme {
         case .push: Color(red: 0.78, green: 0.57, blue: 0.35)
         case .pull: Color(red: 0.42, green: 0.61, blue: 0.80)
         case .leg: Color(red: 0.32, green: 0.68, blue: 0.47)
+        case .legcore: Color(red: 0.44, green: 0.65, blue: 0.40)
         case .core: Color(red: 0.68, green: 0.59, blue: 0.38)
         case .upper: Color(red: 0.39, green: 0.60, blue: 0.73)
         case .full: Color(red: 0.33, green: 0.66, blue: 0.66)

@@ -3,6 +3,7 @@ import UIKit
 
 struct SkillsView: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var filter: String = "all"
     @State private var showCreateSheet = false
@@ -22,10 +23,10 @@ struct SkillsView: View {
                         Text("CALISTHENICS SKILL TREE")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
-                        Text("Askel askeleelta kohti vaativimpia liikkeitä")
+                        Text(lang.t("Askel askeleelta kohti vaativimpia liikkeitä"))
                             .font(.headline)
                             .foregroundStyle(CaliTheme.fgStrong)
-                        Text("Kiinnitä aktiivinen tavoite etusivulle ja kuittaa portaat sitä mukaa kun tekniikka ja toistot täyttyvät.")
+                        Text(lang.t("Kiinnitä aktiivinen tavoite etusivulle ja kuittaa portaat sitä mukaa kun tekniikka ja toistot täyttyvät."))
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
@@ -41,7 +42,7 @@ struct SkillsView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(filters, id: \.0) { item in
-                                Button(item.1) { filter = item.0 }
+                                Button(item.0 == "all" ? lang.t("Kaikki") : item.1) { filter = item.0 }
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(filter == item.0 ? CaliTheme.fgStrong : CaliTheme.fgDim)
                                     .padding(.horizontal, 12).padding(.vertical, 7)
@@ -51,7 +52,7 @@ struct SkillsView: View {
                             }
                         }
                     }
-                    Button("+ Oma") { showCreateSheet = true }
+                    Button(lang.t("+ Oma")) { showCreateSheet = true }
                         .buttonStyle(CaliPillButtonStyle(primary: true))
                 }
 

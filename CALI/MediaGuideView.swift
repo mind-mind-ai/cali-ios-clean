@@ -14,6 +14,7 @@ enum PlanEditSection: String, Identifiable {
 
 struct MediaGuideView: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var subTab: MediaSubTab = .photos
 
@@ -49,7 +50,7 @@ struct MediaGuideView: View {
             VStack(spacing: 12) {
                 Picker("Osio", selection: $subTab) {
                     ForEach(MediaSubTab.allCases, id: \.self) { t in
-                        Text(t.rawValue).tag(t)
+                        Text(t == .photos ? "📷 \(lang.t("Kuvat & Galleria"))" : "🍽️ \(lang.t("Ravinto & Ohje"))").tag(t)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -131,7 +132,7 @@ struct MediaGuideView: View {
     private var photosPane: some View {
         VStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("LISÄÄ KEHITYS- TAI TREENIKUVA")
+                Text(lang.t("LISÄÄ KEHITYS- TAI TREENIKUVA"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Text("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti tälle laitteelle.")
@@ -160,14 +161,14 @@ struct MediaGuideView: View {
                         Button {
                             showCamera = true
                         } label: {
-                            Label("Ota kuva", systemImage: "camera")
+                            Label(lang.t("Ota kuva"), systemImage: "camera")
                         }
                         .buttonStyle(CaliPillButtonStyle(primary: true))
                         .disabled(isUploading)
                     }
 
                     PhotosPicker(selection: $selectedPickerItem, matching: .images) {
-                        Label("Kuvakirjasto", systemImage: "photo.on.rectangle")
+                        Label(lang.t("Kuvakirjasto"), systemImage: "photo.on.rectangle")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(CaliTheme.fgStrong)
                             .padding(.horizontal, 10)
@@ -242,7 +243,7 @@ struct MediaGuideView: View {
         let rightPhoto = store.state.photos.first(where: { $0.id == cmpRightId }) ?? store.state.photos.first
 
         return VStack(alignment: .leading, spacing: 8) {
-            Text("ENNEN / NYT -VERTAILU")
+            Text(lang.t("ENNEN / NYT -VERTAILU"))
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
             HStack(spacing: 8) {
@@ -395,7 +396,7 @@ struct MediaGuideView: View {
     private var weeklySplitCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("VIIKKO-OHJELMA & INTENSITEETTI (MA–SU)")
+                Text(lang.t("VIIKKO-OHJELMA & INTENSITEETTI (MA–SU)"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
@@ -419,7 +420,7 @@ struct MediaGuideView: View {
     private var pillarsOverviewCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("HARJOITTELUN 3 PILARIA & PERIAATTEET")
+                Text(lang.t("HARJOITTELUN 3 PILARIA & PERIAATTEET"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()

@@ -579,6 +579,7 @@ final class TimerController: ObservableObject {
 
 struct TimerView: View {
     @ObservedObject var timer: TimerController
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let presets: [(String, TimeInterval)] = [
@@ -602,7 +603,7 @@ struct TimerView: View {
             VStack(spacing: 16) {
                 Picker("Tila", selection: $timer.mode) {
                     ForEach(TimerMode.allCases, id: \.self) { m in
-                        Text(m.rawValue).tag(m)
+                        Text(lang.t(m.rawValue)).tag(m)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -666,7 +667,7 @@ struct TimerView: View {
 
             HStack(spacing: 38) {
                 Button { timer.reset() } label: {
-                    Text("Nollaa")
+                    Text(lang.t("Nollaa"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                         .frame(width: 78, height: 78)
@@ -698,7 +699,7 @@ struct TimerView: View {
                 Image(systemName: "waveform")
                     .font(.caption2)
                     .foregroundStyle(CaliTheme.doneCircle)
-                Text("Toimii ja soi taustalla myös apin ulkopuolella")
+                Text(lang.t("Toimii ja soi taustalla myös apin ulkopuolella"))
                     .font(.caption2)
                     .foregroundStyle(CaliTheme.fgDim)
             }
@@ -763,7 +764,7 @@ struct TimerView: View {
             }
 
             VStack(alignment: .leading, spacing: 9) {
-                Text("OMA AJAN VALINTA")
+                Text(lang.t("OMA AJAN VALINTA"))
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 HStack(spacing: 6) {
@@ -900,7 +901,7 @@ struct TimerView: View {
 
     private var intervalControls: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("INTERVALLIAJASTIN (TYÖ / LEPO / KIERROKSET)")
+            Text(lang.t("INTERVALLIAJASTIN (TYÖ / LEPO / KIERROKSET)"))
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
 
@@ -959,7 +960,7 @@ struct TimerView: View {
 
     private var audioPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ÄÄNI, VOIMAKKUUS & NÄYTTÖ")
+            Text(lang.t("ÄÄNI, VOIMAKKUUS & NÄYTTÖ"))
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
 
@@ -1007,12 +1008,12 @@ struct TimerView: View {
                     .frame(width: 36, alignment: .trailing)
             }
 
-            Toggle("3–2–1 loppuhetken laskentaäänet", isOn: $timer.countdownTicks)
+            Toggle(lang.t("3–2–1 loppuhetken laskentaäänet"), isOn: $timer.countdownTicks)
                 .font(.caption)
                 .tint(CaliTheme.doneCircle)
                 .foregroundStyle(CaliTheme.fg)
 
-            Toggle("Pidä näyttö päällä ajastimen käydessä", isOn: $timer.keepScreenAwake)
+            Toggle(lang.t("Pidä näyttö päällä ajastimen käydessä"), isOn: $timer.keepScreenAwake)
                 .font(.caption)
                 .tint(CaliTheme.todayBlue)
                 .foregroundStyle(CaliTheme.fg)
@@ -1078,15 +1079,15 @@ struct TimerView: View {
     }
 
     private var primaryLabel: String {
-        if isActive { return "Tauko" }
+        if isActive { return lang.t("Tauko") }
         switch timer.mode {
         case .rest:
-            return timer.restRemaining < timer.restDuration && timer.restRemaining > 0 ? "Jatka" : "Aloita"
+            return timer.restRemaining < timer.restDuration && timer.restRemaining > 0 ? lang.t("Jatka") : lang.t("Aloita")
         case .hold:
-            return timer.holdElapsed > 0 ? "Jatka" : "Aloita"
+            return timer.holdElapsed > 0 ? lang.t("Jatka") : lang.t("Aloita")
         case .interval:
             let phaseTotal = TimeInterval(timer.intPhase == .work ? timer.intWork : timer.intRest)
-            return timer.intRemaining < phaseTotal && timer.intRemaining > 0 ? "Jatka" : "Aloita"
+            return timer.intRemaining < phaseTotal && timer.intRemaining > 0 ? lang.t("Jatka") : lang.t("Aloita")
         }
     }
 

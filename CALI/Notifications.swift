@@ -1,7 +1,86 @@
+import AudioToolbox
 import Foundation
 import SwiftUI
 import UIKit
 @preconcurrency import UserNotifications
+
+extension Notification.Name {
+    static let caliOpenTodayEditor = Notification.Name("caliOpenTodayEditor")
+}
+
+enum NotificationSoundChoice: String, CaseIterable, Identifiable, Codable {
+    case system = "system"
+    case chime = "chime"
+    case gong = "gong"
+    case bowl = "bowl"
+    case bell = "bell"
+    case wood = "wood"
+    case triple = "triple"
+    case beep = "beep"
+    case silent = "silent"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .system: "📱 iOS oletusääni"
+        case .chime: "🔔 Rauhallinen sointu"
+        case .gong: "🌊 Pehmeä gong"
+        case .bowl: "🎐 Tiibetin malja"
+        case .bell: "🛎️ Kuntosalikello"
+        case .wood: "🪵 Marimba / Puupalkki"
+        case .triple: "🎵 Kolmoissignaali"
+        case .beep: "⚡ Selkeä merkkiääni"
+        case .silent: "🔇 Hiljainen"
+        }
+    }
+
+    var calmKind: CalmSoundKind? {
+        switch self {
+        case .system: nil
+        case .chime: .chime
+        case .gong: .gong
+        case .bowl: .bowl
+        case .bell: .bell
+        case .wood: .wood
+        case .triple: .triple
+        case .beep: .beep
+        case .silent: .silent
+        }
+    }
+
+    var unSound: UNNotificationSound? {
+        switch self {
+        case .system:
+            return .default
+        case .silent:
+            return nil
+        default:
+            if let fname = calmKind?.notificationSoundFilename {
+                return UNNotificationSound(named: UNNotificationSoundName(rawValue: fname))
+            }
+            return .default
+        }
+    }
+
+    func playPreview() {
+        switch self {
+        case .system:
+            DispatchQueue.main.async {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+            AudioServicesPlaySystemSound(1007)
+        case .silent:
+            DispatchQueue.main.async {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+        default:
+            if let kind = calmKind {
+                CalmSoundEngine.shared.play(kind, volume: 80)
+            }
+        }
+    }
+}
 
 struct NotificationPrefs: Codable, Equatable {
     var workoutEnabled: Bool = true
@@ -12,6 +91,12 @@ struct NotificationPrefs: Codable, Equatable {
     var skipIfLoggedToday: Bool = true
     var motivationalQuotesEnabled: Bool = true
     var customMessage: String = ""
+
+    var soundChoice: NotificationSoundChoice = .system
+    /// Snooze duration in minutes: 0 = off, 5 / 10 / 15 / 30 / 60
+    var snoozeMinutes: Int = 10
+    /// Optional automatic follow-up workout reminder after `snoozeMinutes` if not logged yet
+    var autoSnoozeRepeat: Bool = false
 
     var weeklyGoalReminderEnabled: Bool = true
     var weeklyGoalHour: Int = 18
@@ -36,6 +121,9 @@ struct NotificationPrefs: Codable, Equatable {
         skipIfLoggedToday = (try? c.decode(Bool.self, forKey: .skipIfLoggedToday)) ?? true
         motivationalQuotesEnabled = (try? c.decode(Bool.self, forKey: .motivationalQuotesEnabled)) ?? true
         customMessage = (try? c.decode(String.self, forKey: .customMessage)) ?? ""
+        soundChoice = (try? c.decode(NotificationSoundChoice.self, forKey: .soundChoice)) ?? .system
+        snoozeMinutes = (try? c.decode(Int.self, forKey: .snoozeMinutes)) ?? 10
+        autoSnoozeRepeat = (try? c.decode(Bool.self, forKey: .autoSnoozeRepeat)) ?? false
         weeklyGoalReminderEnabled = (try? c.decode(Bool.self, forKey: .weeklyGoalReminderEnabled)) ?? true
         weeklyGoalHour = (try? c.decode(Int.self, forKey: .weeklyGoalHour)) ?? 18
         weeklyGoalMinute = (try? c.decode(Int.self, forKey: .weeklyGoalMinute)) ?? 0
@@ -57,16 +145,49 @@ enum CaliMotivation {
         "Pienikin treeni voittaa nollapäivän. Laita homma rullaamaan 🎯",
         "Tänään tehdään pohja tuleville ennätyksille — älä anna periksi! ★",
         "Kurinalaisuus ratkaisee silloin kun ei huvita. Mene tekemään! 💪",
-        "Sinä olet jo näin pitkällä — pidä putki elossa ja älä anna periksi! 🔥"
+        "Sinä olet jo näin pitkällä — pidä putki elossa äläkä anna periksi! 🔥"
     ]
+
+    static let quickPresets: [(label: String, text: String)] = [
+        ("Vaihtuva", ""),
+        ("Älä anna periksi! 💪", "Älä anna periksi! Yksi puhdas treeni vie taas eteenpäin 💪"),
+        ("Nyt treenaamaan 🔥", "Nyt treenaamaan — johdonmukaisuus rakentaa voiman 🔥"),
+        ("Pienikin riittää 🎯", "Pienikin treeni voittaa nollapäivän. Aloita nyt! 🎯"),
+        ("Pidä putki elossa 🦾", "Pidä putki elossa äläkä anna periksi! 🦾")
+    ]
+
+    static let snoozeOptions: [(minutes: Int, shortLabel: String)] = [
+        (0, "Pois"),
+        (5, "5 min"),
+        (10, "10 min"),
+        (15, "15 min"),
+        (30, "30 min"),
+        (60, "60 min")
+    ]
+
+    static func secondarySnoozeMinutes(for primary: Int) -> Int {
+        switch primary {
+        case 5: return 15
+        case 10: return 30
+        case 15: return 30
+        case 30: return 60
+        case 60: return 15
+        default: return 30
+        }
+    }
 }
 
 @MainActor
 final class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationManager()
 
+    nonisolated static let reminderCategoryId = "CALI_REMINDER"
+    nonisolated static let snoozeActionPrefix = "CALI_SNOOZE_"
+    nonisolated static let logTodayActionId = "CALI_LOG_TODAY"
+
     private let prefsKey = "cali_notification_prefs_v2"
     private let workoutPrefix = "cali-workout-"
+    private let workoutAutoSnoozePrefix = "cali-workout-autosnooze-"
     private let weeklyId = "cali-weekly-goal"
     private let mealPrefix = "cali-meal-"
     private let timerPrefix = "cali-timer-"
@@ -80,6 +201,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         loadPrefs()
         let center = UNUserNotificationCenter.current()
         center.delegate = self
+        registerCategories()
         Task { await refreshAuthorizationStatus() }
     }
 
@@ -96,9 +218,47 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
+    func registerCategories() {
+        var actions: [UNNotificationAction] = []
+        if prefs.snoozeMinutes > 0 {
+            let primary = prefs.snoozeMinutes
+            let secondary = CaliMotivation.secondarySnoozeMinutes(for: primary)
+            actions.append(
+                UNNotificationAction(
+                    identifier: "\(Self.snoozeActionPrefix)\(primary)",
+                    title: "⏰ Torkuta \(primary) min",
+                    options: []
+                )
+            )
+            actions.append(
+                UNNotificationAction(
+                    identifier: "\(Self.snoozeActionPrefix)\(secondary)",
+                    title: "⏰ Torkuta \(secondary) min",
+                    options: []
+                )
+            )
+        }
+        actions.append(
+            UNNotificationAction(
+                identifier: Self.logTodayActionId,
+                title: "✅ Kirjaa treeni",
+                options: [.foreground]
+            )
+        )
+
+        let category = UNNotificationCategory(
+            identifier: Self.reminderCategoryId,
+            actions: actions,
+            intentIdentifiers: [],
+            options: []
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([category])
+    }
+
     func updatePrefs(state: CaliState, _ block: (inout NotificationPrefs) -> Void) {
         block(&prefs)
         savePrefs()
+        registerCategories()
         Task {
             if anyRoutineEnabled && authStatus == .notDetermined {
                 _ = await requestAuthorization()
@@ -120,6 +280,29 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
+    func resolvedWorkoutBody(for state: CaliState, dayOrdinal: Int? = nil, customOverride: String? = nil) -> String {
+        let nextWorkout = state.nextRecommendedWorkout()
+        let activeSkillName = state.activeSkill?.name
+        let custom = (customOverride ?? prefs.customMessage).trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if !custom.isEmpty {
+            return custom
+        }
+        if prefs.motivationalQuotesEnabled {
+            let quotes = CaliMotivation.workoutQuotes
+            let ord = dayOrdinal ?? (CaliDate.cal.ordinality(of: .day, in: .year, for: Date()) ?? 0)
+            let quote = quotes[abs(ord) % quotes.count]
+            if let sk = activeSkillName, !sk.isEmpty {
+                return "\(quote) (\(nextWorkout.label) · \(sk))"
+            }
+            return "\(quote) (\(nextWorkout.label))"
+        }
+        if let sk = activeSkillName, !sk.isEmpty {
+            return "Seuraava treeni: \(nextWorkout.label) · Tavoite: \(sk) 🎯"
+        }
+        return "Seuraava treeni: \(nextWorkout.label) — pidä hyvä rytmi yllä! 💪"
+    }
+
     func refreshAuthorizationStatus() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         authStatus = settings.authorizationStatus
@@ -130,6 +313,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         do {
             let granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
             await refreshAuthorizationStatus()
+            registerCategories()
             return granted
         } catch {
             await refreshAuthorizationStatus()
@@ -143,7 +327,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
-    func sendTestNotification() async {
+    func sendTestNotification(for state: CaliState) async {
         if authStatus == .notDetermined {
             _ = await requestAuthorization()
         }
@@ -151,23 +335,42 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             statusNote = "Salli ilmoitukset iOS-asetuksista ensin."
             return
         }
+        CalmSoundEngine.shared.ensureNotificationSoundFiles()
+        registerCategories()
+
+        let nextWorkout = state.nextRecommendedWorkout()
         let content = UNMutableNotificationContent()
-        content.title = "CALI · Älä anna periksi! 💪"
-        content.body = "Treenimuistutukset toimivat moitteettomasti tällä laitteella 🔥"
-        content.sound = .default
+        content.title = "CALI · Treeniaika (\(nextWorkout.label))"
+        content.body = resolvedWorkoutBody(for: state)
+        content.sound = prefs.soundChoice.unSound
+        content.categoryIdentifier = Self.reminderCategoryId
+        content.interruptionLevel = .timeSensitive
+        content.userInfo = ["soundChoice": prefs.soundChoice.rawValue]
+
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)
         let req = UNNotificationRequest(identifier: "cali-test-\(Int(Date().timeIntervalSince1970))", content: content, trigger: trigger)
         try? await UNUserNotificationCenter.current().add(req)
-        statusNote = "Testi-ilmoitus lähetetty (saapuu 3 s kuluttua)."
+
+        if prefs.snoozeMinutes > 0 {
+            statusNote = "Testi lähetetty (3 s) · ääni: \(prefs.soundChoice.label) · paina ilmoitusta pitkään torkuttaaksesi."
+        } else {
+            statusNote = "Testi lähetetty (3 s) · ääni: \(prefs.soundChoice.label)."
+        }
     }
 
     // MARK: - Routine Scheduling (Workout, Weekly Goal, Meals)
 
     func rescheduleAll(for state: CaliState) async {
+        CalmSoundEngine.shared.ensureNotificationSoundFiles()
+        registerCategories()
+
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
         let oldIds = pending.map(\.identifier).filter {
-            $0.hasPrefix(workoutPrefix) || $0 == weeklyId || $0.hasPrefix(mealPrefix)
+            $0.hasPrefix(workoutPrefix)
+                || $0.hasPrefix(workoutAutoSnoozePrefix)
+                || $0 == weeklyId
+                || $0.hasPrefix(mealPrefix)
         }
         if !oldIds.isEmpty {
             center.removePendingNotificationRequests(withIdentifiers: oldIds)
@@ -181,12 +384,12 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         let todayKey = CaliDate.iso(now)
         let todayLogged = state.days[todayKey] != nil
         let nextWorkout = state.nextRecommendedWorkout()
-        let activeSkillName = state.activeSkill?.name
+        let chosenSound = prefs.soundChoice.unSound
+        let soundUserInfo: [AnyHashable: Any] = ["soundChoice": prefs.soundChoice.rawValue]
 
-        // 1. Workout reminders — schedule concrete upcoming 14 days with rotating motivational quotes
+        // 1. Workout reminders — schedule concrete upcoming 14 days with custom or rotating motivational text
         if prefs.workoutEnabled && !prefs.workoutDays.isEmpty {
             let selectedSet = Set(prefs.workoutDays)
-            let quotes = CaliMotivation.workoutQuotes
             for dayOffset in 0..<14 {
                 guard let targetDay = cal.date(byAdding: .day, value: dayOffset, to: now) else { continue }
                 let key = CaliDate.iso(targetDay)
@@ -201,28 +404,41 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
 
                 guard let fireDate = cal.date(from: comps), fireDate > now.addingTimeInterval(5) else { continue }
 
+                let ord = cal.ordinality(of: .day, in: .year, for: targetDay) ?? dayOffset
+                let bodyText = resolvedWorkoutBody(for: state, dayOrdinal: ord)
+
                 let content = UNMutableNotificationContent()
                 content.title = "CALI · Treeniaika (\(nextWorkout.label))"
-                let custom = prefs.customMessage.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !custom.isEmpty {
-                    content.body = custom
-                } else if prefs.motivationalQuotesEnabled {
-                    let quote = quotes[(cal.ordinality(of: .day, in: .year, for: targetDay) ?? dayOffset) % quotes.count]
-                    if let sk = activeSkillName, !sk.isEmpty {
-                        content.body = "\(quote) (\(nextWorkout.label) · \(sk))"
-                    } else {
-                        content.body = "\(quote) (\(nextWorkout.label))"
-                    }
-                } else if let sk = activeSkillName, !sk.isEmpty {
-                    content.body = "Seuraava treeni: \(nextWorkout.label) · Tavoite: \(sk) 🎯"
-                } else {
-                    content.body = "Seuraava treeni: \(nextWorkout.label) — pidä hyvä rytmi yllä! 💪"
-                }
-                content.sound = .default
+                content.body = bodyText
+                content.sound = chosenSound
+                content.categoryIdentifier = Self.reminderCategoryId
+                content.userInfo = soundUserInfo
 
                 let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
                 let req = UNNotificationRequest(identifier: "\(workoutPrefix)\(key)", content: content, trigger: trigger)
                 try? await center.add(req)
+
+                // Optional automatic follow-up snooze reminder (cancelled automatically once workout is logged)
+                if prefs.autoSnoozeRepeat && prefs.snoozeMinutes > 0 {
+                    let followUpDate = fireDate.addingTimeInterval(TimeInterval(prefs.snoozeMinutes * 60))
+                    if followUpDate > now.addingTimeInterval(10) {
+                        let followComps = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: followUpDate)
+                        let followContent = UNMutableNotificationContent()
+                        followContent.title = "⏰ CALI · Vielä ehtii (\(nextWorkout.label))"
+                        followContent.body = bodyText
+                        followContent.sound = chosenSound
+                        followContent.categoryIdentifier = Self.reminderCategoryId
+                        followContent.userInfo = soundUserInfo
+
+                        let followTrigger = UNCalendarNotificationTrigger(dateMatching: followComps, repeats: false)
+                        let followReq = UNNotificationRequest(
+                            identifier: "\(workoutAutoSnoozePrefix)\(key)",
+                            content: followContent,
+                            trigger: followTrigger
+                        )
+                        try? await center.add(followReq)
+                    }
+                }
             }
         }
 
@@ -248,7 +464,9 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                     content.body = remaining == 1
                         ? "Vielä 1 treeni viikkotavoitteeseen — käy hakemassa se! 🔥"
                         : "Viikossa tehty \(wkDone)/\(goal) treeniä. Napataan hyvä lopetus viikolle! 💪"
-                    content.sound = .default
+                    content.sound = chosenSound
+                    content.categoryIdentifier = Self.reminderCategoryId
+                    content.userInfo = soundUserInfo
                     let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
                     let req = UNNotificationRequest(identifier: weeklyId, content: content, trigger: trigger)
                     try? await center.add(req)
@@ -270,7 +488,9 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                 let content = UNMutableNotificationContent()
                 content.title = "CALI · \(title)"
                 content.body = body
-                content.sound = .default
+                content.sound = chosenSound
+                content.categoryIdentifier = Self.reminderCategoryId
+                content.userInfo = soundUserInfo
                 let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                 let req = UNNotificationRequest(identifier: "\(mealPrefix)\(id)", content: content, trigger: trigger)
                 try? await center.add(req)
@@ -354,8 +574,62 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
     ) {
         if notification.request.identifier.hasPrefix("cali-timer-") {
             completionHandler([.banner])
+        } else if notification.request.content.sound == nil {
+            completionHandler([.banner, .list])
         } else {
-            completionHandler([.banner, .sound])
+            completionHandler([.banner, .list, .sound])
         }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let actionId = response.actionIdentifier
+        let orig = response.notification.request.content
+        let title = orig.title
+        let body = orig.body
+        let categoryId = orig.categoryIdentifier
+        let soundRaw = orig.userInfo["soundChoice"] as? String
+
+        if actionId.hasPrefix(Self.snoozeActionPrefix),
+           let mins = Int(actionId.replacingOccurrences(of: Self.snoozeActionPrefix, with: "")),
+           mins > 0 {
+            let snoozeContent = UNMutableNotificationContent()
+            snoozeContent.title = title.hasPrefix("⏰ ") ? title : "⏰ \(title)"
+            snoozeContent.body = body
+            snoozeContent.categoryIdentifier = categoryId.isEmpty ? Self.reminderCategoryId : categoryId
+            snoozeContent.interruptionLevel = .timeSensitive
+            if let raw = soundRaw, let choice = NotificationSoundChoice(rawValue: raw) {
+                snoozeContent.sound = choice.unSound
+                snoozeContent.userInfo = ["soundChoice": raw, "snoozedMinutes": mins]
+            } else {
+                snoozeContent.sound = orig.sound ?? .default
+                snoozeContent.userInfo = ["snoozedMinutes": mins]
+            }
+
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(mins * 60), repeats: false)
+            let req = UNNotificationRequest(
+                identifier: "cali-snooze-\(Int(Date().timeIntervalSince1970))",
+                content: snoozeContent,
+                trigger: trigger
+            )
+            center.add(req) { _ in
+                Task { @MainActor in
+                    NotificationManager.shared.statusNote = "Torkutettu \(mins) min ⏰"
+                }
+                completionHandler()
+            }
+            return
+        }
+
+        if actionId == Self.logTodayActionId {
+            Task { @MainActor in
+                NotificationCenter.default.post(name: .caliOpenTodayEditor, object: nil)
+            }
+        }
+
+        completionHandler()
     }
 }

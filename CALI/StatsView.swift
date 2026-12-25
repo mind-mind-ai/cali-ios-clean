@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct StatsView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var notif = NotificationManager.shared
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var isRegular: Bool { sizeClass == .regular }
@@ -36,10 +37,10 @@ struct StatsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("SUORITUSKYKY & ANALYTIIKKA")
+                            Text(lang.t("SUORITUSKYKY & ANALYTIIKKA"))
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(CaliTheme.fgDim)
-                            Text("Calisthenics-kokonaiskatsaus")
+                            Text(lang.t("Calisthenics-kokonaiskatsaus"))
                                 .font(.headline)
                                 .foregroundStyle(CaliTheme.fgStrong)
                         }
@@ -178,7 +179,7 @@ struct StatsView: View {
         let goalOffset = barAreaH * CGFloat(Double(goalMonth) / Double(maxVal))
 
         return VStack(alignment: .leading, spacing: 8) {
-            Text("KUUKAUSITRENDI (TEHDYT TREENIT / KK)")
+            Text(lang.t("KUUKAUSITRENDI (TEHDYT TREENIT / KK)"))
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
             Text("Katkoviiva = kuukausitavoite (\(goalMonth)/kk) · Kulta = huippukuukausi")
@@ -241,7 +242,7 @@ struct StatsView: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("AKTIIVISUUSKARTTA · VIIMEISET 20 VIIKKOA")
+                Text(lang.t("AKTIIVISUUSKARTTA · VIIMEISET 20 VIIKKOA"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
@@ -323,7 +324,7 @@ struct StatsView: View {
     // MARK: - Balance Card
 
     private func balanceCard(_ summary: StatsSummary) -> some View {
-        let items: [WorkoutType] = [.push, .pull, .leg, .full, .core, .upper, .skill]
+        let items: [WorkoutType] = [.push, .pull, .leg, .legcore, .full, .core, .upper, .skill]
         let maxC = max(1, items.map { summary.typeCounts[$0] ?? 0 }.max() ?? 1)
         let total = max(1, items.reduce(0) { $0 + (summary.typeCounts[$1] ?? 0) })
         let pushC = summary.typeCounts[.push] ?? 0
@@ -337,7 +338,7 @@ struct StatsView: View {
         }()
 
         return VStack(alignment: .leading, spacing: 9) {
-            Text("TREENIJAKAUMA & TASAPAINO")
+            Text(lang.t("TREENIJAKAUMA & TASAPAINO"))
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
             ForEach(items) { t in
@@ -347,7 +348,7 @@ struct StatsView: View {
                         Text(t.label)
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(CaliTheme.color(for: t))
-                            .frame(width: 48, alignment: .leading)
+                            .frame(width: 58, alignment: .leading)
                         ProgressView(value: Double(c), total: Double(maxC))
                             .tint(CaliTheme.color(for: t))
                         Text("\(c) (\(Int(round(Double(c) / Double(total) * 100)))%)")
@@ -384,7 +385,7 @@ struct StatsView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("PAINOKEHITYS & LÄHTÖTILANNE (KG)")
+                Text(lang.t("PAINOKEHITYS & LÄHTÖTILANNE (KG)"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
@@ -482,7 +483,7 @@ struct StatsView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("ASETUKSET & TREENIKIERTO")
+                Text(lang.t("ASETUKSET & TREENIKIERTO"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
@@ -515,7 +516,7 @@ struct StatsView: View {
 
             HStack {
                 Spacer()
-                Button("Tallenna asetukset") {
+                Button(lang.t("Tallenna asetukset")) {
                     store.mutate { s in
                         s.settings.startDate = CaliDate.iso(startDateDraft)
                         s.settings.startNote = String(startNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160))
@@ -916,6 +917,7 @@ struct WeightEditorSheet: View {
 struct NotificationSettingsCard: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var notif = NotificationManager.shared
+    @ObservedObject private var lang = LanguageManager.shared
     @State private var customMessageDraft: String = ""
     @FocusState private var customMsgFocused: Bool
 
@@ -926,11 +928,11 @@ struct NotificationSettingsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack {
-                Label("ILMOITUKSET & MUISTUTUKSET", systemImage: "bell.badge")
+                Label(lang.t("ILMOITUKSET & MUISTUTUKSET"), systemImage: "bell.badge")
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
-                Text(notif.authStatusLabel)
+                Text(lang.t(notif.authStatusLabel))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(notif.authStatus == .authorized ? CaliTheme.doneCircle : CaliTheme.gold)
             }
@@ -956,7 +958,7 @@ struct NotificationSettingsCard: View {
 
             // 1. Workout reminder
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Treenimuistutus", isOn: Binding(
+                Toggle(lang.t("Treenimuistutus"), isOn: Binding(
                     get: { notif.prefs.workoutEnabled },
                     set: { v in notif.updatePrefs(state: store.state) { $0.workoutEnabled = v } }
                 ))
@@ -965,7 +967,7 @@ struct NotificationSettingsCard: View {
                 .foregroundStyle(CaliTheme.fgStrong)
 
                 if notif.prefs.workoutEnabled {
-                    DatePicker("Kellonaika", selection: timeBinding(
+                    DatePicker(lang.t("Kellonaika"), selection: timeBinding(
                         hour: { notif.prefs.workoutHour },
                         minute: { notif.prefs.workoutMinute },
                         set: { h, m in notif.updatePrefs(state: store.state) { $0.workoutHour = h; $0.workoutMinute = m } }
@@ -996,7 +998,7 @@ struct NotificationSettingsCard: View {
                         }
                     }
 
-                    Toggle("Ohita jos tänään jo kirjattu", isOn: Binding(
+                    Toggle(lang.t("Ohita jos tänään jo kirjattu"), isOn: Binding(
                         get: { notif.prefs.skipIfLoggedToday },
                         set: { v in notif.updatePrefs(state: store.state) { $0.skipIfLoggedToday = v } }
                     ))
@@ -1004,7 +1006,7 @@ struct NotificationSettingsCard: View {
                     .tint(CaliTheme.todayBlue)
                     .foregroundStyle(CaliTheme.fg)
 
-                    Toggle("Motivoivat viestit (\"Älä anna periksi! 💪\" ym.)", isOn: Binding(
+                    Toggle(lang.t("Vaihtuvat motivaatioviestit"), isOn: Binding(
                         get: { notif.prefs.motivationalQuotesEnabled },
                         set: { v in notif.updatePrefs(state: store.state) { $0.motivationalQuotesEnabled = v } }
                     ))
@@ -1012,23 +1014,205 @@ struct NotificationSettingsCard: View {
                     .tint(CaliTheme.gold)
                     .foregroundStyle(CaliTheme.fg)
 
-                    HStack(spacing: 6) {
-                        TextField("Oma teksti (tyhjä = vaihtuva motivaatioviesti)", text: $customMessageDraft)
-                            .font(.caption)
-                            .padding(7)
-                            .background(CaliTheme.card)
-                            .clipShape(RoundedRectangle(cornerRadius: 7))
-                            .focused($customMsgFocused)
-                            .onSubmit { commitCustomMessage() }
-                            .onChange(of: customMsgFocused) { _, focused in
-                                if !focused { commitCustomMessage() }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            HStack(spacing: 6) {
+                                TextField(lang.t("Oma motivaatioteksti (tyhjä = vaihtuva)"), text: $customMessageDraft)
+                                    .font(.caption)
+                                    .foregroundStyle(CaliTheme.fgStrong)
+                                    .focused($customMsgFocused)
+                                    .submitLabel(.done)
+                                    .onSubmit { commitCustomMessage(silent: false) }
+                                    .onChange(of: customMsgFocused) { _, focused in
+                                        if !focused { commitCustomMessage(silent: true) }
+                                    }
+
+                                if !customMessageDraft.isEmpty {
+                                    Button {
+                                        customMessageDraft = ""
+                                        commitCustomMessage(silent: false)
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(CaliTheme.fgDim)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Tyhjennä oma teksti")
+                                }
                             }
-                        Button("OK") {
-                            customMsgFocused = false
-                            commitCustomMessage()
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 7)
+                            .background(CaliTheme.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(customMsgFocused ? CaliTheme.gold.opacity(0.75) : CaliTheme.border, lineWidth: 1)
+                            )
+
+                            let dirty = customMessageDraft.trimmingCharacters(in: .whitespacesAndNewlines) != notif.prefs.customMessage
+                            Button(dirty ? "Tallenna" : "OK") {
+                                customMsgFocused = false
+                                commitCustomMessage(silent: false)
+                            }
+                            .buttonStyle(CaliPillButtonStyle(primary: dirty))
                         }
-                        .buttonStyle(CaliPillButtonStyle())
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(CaliMotivation.quickPresets, id: \.label) { preset in
+                                    let isActive = notif.prefs.customMessage == preset.text
+                                    Button(preset.label) {
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        customMessageDraft = preset.text
+                                        customMsgFocused = false
+                                        commitCustomMessage(silent: false)
+                                    }
+                                    .font(.system(size: 10.5, weight: isActive ? .semibold : .medium))
+                                    .foregroundStyle(isActive ? CaliTheme.fgStrong : CaliTheme.fg)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(isActive ? CaliTheme.gold.opacity(0.18) : CaliTheme.card)
+                                    .clipShape(Capsule(style: .continuous))
+                                    .overlay(
+                                        Capsule(style: .continuous)
+                                            .stroke(isActive ? CaliTheme.gold.opacity(0.7) : CaliTheme.border, lineWidth: 1)
+                                    )
+                                }
+                            }
+                        }
+
+                        let previewBody = previewWorkoutBody()
+                        HStack(alignment: .top, spacing: 5) {
+                            Image(systemName: "text.bubble")
+                                .font(.system(size: 10))
+                                .foregroundStyle(CaliTheme.gold)
+                                .padding(.top, 1.5)
+                            Text("Esikatselu: \(previewBody)")
+                                .font(.caption2)
+                                .foregroundStyle(CaliTheme.fgDim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(CaliTheme.card.opacity(0.7))
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
+                }
+            }
+            .padding(10)
+            .background(CaliTheme.card2)
+            .clipShape(RoundedRectangle(cornerRadius: 9))
+
+            // 1b. Sound & Snooze options
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lang.t("Ilmoitusääni"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                        Text(lang.t("Käytössä kaikissa muistutuksissa ja torkuissa."))
+                            .font(.caption2)
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+                    Spacer()
+                    Button {
+                        notif.prefs.soundChoice.playPreview()
+                    } label: {
+                        Label(lang.t("Kuuntele"), systemImage: "speaker.wave.2.fill")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .buttonStyle(CaliPillButtonStyle())
+                }
+
+                Menu {
+                    ForEach(NotificationSoundChoice.allCases) { choice in
+                        Button {
+                            notif.updatePrefs(state: store.state) { $0.soundChoice = choice }
+                            choice.playPreview()
+                            notif.statusNote = "Ilmoitusääni vaihdettu: \(choice.label)"
+                        } label: {
+                            if notif.prefs.soundChoice == choice {
+                                Label(choice.label, systemImage: "checkmark")
+                            } else {
+                                Text(choice.label)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text(notif.prefs.soundChoice.label)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(CaliTheme.card)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(CaliTheme.border, lineWidth: 1)
+                    )
+                }
+
+                Divider().overlay(CaliTheme.border)
+
+                HStack {
+                    Text(lang.t("Torkku (Snooze)"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fgStrong)
+                    Spacer()
+                    Text(notif.prefs.snoozeMinutes == 0 ? lang.t("Pois") : "\(notif.prefs.snoozeMinutes) min")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(notif.prefs.snoozeMinutes == 0 ? CaliTheme.fgDim : CaliTheme.gold)
+                }
+
+                HStack(spacing: 5) {
+                    ForEach(CaliMotivation.snoozeOptions, id: \.minutes) { opt in
+                        let on = notif.prefs.snoozeMinutes == opt.minutes
+                        Button(opt.shortLabel) {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            notif.updatePrefs(state: store.state) {
+                                $0.snoozeMinutes = opt.minutes
+                                if opt.minutes == 0 {
+                                    $0.autoSnoozeRepeat = false
+                                }
+                            }
+                        }
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(on ? CaliTheme.fgStrong : CaliTheme.fgDim)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6.5)
+                        .background(on ? CaliTheme.gold.opacity(0.20) : CaliTheme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .stroke(on ? CaliTheme.gold : CaliTheme.border, lineWidth: 1)
+                        )
+                    }
+                }
+
+                if notif.prefs.snoozeMinutes > 0 {
+                    let secondary = CaliMotivation.secondarySnoozeMinutes(for: notif.prefs.snoozeMinutes)
+                    Toggle("Automaattinen uusintamuistutus (+\(notif.prefs.snoozeMinutes) min)", isOn: Binding(
+                        get: { notif.prefs.autoSnoozeRepeat },
+                        set: { v in notif.updatePrefs(state: store.state) { $0.autoSnoozeRepeat = v } }
+                    ))
+                    .font(.caption)
+                    .tint(CaliTheme.gold)
+                    .foregroundStyle(CaliTheme.fg)
+
+                    Text("Paina ilmoitusta pitkään → Torkuta \(notif.prefs.snoozeMinutes) min / \(secondary) min tai Kirjaa treeni.")
+                        .font(.caption2)
+                        .foregroundStyle(CaliTheme.fgDim)
+                } else {
+                    Text("Torkkupainikkeet ovat pois käytöstä ilmoituksissa.")
+                        .font(.caption2)
+                        .foregroundStyle(CaliTheme.fgDim)
                 }
             }
             .padding(10)
@@ -1037,7 +1221,7 @@ struct NotificationSettingsCard: View {
 
             // 2. Weekly goal check-in
             VStack(alignment: .leading, spacing: 6) {
-                Toggle("Sunnuntain viikkotavoite-tarkistus", isOn: Binding(
+                Toggle(lang.t("Sunnuntain viikkotavoitetarkistus"), isOn: Binding(
                     get: { notif.prefs.weeklyGoalReminderEnabled },
                     set: { v in notif.updatePrefs(state: store.state) { $0.weeklyGoalReminderEnabled = v } }
                 ))
@@ -1064,7 +1248,7 @@ struct NotificationSettingsCard: View {
 
             // 3. Meal reminders
             VStack(alignment: .leading, spacing: 6) {
-                Toggle("Ravintomuistutukset (Aamu / Lämmin / Ilta)", isOn: Binding(
+                Toggle(lang.t("Ravintomuistutukset (Aamu / Lämmin / Ilta)"), isOn: Binding(
                     get: { notif.prefs.mealRemindersEnabled },
                     set: { v in notif.updatePrefs(state: store.state) { $0.mealRemindersEnabled = v } }
                 ))
@@ -1103,10 +1287,11 @@ struct NotificationSettingsCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 9))
 
             HStack(spacing: 8) {
-                Button("Lähetä testi-ilmoitus (3 s)") {
-                    Task { await notif.sendTestNotification() }
+                Button(lang.t("Lähetä testi-ilmoitus (3 s)")) {
+                    commitCustomMessage(silent: true)
+                    Task { await notif.sendTestNotification(for: store.state) }
                 }
-                .buttonStyle(CaliPillButtonStyle())
+                .buttonStyle(CaliPillButtonStyle(primary: true))
                 Spacer()
             }
 
@@ -1116,12 +1301,27 @@ struct NotificationSettingsCard: View {
         }
         .caliGlassCard()
         .onAppear { customMessageDraft = notif.prefs.customMessage }
+        .onDisappear { commitCustomMessage(silent: true) }
     }
 
-    private func commitCustomMessage() {
+    private func previewWorkoutBody() -> String {
+        notif.resolvedWorkoutBody(for: store.state, customOverride: customMessageDraft)
+    }
+
+    private func commitCustomMessage(silent: Bool) {
         let clean = String(customMessageDraft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
-        guard clean != notif.prefs.customMessage else { return }
-        notif.updatePrefs(state: store.state) { $0.customMessage = clean }
+        if clean != customMessageDraft {
+            customMessageDraft = clean
+        }
+        let changed = clean != notif.prefs.customMessage
+        if changed {
+            notif.updatePrefs(state: store.state) { $0.customMessage = clean }
+        }
+        if !silent {
+            notif.statusNote = clean.isEmpty
+                ? "Käytössä vaihtuvat motivaatioviestit ✓"
+                : "Oma motivaatioteksti tallennettu ✓"
+        }
     }
 
     private func timeBinding(hour: @escaping () -> Int, minute: @escaping () -> Int, set: @escaping (Int, Int) -> Void) -> Binding<Date> {
@@ -1139,6 +1339,7 @@ struct NotificationSettingsCard: View {
 
 struct NotificationSettingsSheet: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -1149,11 +1350,11 @@ struct NotificationSettingsSheet: View {
                     .padding(14)
             }
             .background(CaliTheme.bg)
-            .navigationTitle("Ilmoitukset")
+            .navigationTitle(lang.t("Ilmoitukset"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Valmis") { dismiss() }
+                    Button(lang.t("Valmis")) { dismiss() }
                 }
             }
         }

@@ -4,6 +4,7 @@ import UIKit
 struct CalendarView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var notif = NotificationManager.shared
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     var onOpenSkills: () -> Void
     @Binding var externalEditDateKey: String?
@@ -19,9 +20,10 @@ struct CalendarView: View {
     @State private var editingFocusNote: FocusNote?
     @State private var monthNoteDraft: String = ""
     @State private var monthNoteSavedFlash: Bool = false
+    @State private var showAllGoalSteps: Bool = false
 
     private let focusCategories: [(String, String)] = [
-        ("all", "Kaikki"), ("push", "Push"), ("pull", "Pull"), ("leg", "Leg"), ("skill", "Skill")
+        ("all", "Kaikki"), ("push", "Push"), ("pull", "Pull"), ("leg", "Leg"), ("legcore", "Leg/Core"), ("skill", "Skill")
     ]
 
     private var ymKey: String {
@@ -94,7 +96,7 @@ struct CalendarView: View {
                 .font(.title3)
                 .foregroundStyle(CaliTheme.gold)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Treenimuistutukset & ajastimen hälytykset")
+                Text(lang.t("Treenimuistutukset & ajastimen hälytykset"))
                     .font(.caption.weight(.bold))
                     .foregroundStyle(CaliTheme.fgStrong)
                 Text("Saat muistutuksia (esim. \"Älä anna periksi! 💪\") ja ajastimen soiton taustalla.")
@@ -102,7 +104,7 @@ struct CalendarView: View {
                     .foregroundStyle(CaliTheme.fgDim)
             }
             Spacer(minLength: 4)
-            Button("Salli") {
+            Button(lang.t("Salli")) {
                 Task {
                     let ok = await notif.requestAuthorization()
                     if ok { await notif.rescheduleAll(for: store.state) }
@@ -126,16 +128,16 @@ struct CalendarView: View {
 
         return LazyVGrid(columns: cols, spacing: isRegular ? 10 : 8) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("SEURAAVA TREENI").font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                Text(lang.t("SEURAAVA TREENI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                 HStack(spacing: 6) {
-                    Text(next.label)
+                    Text(lang.workoutLabel(next))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(CaliTheme.color(for: next))
                         .padding(.horizontal, 8).padding(.vertical, 3.5)
                         .background(CaliTheme.color(for: next).opacity(0.16))
                         .clipShape(Capsule(style: .continuous))
                     Spacer(minLength: 2)
-                    Button(todayEntry == nil ? (isRegular ? "Kirjaa \(next.label)" : "Kirjaa") : "Muokkaa") {
+                    Button(todayEntry == nil ? (isRegular ? "\(lang.t("Kirjaa")) \(lang.workoutLabel(next))" : lang.t("Kirjaa")) : lang.t("Muokkaa")) {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         editingDateKey = todayKey
                     }
@@ -147,7 +149,7 @@ struct CalendarView: View {
             .caliGlassTile(radius: 16, accent: todayEntry == nil ? CaliTheme.color(for: next) : nil)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("TÄMÄ VIIKKO").font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                Text(lang.t("TÄMÄ VIIKKO")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                 Text("\(wkCount) / \(goal)" + (wkCount >= goal ? " 🔥" : ""))
                     .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(CaliTheme.fgStrong)
@@ -158,8 +160,8 @@ struct CalendarView: View {
             .caliGlassTile(radius: 16, accent: wkCount >= goal ? CaliTheme.doneCircle : nil)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("KUUKAUSI").font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
-                Text("\(mStats.done) tehty · \(mStats.miss) ei")
+                Text(lang.t("KUUKAUSI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                Text("\(mStats.done) \(lang.t("tehty")) · \(mStats.miss) \(lang.t("ei"))")
                     .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(CaliTheme.fgStrong)
                     .lineLimit(1)
@@ -172,7 +174,7 @@ struct CalendarView: View {
             .caliGlassTile(radius: 16)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("MATKA 🎂").font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                Text(lang.t("MATKA 🎂")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                 Text(journeyLabel())
                     .font(.subheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(CaliTheme.fgStrong)
@@ -200,7 +202,7 @@ struct CalendarView: View {
                     showMonthPicker = true
                 } label: {
                     HStack(spacing: 6) {
-                        Text("\(CaliDate.monthsFi[max(0, min(11, viewMonth - 1))]) \(String(viewYear))")
+                        Text("\(lang.monthName(viewMonth)) \(String(viewYear))")
                             .font(isRegular ? .title2.weight(.bold) : .headline.weight(.bold))
                             .foregroundStyle(Color(red: 0.86, green: 0.89, blue: 0.94))
                             .lineLimit(1)
@@ -216,14 +218,14 @@ struct CalendarView: View {
                     .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.todayBlue), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Valitse kuukausi ja vuosi nopeasti")
+                .accessibilityLabel(lang.t("Valitse kuukausi"))
 
                 Spacer(minLength: 4)
 
                 HStack(spacing: 5) {
                     Button { stepMonth(-1) } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(CaliPillButtonStyle())
-                    Button("Tänään") {
+                    Button(lang.t("Tänään")) {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         withAnimation(.easeInOut(duration: 0.18)) {
                             viewYear = CaliDate.cal.component(.year, from: Date())
@@ -237,9 +239,9 @@ struct CalendarView: View {
             }
 
             HStack(spacing: 12) {
-                legendDot(CaliTheme.doneCircle, "Tehty")
-                legendDot(CaliTheme.missCircle, "Ei / kipeä")
-                legendDot(CaliTheme.restCircle, "Lepo")
+                legendDot(CaliTheme.doneCircle, lang.t("Tehty"))
+                legendDot(CaliTheme.missCircle, lang.t("Ei / kipeä"))
+                legendDot(CaliTheme.restCircle, lang.t("Lepo"))
                 HStack(spacing: 3) {
                     Text("★").foregroundStyle(CaliTheme.gold)
                     Text("PR").foregroundStyle(CaliTheme.fgDim)
@@ -247,7 +249,7 @@ struct CalendarView: View {
             }
 
             LazyVGrid(columns: cols, spacing: gridSpacing) {
-                ForEach(CaliDate.weekdaysShort, id: \.self) { wd in
+                ForEach(Array(lang.current.weekdaysShort.enumerated()), id: \.offset) { _, wd in
                     Text(wd)
                         .font(.system(size: isRegular ? 11 : 10, weight: .bold))
                         .foregroundStyle(CaliTheme.fg)
@@ -330,7 +332,7 @@ struct CalendarView: View {
                 }
 
                 if let wt {
-                    Text(wt.cellLabel)
+                    Text(lang.workoutCellLabel(wt))
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(CaliTheme.color(for: wt))
                         .lineLimit(1)
@@ -408,9 +410,9 @@ struct CalendarView: View {
             let pct = sk.steps.isEmpty ? 0 : Int(round(Double(doneCount) / Double(total) * 100))
             let curIdx = sk.steps.firstIndex(where: { !$0.done })
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
-                    Text("🎯 Aktiivinen tavoite:").font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgStrong)
+                    Text("🎯 \(lang.t("Aktiivinen tavoite"))").font(.caption2.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                     Menu {
                         ForEach(store.state.skills) { item in
                             Button(item.name) {
@@ -418,101 +420,145 @@ struct CalendarView: View {
                             }
                         }
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: 3) {
                             Text(sk.name).lineLimit(1)
-                            Image(systemName: "chevron.down").font(.system(size: 9))
+                            Image(systemName: "chevron.down").font(.system(size: 8.5))
                         }
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(CaliTheme.gold)
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(CaliTheme.card2)
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(CaliTheme.border, lineWidth: 1))
+                    }
+                    Spacer(minLength: 4)
+                    Text("\(doneCount)/\(sk.steps.count) · \(pct)%")
+                        .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Button(lang.t("Taidot →"), action: onOpenSkills)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fgStrong)
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(CaliTheme.card2)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(CaliTheme.border, lineWidth: 1))
-                    }
-                    Spacer()
-                    Button("Kaikki taidot →", action: onOpenSkills).buttonStyle(CaliPillButtonStyle())
-                }
-
-                HStack {
-                    Text("\(doneCount) / \(sk.steps.count) porrasta (\(pct) %)")
-                        .font(.caption2)
-                        .foregroundStyle(CaliTheme.fgDim)
-                    Spacer()
+                        .clipShape(Capsule(style: .continuous))
+                        .overlay(Capsule(style: .continuous).stroke(CaliTheme.border, lineWidth: 0.9))
                 }
 
                 ProgressView(value: Double(doneCount), total: Double(total))
                     .tint(CaliTheme.gold)
+                    .scaleEffect(x: 1, y: 0.75, anchor: .center)
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 7)], spacing: 7) {
-                    ForEach(Array(sk.steps.enumerated()), id: \.offset) { idx, st in
-                        let isCur = idx == curIdx
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("\(idx + 1). \(st.title)")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(CaliTheme.fgStrong)
-                                    .lineLimit(2)
-                                Spacer()
-                                if st.done {
-                                    Circle().fill(CaliTheme.doneCircle).frame(width: 8, height: 8)
-                                } else if isCur {
-                                    Text("🎯").font(.caption2)
-                                } else {
-                                    Circle().fill(CaliTheme.restCircle).frame(width: 8, height: 8)
-                                }
-                            }
+                if let idx = curIdx, idx < sk.steps.count {
+                    let st = sk.steps[idx]
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(idx + 1). \(st.title)")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(CaliTheme.fgStrong)
+                                .lineLimit(1)
                             Text(st.target + (st.best.isEmpty ? "" : " · \(st.best)"))
-                                .font(.system(size: 10.5))
+                                .font(.system(size: 10))
                                 .foregroundStyle(CaliTheme.fgDim)
-                            if isCur {
-                                if !st.tip.isEmpty {
-                                    Text(st.tip).font(.system(size: 10.5)).foregroundStyle(CaliTheme.fg)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        Button(lang.t("✓ Tehty")) {
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            store.mutate { s in
+                                if let si = s.skills.firstIndex(where: { $0.id == sk.id }),
+                                   idx < s.skills[si].steps.count {
+                                    s.skills[si].steps[idx].done = true
+                                    s.skills[si].steps[idx].doneAt = CaliDate.iso(Date())
                                 }
-                                Button("Merkitse porras tehdyksi ✓") {
-                                    UINotificationFeedbackGenerator().notificationOccurred(.success)
-                                    store.mutate { s in
-                                        if let si = s.skills.firstIndex(where: { $0.id == sk.id }),
-                                           idx < s.skills[si].steps.count {
-                                            s.skills[si].steps[idx].done = true
-                                            s.skills[si].steps[idx].doneAt = CaliDate.iso(Date())
-                                        }
-                                    }
-                                }
-                                .buttonStyle(CaliPillButtonStyle(primary: true))
-                                .padding(.top, 2)
                             }
                         }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .caliGlassTile(radius: 13, accent: isCur ? CaliTheme.todayBlue : nil)
-                        .opacity(st.done ? 0.72 : 1)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fgStrong)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(CaliTheme.doneCircle.opacity(0.22))
+                        .clipShape(Capsule(style: .continuous))
+                        .overlay(Capsule(style: .continuous).stroke(CaliTheme.doneCircle.opacity(0.65), lineWidth: 1))
+                    }
+                    .padding(.horizontal, 9).padding(.vertical, 7)
+                    .caliGlassTile(radius: 10, accent: CaliTheme.todayBlue)
+                } else {
+                    Text(lang.t("Kaikki portaat suoritettu 🏆"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(CaliTheme.doneCircle)
+                }
+
+                if sk.steps.count > 1 {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            showAllGoalSteps.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(showAllGoalSteps ? lang.t("Piilota portaat") : "\(lang.t("Näytä kaikki portaat")) (\(sk.steps.count))")
+                            Image(systemName: showAllGoalSteps ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 9, weight: .semibold))
+                        }
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    }
+                    .buttonStyle(.plain)
+
+                    if showAllGoalSteps {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 6)], spacing: 6) {
+                            ForEach(Array(sk.steps.enumerated()), id: \.offset) { idx, st in
+                                let isCur = idx == curIdx
+                                HStack(spacing: 6) {
+                                    if st.done {
+                                        Circle().fill(CaliTheme.doneCircle).frame(width: 7, height: 7)
+                                    } else if isCur {
+                                        Text("🎯").font(.system(size: 10))
+                                    } else {
+                                        Circle().fill(CaliTheme.restCircle).frame(width: 7, height: 7)
+                                    }
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("\(idx + 1). \(st.title)")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(CaliTheme.fgStrong)
+                                            .lineLimit(1)
+                                        Text(st.target + (st.best.isEmpty ? "" : " · \(st.best)"))
+                                            .font(.system(size: 9.5))
+                                            .foregroundStyle(CaliTheme.fgDim)
+                                            .lineLimit(1)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 8).padding(.vertical, 6)
+                                .caliGlassTile(radius: 9, accent: isCur ? CaliTheme.todayBlue : nil)
+                                .opacity(st.done ? 0.7 : 1)
+                            }
+                        }
                     }
                 }
             }
-            .caliGlassCard(strong: true)
+            .caliGlassCard(radius: 16, strong: false, padding: 10)
         }
     }
 
     private var monthNoteCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(CaliDate.monthsFi[max(0, min(11, viewMonth - 1))]) \(String(viewYear)) · Muistiinpano & saavutukset")
+                Text("\(lang.monthName(viewMonth)) \(String(viewYear)) · \(lang.t("Muistiinpano & saavutukset"))")
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
                 if monthNoteSavedFlash {
-                    Text("Tallennettu ✓").font(.caption2.weight(.semibold)).foregroundStyle(CaliTheme.doneCircle)
+                    Text(lang.t("Tallennettu ✓")).font(.caption2.weight(.semibold)).foregroundStyle(CaliTheme.doneCircle)
                 }
             }
             HStack {
-                TextField("Lisää kuukauden yhteenveto, fiilis tai virstanpylväs…", text: $monthNoteDraft)
+                TextField(lang.t("Lisää kuukauden yhteenveto, fiilis tai virstanpylväs…"), text: $monthNoteDraft)
                     .font(.subheadline)
                     .foregroundStyle(CaliTheme.fgStrong)
                     .padding(8)
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .onSubmit { saveMonthNote() }
-                Button("Tallenna") { saveMonthNote() }
+                Button(lang.t("Tallenna")) { saveMonthNote() }
                     .buttonStyle(CaliPillButtonStyle())
             }
         }
@@ -534,20 +580,20 @@ struct CalendarView: View {
 
     private var focusNotesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("AKTIIVISET FOKUS-MUISTILAPUT")
+            Text(lang.t("AKTIIVISET FOKUSMUISTILAPUT"))
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
                 .padding(.top, 4)
 
             if store.state.focusNotes.isEmpty {
-                Text("Ei aktiivisia muistilappuja.")
+                Text(lang.t("Ei aktiivisia muistilappuja."))
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
             } else {
                 ForEach(store.state.focusNotes) { note in
                     let catCol = CaliTheme.color(forCategory: note.category)
                     HStack(spacing: 8) {
-                        Text(CaliTheme.categoryLabel(note.category))
+                        Text(note.category == "all" ? lang.t("Kaikki") : CaliTheme.categoryLabel(note.category))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(catCol)
                             .padding(.horizontal, 6).padding(.vertical, 3)
@@ -557,7 +603,7 @@ struct CalendarView: View {
                             .font(.subheadline)
                             .foregroundStyle(CaliTheme.fgStrong)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Muokkaa") {
+                        Button(lang.t("Muokkaa")) {
                             editingFocusNote = note
                         }
                         .buttonStyle(CaliPillButtonStyle())
@@ -646,7 +692,7 @@ struct CalendarView: View {
             if wt.isDone { d += 1 } else if wt.isMiss { m += 1 }
             if wt == .push { pu += 1 }
             if wt == .pull { pl += 1 }
-            if wt == .leg { lg += 1 }
+            if wt == .leg || wt == .legcore { lg += 1 }
         }
         return (d, m, pu, pl, lg)
     }
@@ -836,6 +882,7 @@ struct FocusNoteEditorSheet: View {
                         Text("Push").tag("push")
                         Text("Pull").tag("pull")
                         Text("Leg").tag("leg")
+                        Text("Leg/Core").tag("legcore")
                         Text("Skill").tag("skill")
                     }
                 }
@@ -884,6 +931,7 @@ struct FocusNoteEditorSheet: View {
 
 struct DayEditorSheet: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
     let dateKey: String
 
@@ -895,7 +943,11 @@ struct DayEditorSheet: View {
     @State private var skillResult: String = ""
     @State private var markSkillDone: Bool = false
 
-    private let emojis = ["", "🔥", "💪", "⭐", "🏅", "🎂", "🦾", "🤸🏻", "✨", "👍🏻", "🧠", "🦺", "🛡️", "🤒", "💤"]
+    private let emojis = [
+        "", "🔥", "💪", "⭐", "🏅", "🎂", "🦾",
+        "🤸🏻", "✨", "👍🏻", "🧠", "🦺", "🛡️", "🤒",
+        "💤", "⚡", "🏆", "🎯", "🚀", "👑", "💯"
+    ]
 
     private var currentSkillStepLabel: String {
         guard !selectedSkillId.isEmpty,
@@ -912,7 +964,7 @@ struct DayEditorSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("TREENI TAI TILA")
+                    Text(lang.t("TREENI TAI TILA"))
                         .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 3), spacing: 7) {
@@ -925,7 +977,7 @@ struct DayEditorSheet: View {
                                     Circle()
                                         .fill(t.isDone ? CaliTheme.doneCircle : (t == .rest ? CaliTheme.restCircle : CaliTheme.missCircle))
                                         .frame(width: 8, height: 8)
-                                    Text(t.label).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                                    Text(lang.workoutLabel(t)).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                                 }
                                 .foregroundStyle(selectedType == t ? CaliTheme.fgStrong : CaliTheme.fg)
                                 .frame(maxWidth: .infinity)
@@ -937,32 +989,31 @@ struct DayEditorSheet: View {
                         }
                     }
 
-                    Text("MOTIVAATIO-EMOJI")
+                    Text(lang.t("MOTIVAATIO-EMOJI & TARRAT"))
                         .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(emojis, id: \.self) { em in
-                                Button(em.isEmpty ? "—" : em) {
-                                    selectedEmoji = em
-                                }
-                                .font(.title3)
-                                .frame(width: 38, height: 38)
-                                .background(selectedEmoji == em ? CaliTheme.gold.opacity(0.20) : CaliTheme.card2)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedEmoji == em ? CaliTheme.gold : CaliTheme.border, lineWidth: 1))
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
+                        ForEach(emojis, id: \.self) { em in
+                            Button(em.isEmpty ? "—" : em) {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                selectedEmoji = em
                             }
+                            .font(.title3)
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .background(selectedEmoji == em ? CaliTheme.gold.opacity(0.20) : CaliTheme.card2)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedEmoji == em ? CaliTheme.gold : CaliTheme.border, lineWidth: 1))
                         }
                     }
 
-                    Toggle("Huipputreeni / PR ★", isOn: $isPr)
+                    Toggle(lang.t("Huipputreeni / PR ★"), isOn: $isPr)
                         .tint(CaliTheme.gold)
                         .foregroundStyle(CaliTheme.fgStrong)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("TAITOHARJOITUS (VALINNAINEN)")
+                        Text(lang.t("TAITOHARJOITUS (VALINNAINEN)"))
                             .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                         Picker("Taito", selection: $selectedSkillId) {
-                            Text("— Ei erillistä taitoa —").tag("")
+                            Text(lang.t("— Ei erillistä taitoa —")).tag("")
                             ForEach(store.state.skills) { sk in
                                 Text(sk.name).tag(sk.id)
                             }
@@ -980,9 +1031,9 @@ struct DayEditorSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("MUISTIINPANO")
+                        Text(lang.t("MUISTIINPANO"))
                             .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
-                        TextField("Fiilis, ennätykset, puolikkaat…", text: $note, axis: .vertical)
+                        TextField(lang.t("Fiilis, ennätykset, puolikkaat…"), text: $note, axis: .vertical)
                             .lineLimit(2...4)
                             .padding(9).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
                     }
@@ -992,7 +1043,7 @@ struct DayEditorSheet: View {
                             store.mutate { $0.days.removeValue(forKey: dateKey) }
                             dismiss()
                         } label: {
-                            Text("Poista päivän merkintä")
+                            Text(lang.t("Poista päivän merkintä"))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                         }
@@ -1005,9 +1056,9 @@ struct DayEditorSheet: View {
             .navigationTitle(CaliDate.formatFi(dateKey))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(lang.t("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tallenna") { save() }.fontWeight(.semibold)
+                    Button(lang.t("Tallenna")) { save() }.fontWeight(.semibold)
                 }
             }
             .onAppear { loadExisting() }
