@@ -604,16 +604,16 @@ struct StatsView: View {
 
     private var backupSessionCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("TIEDOT & VARMUUSKOPIO")
+            Text(lang.t("TIEDOT & VARMUUSKOPIO"))
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
 
-            Text("Kaikki tietosi tallennetaan paikallisesti tälle laitteelle. Voit viedä ja tuoda varmuuskopion JSON-tiedostona.")
+            Text(lang.t("Kaikki tietosi tallennetaan paikallisesti tälle laitteelle. Voit viedä ja tuoda varmuuskopion JSON-tiedostona."))
                 .font(.caption)
                 .foregroundStyle(CaliTheme.fgDim)
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 125), spacing: 8)], spacing: 8) {
-                Button("Varmuuskopio (JSON)") {
+                Button(lang.t("Varmuuskopio (JSON)")) {
                     if let data = store.exportBackupJSON() {
                         exportDoc = CaliBackupDocument(data: data)
                         showExporter = true
@@ -622,11 +622,11 @@ struct StatsView: View {
                 .frame(maxWidth: .infinity)
                 .buttonStyle(CaliPillButtonStyle(primary: true))
 
-                Button("Tuo JSON") { showImporter = true }
+                Button(lang.t("Tuo JSON")) { showImporter = true }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(CaliPillButtonStyle())
 
-                Button("Nollaa tiedot") { confirmReset = true }
+                Button(lang.t("Nollaa tiedot")) { confirmReset = true }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(CaliPillButtonStyle())
             }
