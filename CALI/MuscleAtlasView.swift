@@ -862,7 +862,9 @@ extension MuscleZone {
             return ([.chest, .lats, .deltoid], [.biceps, .triceps, .traps, .abs])
         case .full:
             return ([.chest, .lats, .quads, .glutes, .abs], [.deltoid, .biceps, .triceps, .hamstrings, .calves])
-        case .rest, .miss:
+        case .skill:
+            return ([.deltoid, .abs, .forearms, .lats], [.chest, .triceps, .biceps, .obliques])
+        case .rest, .sick, .miss:
             return ([], [])
         }
     }
