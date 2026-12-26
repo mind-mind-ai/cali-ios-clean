@@ -670,6 +670,22 @@ enum CaliDefaults {
     ]
 }
 
+struct BodyMetrics: Codable, Equatable {
+    var heightCm: Double?
+    var bodyFatPct: Double?
+    var neckCm: Double?
+    var chestCm: Double?
+    var waistCm: Double?
+    var hipsCm: Double?
+    var bicepsLeftCm: Double?
+    var bicepsRightCm: Double?
+    var thighLeftCm: Double?
+    var thighRightCm: Double?
+    var calfLeftCm: Double?
+    var calfRightCm: Double?
+    var updatedAt: String?
+}
+
 struct CaliState: Codable, Equatable {
     var version: Int = 1
     var updatedAt: Int64 = 0
@@ -683,6 +699,7 @@ struct CaliState: Codable, Equatable {
     var skills: [Skill] = []
     var customPlan: CustomPlan?
     var workoutPrograms: [WorkoutProgram]?
+    var bodyMetrics: BodyMetrics?
 
     init() {}
 
@@ -707,6 +724,7 @@ struct CaliState: Codable, Equatable {
         skills = (try? c.decode([Skill].self, forKey: .skills)) ?? []
         customPlan = try? c.decodeIfPresent(CustomPlan.self, forKey: .customPlan)
         workoutPrograms = try? c.decodeIfPresent([WorkoutProgram].self, forKey: .workoutPrograms)
+        bodyMetrics = try? c.decodeIfPresent(BodyMetrics.self, forKey: .bodyMetrics)
     }
 
     var activeWorkoutPrograms: [WorkoutProgram] {

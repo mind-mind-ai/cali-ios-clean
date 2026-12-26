@@ -291,7 +291,7 @@ struct RootContainerView: View {
         }
     }
 
-    // MARK: - Translucent Liquid Glass Floating Bottom Dock (TikTok-inspired frosted glass)
+    // MARK: - Ultra-Translucent Liquid Glass Floating Bottom Dock
 
     private var liquidGlassDock: some View {
         let capsule = Capsule(style: .continuous)
@@ -308,11 +308,17 @@ struct RootContainerView: View {
         .background {
             ZStack {
                 capsule.fill(.ultraThinMaterial)
-                capsule.fill(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.30))
-                // Top specular frosted sheen
+                    .opacity(0.52)
+                capsule.fill(Color.black.opacity(0.08))
+                // Liquid Glass specular refraction sheen (top highlight + subtle bottom bounce)
                 capsule.fill(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04), Color.clear],
+                        stops: [
+                            .init(color: Color.white.opacity(0.22), location: 0.0),
+                            .init(color: Color.white.opacity(0.04), location: 0.34),
+                            .init(color: Color.clear, location: 0.68),
+                            .init(color: Color.white.opacity(0.07), location: 1.0)
+                        ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -323,14 +329,19 @@ struct RootContainerView: View {
         .overlay {
             capsule.strokeBorder(
                 LinearGradient(
-                    colors: [Color.white.opacity(0.34), Color.white.opacity(0.14), Color.white.opacity(0.08), Color.white.opacity(0.20)],
+                    colors: [
+                        Color.white.opacity(0.42),
+                        Color.white.opacity(0.14),
+                        Color.white.opacity(0.06),
+                        Color.white.opacity(0.24)
+                    ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                lineWidth: 0.95
+                lineWidth: 0.85
             )
         }
-        .shadow(color: Color.black.opacity(0.55), radius: 18, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(0.38), radius: 16, x: 0, y: 6)
         .padding(.horizontal, isRegular ? 24 : 12)
         .padding(.bottom, isRegular ? 14 : 6)
     }
@@ -352,7 +363,7 @@ struct RootContainerView: View {
                         .foregroundStyle(
                             running
                                 ? CaliTheme.gold
-                                : (isSel ? Color.white : Color.white.opacity(0.68))
+                                : (isSel ? Color.white : Color.white.opacity(0.74))
                         )
                         .frame(height: 22)
 
@@ -369,7 +380,7 @@ struct RootContainerView: View {
 
                 Text(lang.tabTitle(tab))
                     .font(.system(size: isRegular ? 10.5 : 9.5, weight: isSel ? .semibold : .medium))
-                    .foregroundStyle(isSel ? Color.white : Color.white.opacity(0.66))
+                    .foregroundStyle(isSel ? Color.white : Color.white.opacity(0.72))
                     .lineLimit(1)
             }
             .padding(.vertical, isRegular ? 8 : 7)
@@ -379,7 +390,7 @@ struct RootContainerView: View {
                     Capsule(style: .continuous)
                         .fill(
                             LinearGradient(
-                                colors: [activeAccent.opacity(running ? 0.28 : 0.20), activeAccent.opacity(running ? 0.12 : 0.10)],
+                                colors: [activeAccent.opacity(running ? 0.24 : 0.14), activeAccent.opacity(running ? 0.08 : 0.04)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -388,11 +399,11 @@ struct RootContainerView: View {
                             Capsule(style: .continuous)
                                 .strokeBorder(
                                     LinearGradient(
-                                        colors: [Color.white.opacity(0.36), activeAccent.opacity(0.24), Color.white.opacity(0.10)],
+                                        colors: [Color.white.opacity(0.42), activeAccent.opacity(0.22), Color.white.opacity(0.10)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
-                                    lineWidth: 0.9
+                                    lineWidth: 0.85
                                 )
                         }
                         .matchedGeometryEffect(id: "activeDockGlassPill", in: dockNamespace)

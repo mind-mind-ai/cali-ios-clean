@@ -3,8 +3,9 @@ import SwiftUI
 import UIKit
 
 enum MediaSubTab: String, CaseIterable {
-    case photos = "📷 Kuvat & Kamera"
-    case guide = "🍽️ Ohjelma & Ravinto"
+    case photos = "📷 Kuvat"
+    case muscles = "💪 Lihakset"
+    case guide = "🍽️ Ohje"
 }
 
 enum PlanEditSection: String, Identifiable {
@@ -50,14 +51,19 @@ struct MediaGuideView: View {
             VStack(spacing: 12) {
                 Picker("Osio", selection: $subTab) {
                     ForEach(MediaSubTab.allCases, id: \.self) { t in
-                        Text(t == .photos ? "📷 \(lang.t("Kuvat & Galleria"))" : "🍽️ \(lang.t("Ravinto & Ohje"))").tag(t)
+                        Text(
+                            t == .photos ? "📷 \(lang.t("Kuvat"))" :
+                            (t == .muscles ? "💪 \(lang.t("Lihakset"))" : "🍽️ \(lang.t("Ohje"))")
+                        ).tag(t)
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 380)
+                .frame(maxWidth: 420)
 
                 if subTab == .photos {
                     photosPane
+                } else if subTab == .muscles {
+                    MuscleAtlasView()
                 } else {
                     guidePane
                 }

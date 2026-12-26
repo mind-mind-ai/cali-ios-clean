@@ -2,8 +2,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum StatsSubTab: String, CaseIterable {
-    case overview = "Tilastot & Kehitys"
-    case settings = "Asetukset & Ilmoitukset"
+    case overview = "Tilastot"
+    case body = "Kehon mitat"
+    case settings = "Asetukset"
 }
 
 struct StatsView: View {
@@ -93,6 +94,9 @@ struct StatsView: View {
 
                     // Compact 20-Week Heatmap (tap to edit day!)
                     heatmapCard(summary)
+                } else if subTab == .body {
+                    BodyMetricsPane()
+                        .environmentObject(store)
                 } else {
                     if isRegular {
                         HStack(alignment: .top, spacing: 14) {
@@ -1434,5 +1438,242 @@ struct CaliBackupDocument: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
+    }
+}
+
+// MARK: - Body Metrics Pane (Kehon mitat — OLED black & minimal)
+
+private enum BodyMetricField: String, CaseIterable, Identifiable {
+    case heightCm = "Pituus"
+    case bodyFatPct = "Rasva"
+    case neckCm = "Niska"
+    case chestCm = "Rinta"
+    case waistCm = "Vyötärö"
+    case hipsCm = "Lonkat"
+    case bicepsLeftCm = "Hauis (Vasen)"
+    case bicepsRightCm = "Hauis (Oikea)"
+    case thighLeftCm = "Reisi (Vasen)"
+    case thighRightCm = "Reisi (Oikea)"
+    case calfLeftCm = "Pohje (Vasen)"
+    case calfRightCm = "Pohje (Oikea)"
+
+    var id: String { rawValue }
+
+    var unit: String {
+        self == .bodyFatPct ? "%" : "cm"
+    }
+
+    var icon: String {
+        switch self {
+        case .heightCm: "ruler"
+        case .bodyFatPct: "percent"
+        case .neckCm: "person.crop.circle"
+        case .chestCm: "figure.core.training"
+        case .waistCm: "arrow.left.and.right"
+        case .hipsCm: "figure.stand"
+        case .bicepsLeftCm, .bicepsRightCm: "figure.boxing"
+        case .thighLeftCm, .thighRightCm: "figure.run"
+        case .calfLeftCm, .calfRightCm: "figure.walk"
+        }
+    }
+
+    func value(in m: BodyMetrics) -> Double? {
+        switch self {
+        case .heightCm: m.heightCm
+        case .bodyFatPct: m.bodyFatPct
+        case .neckCm: m.neckCm
+        case .chestCm: m.chestCm
+        case .waistCm: m.waistCm
+        case .hipsCm: m.hipsCm
+        case .bicepsLeftCm: m.bicepsLeftCm
+        case .bicepsRightCm: m.bicepsRightCm
+        case .thighLeftCm: m.thighLeftCm
+        case .thighRightCm: m.thighRightCm
+        case .calfLeftCm: m.calfLeftCm
+        case .calfRightCm: m.calfRightCm
+        }
+    }
+
+    func set(_ val: Double?, in m: inout BodyMetrics) {
+        switch self {
+        case .heightCm: m.heightCm = val
+        case .bodyFatPct: m.bodyFatPct = val
+        case .neckCm: m.neckCm = val
+        case .chestCm: m.chestCm = val
+        case .waistCm: m.waistCm = val
+        case .hipsCm: m.hipsCm = val
+        case .bicepsLeftCm: m.bicepsLeftCm = val
+        case .bicepsRightCm: m.bicepsRightCm = val
+        case .thighLeftCm: m.thighLeftCm = val
+        case .thighRightCm: m.thighRightCm = val
+        case .calfLeftCm: m.calfLeftCm = val
+        case .calfRightCm: m.calfRightCm = val
+        }
+    }
+}
+
+struct BodyMetricsPane: View {
+    @EnvironmentObject var store: CaliStore
+    @State private var editingField: BodyMetricField?
+    @State private var draftText = ""
+
+    private var metrics: BodyMetrics {
+        store.state.bodyMetrics ?? BodyMetrics()
+    }
+
+    private var latestWeight: String {
+        if let last = store.state.weights.sorted(by: { $0.date < $1.date }).last {
+            return String(format: "%.1f kg", last.kg)
+        }
+        return "– kg"
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            // General
+            VStack(alignment: .leading, spacing: 8) {
+                Text("YLEISET TIEDOT")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(CaliTheme.fgDim)
+
+                metricRow(.heightCm)
+                metricRow(.bodyFatPct)
+
+                HStack(spacing: 12) {
+                    Image(systemName: "scalemass")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(CaliTheme.gold)
+                        .frame(width: 32, height: 32)
+                        .background(CaliTheme.card2)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    Text("Paino")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(CaliTheme.fgStrong)
+                    Spacer()
+                    Text(latestWeight)
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(CaliTheme.gold)
+                }
+                .padding(.vertical, 4)
+            }
+            .caliGlassCard(strong: true)
+
+            // Upper body
+            metricSection("YLÄVARTALO", fields: [.neckCm, .chestCm, .waistCm, .hipsCm])
+
+            // Arms
+            metricSection("HAUIKSET", fields: [.bicepsLeftCm, .bicepsRightCm])
+
+            // Legs
+            metricSection("REIDET & POHKEET", fields: [.thighLeftCm, .thighRightCm, .calfLeftCm, .calfRightCm])
+        }
+        .sheet(item: $editingField) { field in
+            NavigationStack {
+                VStack(spacing: 16) {
+                    Text(field.rawValue)
+                        .font(.headline)
+                        .foregroundStyle(CaliTheme.fgStrong)
+
+                    HStack(spacing: 8) {
+                        TextField("0.0", text: $draftText)
+                            .keyboardType(.decimalPad)
+                            .font(.title2.weight(.bold).monospacedDigit())
+                            .multilineTextAlignment(.center)
+                            .padding(12)
+                            .background(CaliTheme.card2)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(CaliTheme.gold.opacity(0.5), lineWidth: 1))
+                        Text(field.unit)
+                            .font(.headline)
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+                    .frame(maxWidth: 220)
+
+                    HStack(spacing: 10) {
+                        Button("Tyhjennä", role: .destructive) {
+                            saveField(field, value: nil)
+                            editingField = nil
+                        }
+                        .buttonStyle(CaliPillButtonStyle(primary: false))
+
+                        Button("Tallenna") {
+                            let parsed = Double(draftText.replacingOccurrences(of: ",", with: "."))
+                            saveField(field, value: parsed)
+                            editingField = nil
+                        }
+                        .buttonStyle(CaliPillButtonStyle(primary: true))
+                    }
+                    Spacer()
+                }
+                .padding(20)
+                .background(CaliTheme.bg)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Sulje") { editingField = nil }
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+                }
+            }
+            .presentationDetents([.height(260)])
+            .presentationDragIndicator(.visible)
+        }
+    }
+
+    private func metricSection(_ title: String, fields: [BodyMetricField]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(CaliTheme.fgDim)
+            ForEach(fields) { f in
+                metricRow(f)
+            }
+        }
+        .caliGlassCard()
+    }
+
+    private func metricRow(_ field: BodyMetricField) -> some View {
+        let val = field.value(in: metrics)
+        let formatted: String = {
+            guard let val else { return "– \(field.unit)" }
+            let str = val.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", val) : String(format: "%.1f", val)
+            return "\(str) \(field.unit)"
+        }()
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            draftText = val.map { $0.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", $0) : String(format: "%.1f", $0) } ?? ""
+            editingField = field
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: field.icon)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(val != nil ? CaliTheme.gold : CaliTheme.fgDim)
+                    .frame(width: 32, height: 32)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(CaliTheme.line, lineWidth: 0.6))
+
+                Text(field.rawValue)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(CaliTheme.fgStrong)
+
+                Spacer()
+
+                Text(formatted)
+                    .font(.subheadline.weight(val != nil ? .semibold : .regular).monospacedDigit())
+                    .foregroundStyle(val != nil ? CaliTheme.fgStrong : CaliTheme.fgDim)
+            }
+            .padding(.vertical, 4)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func saveField(_ field: BodyMetricField, value: Double?) {
+        store.mutate { s in
+            var m = s.bodyMetrics ?? BodyMetrics()
+            field.set(value, in: &m)
+            m.updatedAt = CaliDate.iso(Date())
+            s.bodyMetrics = m
+        }
     }
 }
