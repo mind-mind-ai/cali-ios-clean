@@ -42,7 +42,7 @@ struct StatsView: View {
             VStack(spacing: 12) {
                 Picker("Osio", selection: $subTab) {
                     ForEach(StatsSubTab.allCases, id: \.self) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        Text(lang.t(tab.rawValue)).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -1514,6 +1514,7 @@ private enum BodyMetricField: String, CaseIterable, Identifiable {
 
 struct BodyMetricsPane: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @State private var editingField: BodyMetricField?
     @State private var draftText = ""
 
@@ -1532,7 +1533,7 @@ struct BodyMetricsPane: View {
         VStack(spacing: 12) {
             // General
             VStack(alignment: .leading, spacing: 8) {
-                Text("YLEISET TIEDOT")
+                Text(lang.t("YLEISET TIEDOT"))
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
 
@@ -1546,7 +1547,7 @@ struct BodyMetricsPane: View {
                         .frame(width: 32, height: 32)
                         .background(CaliTheme.card2)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    Text("Paino")
+                    Text(lang.t("Paino"))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
@@ -1621,7 +1622,7 @@ struct BodyMetricsPane: View {
 
     private func metricSection(_ title: String, fields: [BodyMetricField]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
+            Text(lang.t(title))
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
             ForEach(fields) { f in
@@ -1653,7 +1654,7 @@ struct BodyMetricsPane: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.6))
 
-                Text(field.rawValue)
+                Text(lang.t(field.rawValue))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(CaliTheme.fgStrong)
 

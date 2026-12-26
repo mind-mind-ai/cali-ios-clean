@@ -1034,8 +1034,38 @@ struct DayEditorSheet: View {
                     }
 
                     if selectedType.isDone {
+                        let mz = MuscleZone.zones(for: selectedType)
+                        if !mz.primary.isEmpty {
+                            HStack(spacing: 12) {
+                                HStack(spacing: 6) {
+                                    CaliBodySilhouetteView(isBack: false, primaryZones: mz.primary, secondaryZones: mz.secondary, onTapZone: nil)
+                                        .frame(width: 58, height: 112)
+                                    CaliBodySilhouetteView(isBack: true, primaryZones: mz.primary, secondaryZones: mz.secondary, onTapZone: nil)
+                                        .frame(width: 58, height: 112)
+                                }
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(lang.t("AKTIIVISET LIHAKSET"))
+                                        .font(.system(size: 9.5, weight: .bold))
+                                        .foregroundStyle(CaliTheme.fgDim)
+                                    Text(mz.primary.map { lang.t($0.rawValue) }.sorted().joined(separator: " · "))
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(CaliTheme.gold)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    if !mz.secondary.isEmpty {
+                                        Text(mz.secondary.map { lang.t($0.rawValue) }.sorted().joined(separator: " · "))
+                                            .font(.caption2)
+                                            .foregroundStyle(CaliTheme.todayBlue)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(10)
+                            .caliGlassTile(radius: 12, accent: CaliTheme.gold)
+                        }
+
                         VStack(alignment: .leading, spacing: 7) {
-                            Text("TREENIN TOTEUTUS")
+                            Text(lang.t("TREENIN TOTEUTUS"))
                                 .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                             Picker("Toteutus", selection: $workoutStyle) {
                                 Text("Ohjelman mukaan").tag(0)
@@ -1141,15 +1171,19 @@ struct DayEditorSheet: View {
                             ForEach(store.state.skills) { sk in
                                 Text(sk.name).tag(sk.id)
                             }
+                            Text(lang.t("Muu")).tag("__other__")
                         }
                         .pickerStyle(.menu)
-                        if !selectedSkillId.isEmpty {
+                        if selectedSkillId == "__other__" {
+                            TextField(lang.t("Mitä erityisharjoitusta teit? (esim. Planche, Human Flag…)"), text: $skillResult)
+                                .padding(9).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
+                        } else if !selectedSkillId.isEmpty {
                             Text(currentSkillStepLabel)
                                 .font(.caption)
                                 .foregroundStyle(CaliTheme.gold)
-                            TextField("Tulos (esim. 3×6 tai 35 s)", text: $skillResult)
+                            TextField(lang.t("Tulos (esim. 3×6 tai 35 s)"), text: $skillResult)
                                 .padding(9).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
-                            Toggle("Merkitse nykyinen porras suoritetuksi ✓", isOn: $markSkillDone)
+                            Toggle(lang.t("Merkitse nykyinen porras suoritetuksi ✓"), isOn: $markSkillDone)
                                 .tint(CaliTheme.doneCircle)
                         }
                     }

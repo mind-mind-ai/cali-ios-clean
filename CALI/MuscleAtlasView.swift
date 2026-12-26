@@ -363,6 +363,7 @@ enum AtlasMode: String, CaseIterable {
 }
 
 struct MuscleAtlasView: View {
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isRegular: Bool { sizeClass == .regular }
 
@@ -378,7 +379,7 @@ struct MuscleAtlasView: View {
             // Compact mode selector
             Picker("Näkymä", selection: $mode) {
                 ForEach(AtlasMode.allCases, id: \.self) { m in
-                    Text(m.rawValue).tag(m)
+                    Text(lang.t(m.rawValue)).tag(m)
                 }
             }
             .pickerStyle(.segmented)
@@ -412,7 +413,7 @@ struct MuscleAtlasView: View {
             VStack(spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(selectedMuscle.rawValue)
+                        Text(lang.t(selectedMuscle.rawValue))
                             .font(.headline)
                             .foregroundStyle(CaliTheme.fgStrong)
                         Text(selectedMuscle.latinName)
@@ -433,7 +434,7 @@ struct MuscleAtlasView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .font(.system(size: 12, weight: .semibold))
-                            Text(showingBack ? "Takaa" : "Edestä")
+                            Text(lang.t(showingBack ? "Takaa" : "Edestä"))
                                 .font(.caption.weight(.semibold))
                         }
                         .foregroundStyle(CaliTheme.fgStrong)
@@ -470,7 +471,7 @@ struct MuscleAtlasView: View {
                                 }
                             } label: {
                                 HStack {
-                                    Text(z.rawValue)
+                                    Text(lang.t(z.rawValue))
                                         .font(.system(size: 12.5, weight: isSel ? .bold : .medium))
                                         .foregroundStyle(isSel ? CaliTheme.gold : CaliTheme.fg)
                                         .lineLimit(1)
@@ -842,7 +843,32 @@ struct ExerciseDetailSheet: View {
     }
 }
 
-// MARK: - Original OLED Geometric-Anatomical Body Silhouette
+// MARK: - WorkoutType → Active Muscle Zones Mapping
+
+extension MuscleZone {
+    static func zones(for type: WorkoutType) -> (primary: Set<MuscleZone>, secondary: Set<MuscleZone>) {
+        switch type {
+        case .push:
+            return ([.chest, .deltoid, .triceps], [.abs, .forearms])
+        case .pull:
+            return ([.lats, .biceps, .traps], [.forearms, .lowerBack, .abs])
+        case .leg:
+            return ([.quads, .glutes, .hamstrings], [.calves, .adductors, .tibialis])
+        case .core:
+            return ([.abs, .obliques, .lowerBack], [.glutes, .quads])
+        case .legcore:
+            return ([.quads, .glutes, .abs, .obliques], [.hamstrings, .calves, .lowerBack])
+        case .upper:
+            return ([.chest, .lats, .deltoid], [.biceps, .triceps, .traps, .abs])
+        case .full:
+            return ([.chest, .lats, .quads, .glutes, .abs], [.deltoid, .biceps, .triceps, .hamstrings, .calves])
+        case .rest, .miss:
+            return ([], [])
+        }
+    }
+}
+
+// MARK: - Realistic OLED Anatomical Body Silhouette
 
 struct CaliBodySilhouetteView: View {
     let isBack: Bool
@@ -850,79 +876,155 @@ struct CaliBodySilhouetteView: View {
     let secondaryZones: Set<MuscleZone>
     let onTapZone: ((MuscleZone) -> Void)?
 
-    private struct ZonePlate {
+    private struct AnatomicalRegion {
         let zone: MuscleZone
-        let rects: [CGRect] // Normalized 0..1 coordinates
-        let cornerRatio: CGFloat
+        let hitRects: [CGRect]
+        let buildPath: (CGSize) -> Path
     }
 
-    private var plates: [ZonePlate] {
+    private func pt(_ x: CGFloat, _ y: CGFloat, _ s: CGSize) -> CGPoint {
+        CGPoint(x: x * s.width, y: y * s.height)
+    }
+
+    private func poly(_ pts: [(CGFloat, CGFloat)], in s: CGSize) -> Path {
+        var p = Path()
+        guard let first = pts.first else { return p }
+        p.move(to: pt(first.0, first.1, s))
+        for item in pts.dropFirst() {
+            p.addLine(to: pt(item.0, item.1, s))
+        }
+        p.closeSubpath()
+        return p
+    }
+
+    private func mirrored(_ pts: [(CGFloat, CGFloat)], in s: CGSize) -> Path {
+        var p = poly(pts, in: s)
+        let right = pts.map { (1.0 - $0.0, $0.1) }
+        p.addPath(poly(right, in: s))
+        return p
+    }
+
+    private func bodyOutline(in s: CGSize) -> Path {
+        var p = Path()
+        // Head (oval with jaw taper)
+        p.addEllipse(in: CGRect(x: s.width * 0.415, y: s.height * 0.022, width: s.width * 0.17, height: s.height * 0.095))
+        // Neck & shoulders silhouette
+        p.addPath(poly([
+            (0.45, 0.112), (0.55, 0.112),
+            (0.565, 0.145), (0.71, 0.165), (0.81, 0.205),
+            (0.84, 0.29), (0.87, 0.39), (0.895, 0.495), (0.86, 0.555),
+            (0.81, 0.545), (0.79, 0.45), (0.755, 0.35), (0.72, 0.275),
+            (0.69, 0.35), (0.665, 0.44), (0.695, 0.51),
+            (0.71, 0.62), (0.68, 0.74), (0.69, 0.85), (0.66, 0.945),
+            (0.70, 0.975), (0.60, 0.975), (0.585, 0.93),
+            (0.565, 0.80), (0.55, 0.68), (0.515, 0.545), (0.485, 0.545),
+            (0.45, 0.68), (0.435, 0.80), (0.415, 0.93),
+            (0.40, 0.975), (0.30, 0.975), (0.34, 0.945),
+            (0.31, 0.85), (0.32, 0.74), (0.29, 0.62),
+            (0.305, 0.51), (0.335, 0.44), (0.31, 0.35),
+            (0.28, 0.275), (0.245, 0.35), (0.21, 0.45), (0.19, 0.545),
+            (0.14, 0.555), (0.105, 0.495), (0.13, 0.39), (0.16, 0.29),
+            (0.19, 0.205), (0.29, 0.165), (0.435, 0.145)
+        ], in: s))
+        return p
+    }
+
+    private var regions: [AnatomicalRegion] {
         if !isBack {
             return [
-                ZonePlate(zone: .deltoid, rects: [
-                    CGRect(x: 0.16, y: 0.17, width: 0.12, height: 0.085),
-                    CGRect(x: 0.72, y: 0.17, width: 0.12, height: 0.085)
-                ], cornerRatio: 0.45),
-                ZonePlate(zone: .chest, rects: [
-                    CGRect(x: 0.30, y: 0.185, width: 0.19, height: 0.095),
-                    CGRect(x: 0.51, y: 0.185, width: 0.19, height: 0.095)
-                ], cornerRatio: 0.32),
-                ZonePlate(zone: .biceps, rects: [
-                    CGRect(x: 0.14, y: 0.265, width: 0.11, height: 0.115),
-                    CGRect(x: 0.75, y: 0.265, width: 0.11, height: 0.115)
-                ], cornerRatio: 0.45),
-                ZonePlate(zone: .forearms, rects: [
-                    CGRect(x: 0.11, y: 0.39, width: 0.10, height: 0.135),
-                    CGRect(x: 0.79, y: 0.39, width: 0.10, height: 0.135)
-                ], cornerRatio: 0.45),
-                ZonePlate(zone: .abs, rects: [
-                    CGRect(x: 0.39, y: 0.295, width: 0.22, height: 0.18)
-                ], cornerRatio: 0.28),
-                ZonePlate(zone: .obliques, rects: [
-                    CGRect(x: 0.30, y: 0.305, width: 0.08, height: 0.155),
-                    CGRect(x: 0.62, y: 0.305, width: 0.08, height: 0.155)
-                ], cornerRatio: 0.40),
-                ZonePlate(zone: .quads, rects: [
-                    CGRect(x: 0.28, y: 0.515, width: 0.17, height: 0.215),
-                    CGRect(x: 0.55, y: 0.515, width: 0.17, height: 0.215)
-                ], cornerRatio: 0.38),
-                ZonePlate(zone: .adductors, rects: [
-                    CGRect(x: 0.44, y: 0.525, width: 0.055, height: 0.14),
-                    CGRect(x: 0.505, y: 0.525, width: 0.055, height: 0.14)
-                ], cornerRatio: 0.45),
-                ZonePlate(zone: .tibialis, rects: [
-                    CGRect(x: 0.30, y: 0.755, width: 0.13, height: 0.175),
-                    CGRect(x: 0.57, y: 0.755, width: 0.13, height: 0.175)
-                ], cornerRatio: 0.42)
+                AnatomicalRegion(
+                    zone: .deltoid,
+                    hitRects: [CGRect(x: 0.16, y: 0.16, width: 0.14, height: 0.10), CGRect(x: 0.70, y: 0.16, width: 0.14, height: 0.10)],
+                    buildPath: { s in mirrored([(0.295, 0.168), (0.205, 0.195), (0.175, 0.255), (0.245, 0.275), (0.305, 0.215)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .chest,
+                    hitRects: [CGRect(x: 0.30, y: 0.18, width: 0.40, height: 0.10)],
+                    buildPath: { s in mirrored([(0.492, 0.182), (0.325, 0.185), (0.302, 0.235), (0.345, 0.278), (0.490, 0.272)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .biceps,
+                    hitRects: [CGRect(x: 0.14, y: 0.26, width: 0.12, height: 0.12), CGRect(x: 0.74, y: 0.26, width: 0.12, height: 0.12)],
+                    buildPath: { s in mirrored([(0.245, 0.272), (0.175, 0.265), (0.155, 0.345), (0.195, 0.388), (0.255, 0.345)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .forearms,
+                    hitRects: [CGRect(x: 0.10, y: 0.38, width: 0.12, height: 0.14), CGRect(x: 0.78, y: 0.38, width: 0.12, height: 0.14)],
+                    buildPath: { s in mirrored([(0.195, 0.392), (0.148, 0.382), (0.118, 0.488), (0.168, 0.505), (0.205, 0.445)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .abs,
+                    hitRects: [CGRect(x: 0.40, y: 0.28, width: 0.20, height: 0.20)],
+                    buildPath: { s in
+                        var p = Path()
+                        // 6-pack sculpted pairs + lower ab
+                        for row in 0..<3 {
+                            let y0 = 0.288 + CGFloat(row) * 0.056
+                            let y1 = y0 + 0.048
+                            p.addPath(mirrored([(0.492, y0), (0.415, y0 + 0.004), (0.422, y1), (0.492, y1)], in: s))
+                        }
+                        p.addPath(poly([(0.43, 0.456), (0.57, 0.456), (0.535, 0.505), (0.465, 0.505)], in: s))
+                        return p
+                    }
+                ),
+                AnatomicalRegion(
+                    zone: .obliques,
+                    hitRects: [CGRect(x: 0.31, y: 0.29, width: 0.09, height: 0.17), CGRect(x: 0.60, y: 0.29, width: 0.09, height: 0.17)],
+                    buildPath: { s in mirrored([(0.405, 0.295), (0.325, 0.285), (0.318, 0.375), (0.345, 0.455), (0.415, 0.455)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .quads,
+                    hitRects: [CGRect(x: 0.28, y: 0.51, width: 0.17, height: 0.22), CGRect(x: 0.55, y: 0.51, width: 0.17, height: 0.22)],
+                    buildPath: { s in mirrored([(0.435, 0.525), (0.315, 0.515), (0.295, 0.615), (0.335, 0.725), (0.425, 0.725), (0.445, 0.625)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .adductors,
+                    hitRects: [CGRect(x: 0.43, y: 0.52, width: 0.14, height: 0.15)],
+                    buildPath: { s in mirrored([(0.485, 0.535), (0.445, 0.535), (0.435, 0.665), (0.465, 0.665)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .tibialis,
+                    hitRects: [CGRect(x: 0.30, y: 0.75, width: 0.13, height: 0.18), CGRect(x: 0.57, y: 0.75, width: 0.13, height: 0.18)],
+                    buildPath: { s in mirrored([(0.418, 0.755), (0.335, 0.755), (0.318, 0.845), (0.355, 0.925), (0.405, 0.925), (0.425, 0.835)], in: s) }
+                )
             ]
         } else {
             return [
-                ZonePlate(zone: .traps, rects: [
-                    CGRect(x: 0.34, y: 0.145, width: 0.32, height: 0.085)
-                ], cornerRatio: 0.38),
-                ZonePlate(zone: .lats, rects: [
-                    CGRect(x: 0.28, y: 0.235, width: 0.19, height: 0.145),
-                    CGRect(x: 0.53, y: 0.235, width: 0.19, height: 0.145)
-                ], cornerRatio: 0.34),
-                ZonePlate(zone: .triceps, rects: [
-                    CGRect(x: 0.14, y: 0.255, width: 0.11, height: 0.125),
-                    CGRect(x: 0.75, y: 0.255, width: 0.11, height: 0.125)
-                ], cornerRatio: 0.45),
-                ZonePlate(zone: .lowerBack, rects: [
-                    CGRect(x: 0.38, y: 0.385, width: 0.24, height: 0.095)
-                ], cornerRatio: 0.34),
-                ZonePlate(zone: .glutes, rects: [
-                    CGRect(x: 0.29, y: 0.49, width: 0.20, height: 0.11),
-                    CGRect(x: 0.51, y: 0.49, width: 0.20, height: 0.11)
-                ], cornerRatio: 0.42),
-                ZonePlate(zone: .hamstrings, rects: [
-                    CGRect(x: 0.29, y: 0.61, width: 0.16, height: 0.145),
-                    CGRect(x: 0.55, y: 0.61, width: 0.16, height: 0.145)
-                ], cornerRatio: 0.38),
-                ZonePlate(zone: .calves, rects: [
-                    CGRect(x: 0.30, y: 0.765, width: 0.13, height: 0.165),
-                    CGRect(x: 0.57, y: 0.765, width: 0.13, height: 0.165)
-                ], cornerRatio: 0.44)
+                AnatomicalRegion(
+                    zone: .traps,
+                    hitRects: [CGRect(x: 0.34, y: 0.14, width: 0.32, height: 0.10)],
+                    buildPath: { s in poly([(0.45, 0.138), (0.55, 0.138), (0.675, 0.185), (0.585, 0.245), (0.50, 0.275), (0.415, 0.245), (0.325, 0.185)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .lats,
+                    hitRects: [CGRect(x: 0.29, y: 0.23, width: 0.42, height: 0.15)],
+                    buildPath: { s in mirrored([(0.485, 0.255), (0.315, 0.225), (0.305, 0.315), (0.355, 0.395), (0.475, 0.385)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .triceps,
+                    hitRects: [CGRect(x: 0.14, y: 0.25, width: 0.12, height: 0.13), CGRect(x: 0.74, y: 0.25, width: 0.12, height: 0.13)],
+                    buildPath: { s in mirrored([(0.255, 0.255), (0.175, 0.255), (0.152, 0.345), (0.195, 0.388), (0.252, 0.345)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .lowerBack,
+                    hitRects: [CGRect(x: 0.38, y: 0.38, width: 0.24, height: 0.10)],
+                    buildPath: { s in mirrored([(0.492, 0.388), (0.385, 0.395), (0.395, 0.475), (0.492, 0.478)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .glutes,
+                    hitRects: [CGRect(x: 0.30, y: 0.48, width: 0.40, height: 0.12)],
+                    buildPath: { s in mirrored([(0.492, 0.488), (0.325, 0.488), (0.302, 0.555), (0.345, 0.605), (0.490, 0.595)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .hamstrings,
+                    hitRects: [CGRect(x: 0.29, y: 0.60, width: 0.16, height: 0.15), CGRect(x: 0.55, y: 0.60, width: 0.16, height: 0.15)],
+                    buildPath: { s in mirrored([(0.455, 0.612), (0.325, 0.612), (0.312, 0.695), (0.348, 0.748), (0.432, 0.748)], in: s) }
+                ),
+                AnatomicalRegion(
+                    zone: .calves,
+                    hitRects: [CGRect(x: 0.30, y: 0.75, width: 0.13, height: 0.17), CGRect(x: 0.57, y: 0.75, width: 0.13, height: 0.17)],
+                    buildPath: { s in mirrored([(0.422, 0.762), (0.335, 0.762), (0.312, 0.835), (0.352, 0.915), (0.405, 0.915), (0.428, 0.835)], in: s) }
+                )
             ]
         }
     }
@@ -933,48 +1035,31 @@ struct CaliBodySilhouetteView: View {
             let h = geo.size.height
 
             Canvas { ctx, size in
-                // Head & neck (minimal geometric dark silhouette)
-                let headRect = CGRect(x: size.width * 0.405, y: size.height * 0.025, width: size.width * 0.19, height: size.height * 0.098)
-                let headPath = Path(roundedRect: headRect, cornerRadius: headRect.width * 0.48)
-                ctx.fill(headPath, with: .color(Color(red: 0.09, green: 0.11, blue: 0.14)))
-                ctx.stroke(headPath, with: .color(Color.white.opacity(0.16)), lineWidth: 1)
+                let outline = bodyOutline(in: size)
+                ctx.fill(outline, with: .color(Color(red: 0.065, green: 0.078, blue: 0.105)))
+                ctx.stroke(outline, with: .color(Color.white.opacity(0.18)), lineWidth: 1.0)
 
-                let neckRect = CGRect(x: size.width * 0.445, y: size.height * 0.125, width: size.width * 0.11, height: size.height * 0.042)
-                ctx.fill(Path(roundedRect: neckRect, cornerRadius: 4), with: .color(Color(red: 0.08, green: 0.10, blue: 0.13)))
-
-                // Torso core frame backdrop
-                let torsoRect = CGRect(x: size.width * 0.27, y: size.height * 0.165, width: size.width * 0.46, height: size.height * 0.34)
-                let torsoPath = Path(roundedRect: torsoRect, cornerRadius: 22)
-                ctx.fill(torsoPath, with: .color(Color(red: 0.06, green: 0.075, blue: 0.10)))
-                ctx.stroke(torsoPath, with: .color(Color.white.opacity(0.08)), lineWidth: 0.8)
-
-                // Muscle plates
-                for plate in plates {
-                    let isPrimary = primaryZones.contains(plate.zone)
-                    let isSecondary = secondaryZones.contains(plate.zone)
+                for region in regions {
+                    let isPrimary = primaryZones.contains(region.zone)
+                    let isSecondary = secondaryZones.contains(region.zone)
+                    let path = region.buildPath(size)
 
                     let fill: Color = isPrimary
                         ? CaliTheme.gold.opacity(0.88)
-                        : (isSecondary ? CaliTheme.todayBlue.opacity(0.75) : Color(red: 0.12, green: 0.145, blue: 0.19))
-
+                        : (isSecondary ? CaliTheme.todayBlue.opacity(0.74) : Color(red: 0.12, green: 0.145, blue: 0.19))
                     let stroke: Color = isPrimary
-                        ? Color.white.opacity(0.65)
-                        : (isSecondary ? CaliTheme.todayBlue.opacity(0.9) : Color.white.opacity(0.14))
+                        ? Color.white.opacity(0.68)
+                        : (isSecondary ? CaliTheme.todayBlue.opacity(0.92) : Color.white.opacity(0.14))
 
-                    for r in plate.rects {
-                        let rect = CGRect(x: r.minX * size.width, y: r.minY * size.height, width: r.width * size.width, height: r.height * size.height)
-                        let path = Path(roundedRect: rect, cornerRadius: min(rect.width, rect.height) * plate.cornerRatio)
-
-                        if isPrimary || isSecondary {
-                            ctx.drawLayer { layer in
-                                layer.addFilter(.shadow(color: (isPrimary ? CaliTheme.gold : CaliTheme.todayBlue).opacity(0.55), radius: 8))
-                                layer.fill(path, with: .color(fill))
-                            }
-                        } else {
-                            ctx.fill(path, with: .color(fill))
+                    if isPrimary || isSecondary {
+                        ctx.drawLayer { layer in
+                            layer.addFilter(.shadow(color: (isPrimary ? CaliTheme.gold : CaliTheme.todayBlue).opacity(0.55), radius: 7))
+                            layer.fill(path, with: .color(fill))
                         }
-                        ctx.stroke(path, with: .color(stroke), lineWidth: isPrimary ? 1.1 : 0.75)
+                    } else {
+                        ctx.fill(path, with: .color(fill))
                     }
+                    ctx.stroke(path, with: .color(stroke), lineWidth: isPrimary ? 1.05 : 0.7)
                 }
             }
             .contentShape(Rectangle())
@@ -982,10 +1067,10 @@ struct CaliBodySilhouetteView: View {
                 guard let onTapZone else { return }
                 let nx = loc.x / max(w, 1)
                 let ny = loc.y / max(h, 1)
-                for plate in plates {
-                    for r in plate.rects {
-                        if r.insetBy(dx: -0.03, dy: -0.02).contains(CGPoint(x: nx, y: ny)) {
-                            onTapZone(plate.zone)
+                for region in regions {
+                    for r in region.hitRects {
+                        if r.insetBy(dx: -0.025, dy: -0.02).contains(CGPoint(x: nx, y: ny)) {
+                            onTapZone(region.zone)
                             return
                         }
                     }

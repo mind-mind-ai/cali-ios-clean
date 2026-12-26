@@ -27,7 +27,7 @@ enum CalmSoundKind: String, CaseIterable, Identifiable, Codable {
         case .triple: "🎵 Kolmoissignaali"
         case .beep: "⚡ Selkeä merkkiääni"
         case .retroWatch: "⌚ Retro digitaalikello"
-        case .casio: "⌚ Casio-käsikello (Piip-Piip)"
+        case .casio: "⌚ Käsikello"
         case .boxingBell: "🥊 Nyrkkeilykello (Ding-Ding)"
         case .classicAlarm: "⏰ Klassinen herätyspiippi"
         case .silent: "🔇 Hiljainen"

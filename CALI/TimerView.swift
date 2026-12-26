@@ -1038,7 +1038,12 @@ struct TimerView: View {
                         set: { timer.volume = Int($0.rounded()) }
                     ),
                     in: 0...100,
-                    step: 1
+                    step: 1,
+                    onEditingChanged: { editing in
+                        if !editing && timer.sound != .silent {
+                            CalmSoundEngine.shared.play(timer.sound, volume: timer.volume)
+                        }
+                    }
                 )
                 .tint(CaliTheme.doneCircle)
                 Image(systemName: "speaker.wave.3.fill").font(.caption2).foregroundStyle(CaliTheme.fgDim)
