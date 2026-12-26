@@ -312,7 +312,9 @@ struct CalendarView: View {
             }
             return res
         }
-        return entry.note
+        if !entry.note.isEmpty { return entry.note }
+        if entry.isFreestyle == true { return "Oma treeni" }
+        return ""
     }
 
     private func dayCell(date: Date, key: String, entry: DayEntry?, inMonth: Bool, isToday: Bool) -> some View {
@@ -350,7 +352,10 @@ struct CalendarView: View {
                 }
 
                 if let wt {
-                    Text(lang.workoutCellLabel(wt))
+                    let pillText = (entry?.customTitle?.isEmpty == false)
+                        ? entry!.customTitle!
+                        : (entry?.isFreestyle == true ? "\(lang.workoutCellLabel(wt))*" : lang.workoutCellLabel(wt))
+                    Text(pillText)
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(CaliTheme.color(for: wt))
                         .lineLimit(1)
@@ -962,6 +967,8 @@ struct DayEditorSheet: View {
     var onStartGuided: ((WorkoutType) -> Void)? = nil
 
     @State private var selectedType: WorkoutType = .push
+    @State private var workoutStyle: Int = 0 // 0 = Ohjelman mukaan, 1 = Oma / Vapaa, 2 = Muu (oma nimi)
+    @State private var customTitle: String = ""
     @State private var selectedEmoji: String = ""
     @State private var isPr: Bool = false
     @State private var note: String = ""
@@ -1011,6 +1018,32 @@ struct DayEditorSheet: View {
                                 .background(selectedType == t ? CaliTheme.card2 : CaliTheme.card)
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedType == t ? CaliTheme.fgStrong : CaliTheme.border, lineWidth: 1))
+                            }
+                        }
+                    }
+
+                    if selectedType.isDone {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("TREENIN TOTEUTUS")
+                                .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
+                            Picker("Toteutus", selection: $workoutStyle) {
+                                Text("Ohjelman mukaan").tag(0)
+                                Text("Oma / Vapaa").tag(1)
+                                Text("Muu treeni").tag(2)
+                            }
+                            .pickerStyle(.segmented)
+
+                            if workoutStyle == 1 {
+                                Text("Kirjaa \(selectedType.label)-päivän omana vapaana treeninä (ei sidottu valmisohjelmaan).")
+                                    .font(.caption2)
+                                    .foregroundStyle(CaliTheme.fgDim)
+                            } else if workoutStyle == 2 {
+                                TextField("Oma treenin nimi (esim. Renkaat, Ulkosali, Lenkki)", text: $customTitle)
+                                    .font(.subheadline)
+                                    .padding(9)
+                                    .background(CaliTheme.card2)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(CaliTheme.todayBlue.opacity(0.6), lineWidth: 1))
                             }
                         }
                     }
@@ -1149,6 +1182,14 @@ struct DayEditorSheet: View {
     private func loadExisting() {
         if let e = store.state.days[dateKey] {
             selectedType = e.workoutType
+            customTitle = e.customTitle ?? ""
+            if let ct = e.customTitle, !ct.isEmpty {
+                workoutStyle = 2
+            } else if e.isFreestyle == true {
+                workoutStyle = 1
+            } else {
+                workoutStyle = 0
+            }
             selectedEmoji = e.emoji ?? ""
             isPr = e.pr
             note = e.note
@@ -1156,6 +1197,8 @@ struct DayEditorSheet: View {
             skillResult = e.skillResult ?? ""
         } else {
             selectedType = store.state.nextRecommendedWorkout()
+            workoutStyle = 0
+            customTitle = ""
         }
     }
 
@@ -1163,6 +1206,9 @@ struct DayEditorSheet: View {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         let trimmedNote = String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
         let trimmedRes = String(skillResult.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+        let trimmedCustom = String(customTitle.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        let finalCustomTitle: String? = (selectedType.isDone && workoutStyle == 2 && !trimmedCustom.isEmpty) ? trimmedCustom : nil
+        let finalFreestyle: Bool? = (selectedType.isDone && (workoutStyle == 1 || workoutStyle == 2)) ? true : nil
         let entry = DayEntry(
             type: selectedType.rawValue,
             note: trimmedNote,
@@ -1170,7 +1216,9 @@ struct DayEditorSheet: View {
             emoji: selectedEmoji.isEmpty ? nil : selectedEmoji,
             skillId: selectedSkillId.isEmpty ? nil : selectedSkillId,
             skillResult: trimmedRes.isEmpty ? nil : trimmedRes,
-            sessionLog: store.state.days[dateKey]?.sessionLog
+            sessionLog: store.state.days[dateKey]?.sessionLog,
+            customTitle: finalCustomTitle,
+            isFreestyle: finalFreestyle
         )
         store.mutate { s in
             s.days[dateKey] = entry
