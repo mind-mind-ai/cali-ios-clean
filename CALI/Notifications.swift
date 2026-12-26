@@ -17,6 +17,9 @@ enum NotificationSoundChoice: String, CaseIterable, Identifiable, Codable {
     case wood = "wood"
     case triple = "triple"
     case beep = "beep"
+    case retroWatch = "retrowatch"
+    case boxingBell = "boxingbell"
+    case classicAlarm = "alarm"
     case silent = "silent"
 
     var id: String { rawValue }
@@ -31,6 +34,9 @@ enum NotificationSoundChoice: String, CaseIterable, Identifiable, Codable {
         case .wood: "🪵 Marimba / Puupalkki"
         case .triple: "🎵 Kolmoissignaali"
         case .beep: "⚡ Selkeä merkkiääni"
+        case .retroWatch: "⌚ Retro digitaalikello"
+        case .boxingBell: "🥊 Nyrkkeilykello (Ding-Ding)"
+        case .classicAlarm: "⏰ Klassinen herätyspiippi"
         case .silent: "🔇 Hiljainen"
         }
     }
@@ -45,6 +51,9 @@ enum NotificationSoundChoice: String, CaseIterable, Identifiable, Codable {
         case .wood: .wood
         case .triple: .triple
         case .beep: .beep
+        case .retroWatch: .retroWatch
+        case .boxingBell: .boxingBell
+        case .classicAlarm: .classicAlarm
         case .silent: .silent
         }
     }

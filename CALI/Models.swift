@@ -98,6 +98,8 @@ struct DayEntry: Codable, Equatable {
     var skillId: String?
     var skillResult: String?
     var sessionLog: WorkoutSessionLog?
+    var customTitle: String?
+    var isFreestyle: Bool?
 
     var workoutType: WorkoutType {
         WorkoutType(rawValue: type) ?? .push
@@ -110,7 +112,9 @@ struct DayEntry: Codable, Equatable {
         emoji: String? = nil,
         skillId: String? = nil,
         skillResult: String? = nil,
-        sessionLog: WorkoutSessionLog? = nil
+        sessionLog: WorkoutSessionLog? = nil,
+        customTitle: String? = nil,
+        isFreestyle: Bool? = nil
     ) {
         self.type = type
         self.note = note
@@ -119,6 +123,8 @@ struct DayEntry: Codable, Equatable {
         self.skillId = skillId
         self.skillResult = skillResult
         self.sessionLog = sessionLog
+        self.customTitle = customTitle
+        self.isFreestyle = isFreestyle
     }
 
     init(from decoder: Decoder) throws {
@@ -131,6 +137,8 @@ struct DayEntry: Codable, Equatable {
         skillId = (try? c.decodeIfPresent(String.self, forKey: .skillId)).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
         skillResult = (try? c.decodeIfPresent(String.self, forKey: .skillResult)).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
         sessionLog = try? c.decodeIfPresent(WorkoutSessionLog.self, forKey: .sessionLog)
+        customTitle = (try? c.decodeIfPresent(String.self, forKey: .customTitle)).flatMap { $0.isEmpty ? nil : String($0.prefix(40)) }
+        isFreestyle = try? c.decodeIfPresent(Bool.self, forKey: .isFreestyle)
     }
 }
 
@@ -139,6 +147,7 @@ struct DayEntry: Codable, Equatable {
 struct WorkoutExercise: Codable, Identifiable, Equatable {
     var id: String
     var name: String
+    var muscles: String = ""
     var phase: String = "main" // "warmup" | "main"
     var sets: Int = 3
     var target: String = "10"
@@ -149,6 +158,7 @@ struct WorkoutExercise: Codable, Identifiable, Equatable {
     init(
         id: String = UUID().uuidString,
         name: String,
+        muscles: String = "",
         phase: String = "main",
         sets: Int = 3,
         target: String = "10",
@@ -158,11 +168,12 @@ struct WorkoutExercise: Codable, Identifiable, Equatable {
     ) {
         self.id = id
         self.name = name
+        self.muscles = muscles
         self.phase = phase
         self.sets = max(1, min(12, sets))
         self.target = target
         self.holdSeconds = max(0, min(600, holdSeconds))
-        self.restSeconds = max(10, min(300, restSeconds))
+        self.restSeconds = max(10, min(600, restSeconds))
         self.cue = cue
     }
 
@@ -170,12 +181,13 @@ struct WorkoutExercise: Codable, Identifiable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
         name = String(((try? c.decode(String.self, forKey: .name)) ?? "Liike").prefix(80))
+        muscles = String(((try? c.decode(String.self, forKey: .muscles)) ?? "").prefix(120))
         let rawPhase = (try? c.decode(String.self, forKey: .phase)) ?? "main"
         phase = rawPhase == "warmup" ? "warmup" : "main"
         sets = max(1, min(12, (try? c.decode(Int.self, forKey: .sets)) ?? 3))
         target = String(((try? c.decode(String.self, forKey: .target)) ?? "10").prefix(40))
         holdSeconds = max(0, min(600, (try? c.decode(Int.self, forKey: .holdSeconds)) ?? 0))
-        restSeconds = max(10, min(300, (try? c.decode(Int.self, forKey: .restSeconds)) ?? 60))
+        restSeconds = max(10, min(600, (try? c.decode(Int.self, forKey: .restSeconds)) ?? 60))
         cue = String(((try? c.decode(String.self, forKey: .cue)) ?? "").prefix(220))
     }
 }
@@ -454,110 +466,110 @@ enum CaliDefaults {
     static let workoutPrograms: [WorkoutProgram] = [
         WorkoutProgram(
             id: "beginner-full-body",
-            title: "Full Body — Aloittelijan peruskaava",
+            title: "Full Body — Perusvoima & Liikehallinta",
             category: "full",
             level: "Aloittelija",
-            summary: "Koko kehon selkeä perusohjelma (jalat, työntö, veto ja keskivartalo).",
-            progressionNote: "3 kuukauden jälkeen kun perusliikkeet sujuvat: lisää räjähtäviä punnerruksia, leuanvetoprogressioita (negatiiviset tai kuminauha) tai pidempiä sarjoja.",
+            summary: "Koko kehon perusohjelma: alaraajat, työntö-, veto- ja keskivartaloketjut.",
+            progressionNote: "3 kuukauden jälkeen kun tekniikka on vakaa: lisää plyometrisiä punnerruksia, leuanvetoprogressioita (eksentriset/avustetut) tai raskaampia kulmia.",
             exercises: [
-                WorkoutExercise(id: "fb-w1", name: "Kevyet kyykyt (lämmittely)", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Rauhallinen tahti, avaa lonkat ja nilkat."),
-                WorkoutExercise(id: "fb-w2", name: "Scapular Push-Ups", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Suorat kädet, vedä lapaluut yhteen ja työnnä erilleen."),
-                WorkoutExercise(id: "fb-1", name: "Kyykyt", phase: "main", sets: 3, target: "12", restSeconds: 60, cue: "Jalat lantion leveydellä, selkä suorana, reidet lattian suuntaisiksi."),
-                WorkoutExercise(id: "fb-2", name: "Sivukyykyt", phase: "main", sets: 3, target: "10 / jalka", restSeconds: 60, cue: "Astu sivulle, laskeudu hallitusti kyykkyyn ja ponnista takaisin."),
-                WorkoutExercise(id: "fb-3", name: "Punnerrukset", phase: "main", sets: 3, target: "10", restSeconds: 75, cue: "Kädet hartioiden leveydellä, vartalo suorassa linjassa."),
-                WorkoutExercise(id: "fb-4", name: "Pike-punnerrus (Peak Push-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Lantio ylös V-asentoon, laske pää hallitusti kohti lattiaa ja työnnä ylös."),
-                WorkoutExercise(id: "fb-5", name: "Tankoveto (Australian Pull-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Matala tanko tai tukeva pöytä — vedä rinta vaakatasosta tankoa kohti."),
-                WorkoutExercise(id: "fb-6", name: "Leuanveto", phase: "main", sets: 3, target: "5–8", restSeconds: 90, cue: "Täysi liikerata. Tarvittaessa kuminauha tai hidas negatiivinen lasku."),
-                WorkoutExercise(id: "fb-7", name: "Dipit", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Pidä kyynärpäät hallitusti lähellä kylkiä ja hartiat alhaalla."),
-                WorkoutExercise(id: "fb-8", name: "Superman-nosto", phase: "main", sets: 3, target: "10", restSeconds: 45, cue: "Makaa vatsallaan, nosta kädet ja jalat samanaikaisesti."),
-                WorkoutExercise(id: "fb-9", name: "Lankku", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Vartalo suorassa linjassa päästä varpaisiin, keskivartalo tiukkana."),
-                WorkoutExercise(id: "fb-10", name: "Pohjenousut", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Nouse päkiöille ylös ja laske kantapäät hitaasti alas.")
+                WorkoutExercise(id: "fb-w1", name: "Bodyweight Squat (Lämmittelykyykky)", muscles: "Quadriceps · Gluteus maximus · Lonkankoukistajat", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Rauhallinen liikerata, mobilisoi lonkat ja nilkat."),
+                WorkoutExercise(id: "fb-w2", name: "Scapular Push-Up (Lapapunnerrus)", muscles: "Serratus anterior · Trapezius inferior", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Suorat kyynärpäät, lapojen hallittu protraktio ja retraktio."),
+                WorkoutExercise(id: "fb-1", name: "Bodyweight Squat (Syväkyykky)", muscles: "Etureisi (Quadriceps) · Pakara (Gluteus maximus)", phase: "main", sets: 3, target: "12", restSeconds: 60, cue: "Jalat lantion leveydellä, neutraali ranka, reidet vähintään vaakatasoon."),
+                WorkoutExercise(id: "fb-2", name: "Lateral Lunge / Cossack Squat (Sivukyykky)", muscles: "Lähentäjät (Adductors) · Gluteus medius · Quadriceps", phase: "main", sets: 3, target: "10 / puoli", restSeconds: 60, cue: "Laaja sivuttaisaskel, paino kantapäällä ja hallittu työntö takaisin."),
+                WorkoutExercise(id: "fb-3", name: "Strict Push-Up (Puhdas punnerrus)", muscles: "Rintalihas (Pectoralis major) · Deltoideus anterior · Triceps", phase: "main", sets: 3, target: "10", restSeconds: 75, cue: "Kädet hartioiden leveydellä, pakara ja keskivartalo jännitettynä."),
+                WorkoutExercise(id: "fb-4", name: "Pike Push-Up (Olkapääpunnerrus V-kulmassa)", muscles: "Deltoideus anterior & medialis · Triceps brachii · Ylätrapezius", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Lantio ylös V-kulmaan, laske päälaki käsien etupuolelle ja työnnä pystyyn."),
+                WorkoutExercise(id: "fb-5", name: "Inverted Row / Australian Pull-Up (Vaakasoutu)", muscles: "Leveä selkälihas (Latissimus dorsi) · Rhomboideus · Biceps", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Suora vartalolinja, vedä rintalasta kohti matalaa tankoa lavat yhdessä."),
+                WorkoutExercise(id: "fb-6", name: "Strict Pull-Up (Leuanveto myötäotteella)", muscles: "Latissimus dorsi · Teres major · Biceps brachii · Kyynärvarret", phase: "main", sets: 3, target: "5–8", restSeconds: 90, cue: "Täysi liikerata aktiivisesta roikunnasta leuka tangon yli."),
+                WorkoutExercise(id: "fb-7", name: "Parallel Bar Dips (Nojapuudippi)", muscles: "Pectoralis major (alaosa) · Triceps brachii · Deltoideus anterior", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Hartiat alhaalla (depressio), kyynärpäät hallitusti lähellä kylkiä."),
+                WorkoutExercise(id: "fb-8", name: "Prone Superman Extension (Selänojennus)", muscles: "Selän ojentajat (Erector spinae) · Gluteus maximus · Takaolkapää", phase: "main", sets: 3, target: "10", restSeconds: 45, cue: "Päinmakuulla hallittu ylä- ja alaraajojen samanaikainen nosto."),
+                WorkoutExercise(id: "fb-9", name: "Forearm Hollow Plank (Kyynärlankku)", muscles: "Transversus abdominis · Rectus abdominis · Serratus", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Lantion lievä posterior tilt, tasainen hengitys ja tiukka keskivartalo."),
+                WorkoutExercise(id: "fb-10", name: "Standing Calf Raise (Pohjenousu seisten)", muscles: "Gastrocnemius · Soleus (Pohjelihakset)", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Täysi plantaarifleksio ylhäällä, 2 s eksentrinen lasku alas.")
             ]
         ),
         WorkoutProgram(
             id: "push-chest-shoulders",
-            title: "Rinta & Olkapäät (Push)",
+            title: "Push — Pectoralis, Deltoideus & Triceps",
             category: "push",
             level: "Perustaso",
-            summary: "Kiertäjäkalvosinlämmittely + rinta, olkapäät, ojentajat ja keskivartalo.",
-            progressionNote: "Kun punnerrukset ja dipit menevät puhtaasti 3×12, siirry vaikeampiin kulmiin tai lisäpainoon.",
+            summary: "Kiertäjäkalvosinaktivointi + rinta, olkapäät, ojentajat ja keskivartalo.",
+            progressionNote: "Kun puhtaat sarjat täyttyvät (3×12), lisää tempoa (3 s lasku), korotettua kulmaa tai lisäpainoa.",
             exercises: [
-                WorkoutExercise(id: "pu-w1", name: "Kuminauha lapaveto taaksepäin", phase: "warmup", sets: 3, target: "8 s pito", holdSeconds: 8, restSeconds: 30, cue: "Astu taaksepäin jännitykseen, vedä lapaluut yhteen ja pidä."),
-                WorkoutExercise(id: "pu-w2", name: "Olkapään ulkokierto (kuminauha)", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Kyynärpää lähellä kylkeä, käännä käsivartta hallitusti ulospäin."),
-                WorkoutExercise(id: "pu-w3", name: "Olkapään sisäkierto (kuminauha)", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Kyynärpää kylkeä vasten, vedä käsivartta hallitusti sisäänpäin."),
-                WorkoutExercise(id: "pu-1", name: "Normaalit punnerrukset", phase: "main", sets: 3, target: "10", restSeconds: 75, cue: "Kädet hartioiden leveydellä, aktivoi rintalihakset."),
-                WorkoutExercise(id: "pu-2", name: "Pike-punnerrus (Peak Push-Up)", phase: "main", sets: 3, target: "8", restSeconds: 90, cue: "Lantio ylös V-asentoon, painotus olkapäille."),
-                WorkoutExercise(id: "pu-3", name: "Yksipuoliset punnerrukset", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 75, cue: "Siirrä enemmän painoa heikommalle kädelle tasapainoisen kehityksen vuoksi."),
-                WorkoutExercise(id: "pu-4", name: "Dipit", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Kyynärpäät lähellä kylkiä, vahvistaa ojentajia ja rintaa."),
-                WorkoutExercise(id: "pu-5", name: "Tankoveto (Australian Pull-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Tukee yläselkää ja tasapainottaa työntöliikkeitä."),
-                WorkoutExercise(id: "pu-6", name: "Reverse Plank Bridge", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Selinmakuulta nosta lantio ylös suorilla käsillä, avaa rintaa ja hartioita."),
-                WorkoutExercise(id: "pu-7", name: "Takaolkapääaktivointi", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Nojaa kevyesti eteenpäin, vedä kyynärpäät taaksepäin lapoja aktivoiden."),
-                WorkoutExercise(id: "pu-8", name: "Face Pull (pöytää vasten)", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Vedä kyynärpäät korkealla kohti kasvoja/rintaa takaolkapäille."),
-                WorkoutExercise(id: "pu-9", name: "Sivulankku", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Pidä vartalo suorana, paino kyynärpäällä."),
-                WorkoutExercise(id: "pu-10", name: "Lankku", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Vakauta keskivartalo treenin loppuun.")
+                WorkoutExercise(id: "pu-w1", name: "Banded Scapular Retraction Hold (Laparetraktio)", muscles: "Rhomboideus · Trapezius medius · Rotator cuff", phase: "warmup", sets: 3, target: "8 s pito", holdSeconds: 8, restSeconds: 30, cue: "Astu taaksepäin kuminauhan jännitykseen, vedä lavat yhteen ja pidä."),
+                WorkoutExercise(id: "pu-w2", name: "Banded Shoulder External Rotation (Ulkokierto)", muscles: "Infraspinatus · Teres minor (Kiertäjäkalvosin)", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Kyynärpää lukittuna kylkeen 90° kulmassa, hallittu ulkokierto."),
+                WorkoutExercise(id: "pu-w3", name: "Banded Shoulder Internal Rotation (Sisäkierto)", muscles: "Subscapularis (Kiertäjäkalvosin)", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Kyynärpää kylkeä vasten, vedä käsivarsi hallitusti keskiviivaa kohti."),
+                WorkoutExercise(id: "pu-1", name: "Strict Push-Up (Puhdas punnerrus)", muscles: "Pectoralis major · Deltoideus anterior · Triceps brachii", phase: "main", sets: 3, target: "10", restSeconds: 75, cue: "Rinta lähes lattiaan, kyynärpäät ~45° kulmassa, vahva loppuojennus."),
+                WorkoutExercise(id: "pu-2", name: "Pike Push-Up (Olkapääpunnerrus V-kulmassa)", muscles: "Deltoideus anterior & medialis · Triceps · Serratus anterior", phase: "main", sets: 3, target: "8", restSeconds: 90, cue: "Korkea lantio, painonsiirto eteenpäin olkapäiden kuormittamiseksi."),
+                WorkoutExercise(id: "pu-3", name: "Unilateral Shift / Archer Push-Up (Painonsiirtopunnerrus)", muscles: "Pectoralis major · Triceps · Keskivartalon antirotaatio", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 75, cue: "Ohjaa kuorma hallitusti työkädelle lihasepätasapainon korjaamiseksi."),
+                WorkoutExercise(id: "pu-4", name: "Parallel Bar Dips (Nojapuudippi)", muscles: "Pectoralis major · Triceps brachii · Deltoideus anterior", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Laskeudu olkavarsi vaakatasoon, pidä kyynärpäät lähellä vartaloa."),
+                WorkoutExercise(id: "pu-5", name: "Inverted Row (Vaakasoutu)", muscles: "Latissimus dorsi · Rhomboideus · Deltoideus posterior", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Antagonistinen vetoliike olkanivelen tasapainon ylläpitoon."),
+                WorkoutExercise(id: "pu-6", name: "Reverse Plank Bridge (Käänteinen lankkusilta)", muscles: "Deltoideus posterior · Gluteus maximus · Hamstrings", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Avaa etuketju ja ojennna lantio täyteen linjaan suorilla käsillä."),
+                WorkoutExercise(id: "pu-7", name: "Bent-Over Rear Delt Activation (Takaolkapääaktivointi)", muscles: "Deltoideus posterior · Trapezius medius", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Kevyt etunoja, vedä kyynärpäät taakse puristaen lapoja kevyesti."),
+                WorkoutExercise(id: "pu-8", name: "Bodyweight Face Pull (Kasvoveto)", muscles: "Deltoideus posterior · Infraspinatus · Trapezius", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Vedä kyynärpäät korkealla ulkokiertoon kohti kasvoja."),
+                WorkoutExercise(id: "pu-9", name: "Side Forearm Plank (Sivulankku)", muscles: "Obliquus externus & internus · Gluteus medius · QL", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Suora linja päästä nilkkoihin, lantio ylhäällä."),
+                WorkoutExercise(id: "pu-10", name: "Forearm Hollow Plank (Kyynärlankku)", muscles: "Transversus abdominis · Rectus abdominis", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Keskivartalon isometrinen stabilointi treenin loppuun.")
             ]
         ),
         WorkoutProgram(
             id: "pull-back-biceps",
-            title: "Selkä, Hauis & Takaolkapäät (Pull)",
+            title: "Pull — Latissimus, Biceps & Takaolkapäät",
             category: "pull",
             level: "Perustaso",
-            summary: "Lapaluiden aktivointi + vedot, leuanvedot, takaolkapäät ja roikunta.",
-            progressionNote: "Lisää toistoja leuanvedoissa tai pidennä Dead Hang -pitoa kohti 45–60 sekuntia.",
+            summary: "Lapahallinta + pysty- ja vaakavedot, takaolkapäät sekä roikunta.",
+            progressionNote: "Lisää toistoja leuanvedoissa, hidasta eksentristä vaihetta tai pidennä Active Dead Hang 45–60 sekuntiin.",
             exercises: [
-                WorkoutExercise(id: "pl-w1", name: "Wall Slides", phase: "warmup", sets: 3, target: "10", restSeconds: 30, cue: "Selkä seinää vasten, liu'uta käsiä ja kyynärpäitä seinää pitkin ylös."),
-                WorkoutExercise(id: "pl-w2", name: "Bird Dog", phase: "warmup", sets: 3, target: "10 / puoli", restSeconds: 30, cue: "Ojenna vastakkainen käsi ja jalka hallitusti, aktivoi keskivartalo."),
-                WorkoutExercise(id: "pl-w3", name: "Scapular Push-Ups", phase: "warmup", sets: 3, target: "10", restSeconds: 30, cue: "Aktivoi lapalihakset ja olkapäiden tuki suorilla käsillä."),
-                WorkoutExercise(id: "pl-1", name: "Australian Pull-Up (hauispainotus)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Vedä vaakatasosta rinta tankoa kohti, hallittu lasku."),
-                WorkoutExercise(id: "pl-2", name: "Leuanveto (Pull-Ups)", phase: "main", sets: 3, target: "5–8", restSeconds: 120, cue: "Täydet vedot. Tarvittaessa apuväline tai negatiivinen lasku."),
-                WorkoutExercise(id: "pl-3", name: "Face Pull (ilman välineitä)", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Vedä rintaa kohti kyynärpäät korkealla."),
-                WorkoutExercise(id: "pl-4", name: "T-, Y- ja V-nostot", phase: "main", sets: 3, target: "8 / asento", restSeconds: 60, cue: "Vatsamakuulla nosta kädet vuorotellen T-, Y- ja V-asentoon."),
-                WorkoutExercise(id: "pl-5", name: "Superman Hold", phase: "main", sets: 3, target: "20 s", holdSeconds: 20, restSeconds: 45, cue: "Aktivoi alaselkä ja hartiat tasaisella pidolla."),
-                WorkoutExercise(id: "pl-6", name: "Side Plank Dips", phase: "main", sets: 3, target: "10 / puoli", restSeconds: 45, cue: "Hallittu lantion lasku ja nosto kyljille."),
-                WorkoutExercise(id: "pl-7", name: "Reverse Plank Bridge", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 60, cue: "Pidä lantio ylhäällä, aktivoi selkä ja takaolkapäät."),
-                WorkoutExercise(id: "pl-8", name: "Dead Hang", phase: "main", sets: 2, target: "20 s", holdSeconds: 20, restSeconds: 60, cue: "Roiku tangossa hartiat aktiivisina, vahvistaa otetta ja selkää.")
+                WorkoutExercise(id: "pl-w1", name: "Wall Slides (Seinäliuku)", muscles: "Serratus anterior · Trapezius inferior · Olkanivelen liikkuvuus", phase: "warmup", sets: 3, target: "10", restSeconds: 30, cue: "Selkä, kyynärpäät ja kämmenselät seinässä koko ylösliikkeen ajan."),
+                WorkoutExercise(id: "pl-w2", name: "Quadruped Bird Dog (Vastakkainen ojennus)", muscles: "Erector spinae · Transversus abdominis · Gluteus maximus", phase: "warmup", sets: 3, target: "10 / puoli", restSeconds: 30, cue: "Neutraali lanneranka, vastakkaisen käden ja jalan hallittu ojennus."),
+                WorkoutExercise(id: "pl-w3", name: "Scapular Push-Up (Lapapunnerrus)", muscles: "Serratus anterior · Lapaluun stabilaattorit", phase: "warmup", sets: 3, target: "10", restSeconds: 30, cue: "Aktivoi lapatuki suorilla käsivarsilla."),
+                WorkoutExercise(id: "pl-1", name: "Supinated Inverted Row (Vaakasoutu vastaotteella)", muscles: "Biceps brachii · Brachialis · Latissimus dorsi · Rhomboideus", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Vastaote korostaa hauista; vedä alarinta tankoon ja laske hallitusti."),
+                WorkoutExercise(id: "pl-2", name: "Strict Pull-Up (Leuanveto)", muscles: "Latissimus dorsi · Teres major · Biceps · Trapezius inferior", phase: "main", sets: 3, target: "5–8", restSeconds: 120, cue: "Aloita lapadepressiolla, vedä rinta kohti tankoa ilman heiluntaa."),
+                WorkoutExercise(id: "pl-3", name: "Bodyweight Face Pull (Kasvoveto)", muscles: "Deltoideus posterior · Rhomboideus · Ulkokiertäjät", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Kyynärpäät hartialinjassa, hallittu pysäytys loppuasennossa."),
+                WorkoutExercise(id: "pl-4", name: "Prone T-Y-V Raises (Lapaliikkeet vatsamakuulla)", muscles: "Deltoideus posterior · Trapezius medius & inferior", phase: "main", sets: 3, target: "8 / asento", restSeconds: 60, cue: "Peukalot ylöspäin, nosta kädet hallitusti T-, Y- ja V-linjoihin."),
+                WorkoutExercise(id: "pl-5", name: "Isometric Superman Hold (Selänojennuspito)", muscles: "Erector spinae · Gluteus maximus · Deltoideus posterior", phase: "main", sets: 3, target: "20 s", holdSeconds: 20, restSeconds: 45, cue: "Tasainen jännitys koko takaketjussa ilman niskan yliojennusta."),
+                WorkoutExercise(id: "pl-6", name: "Side Plank Hip Dips (Sivulankun lantionnosto)", muscles: "Obliquus externus & internus · Quadratus lumborum", phase: "main", sets: 3, target: "10 / puoli", restSeconds: 45, cue: "Hallittu lantion lasku ja nosto sivulankusta."),
+                WorkoutExercise(id: "pl-7", name: "Isometric Reverse Plank Bridge (Käänteinen lankkupito)", muscles: "Deltoideus posterior · Erector spinae · Gluteus · Hamstrings", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 60, cue: "Pidä rintakehä auki ja lantio suorassa linjassa."),
+                WorkoutExercise(id: "pl-8", name: "Active Dead Hang (Aktiivinen roikunta)", muscles: "Kyynärvarren koukistajat · Latissimus dorsi · Lapaluun hallinta", phase: "main", sets: 2, target: "20 s", holdSeconds: 20, restSeconds: 60, cue: "Vedä hartiat pois korvista aktiiviseen roikuntaan vahvan otteen kanssa.")
             ]
         ),
         WorkoutProgram(
             id: "leg-core-friday",
-            title: "Jalat & Vatsa (Leg/Core)",
+            title: "Lower & Core — Quadriceps, Gluteus & Abdominals",
             category: "legcore",
             level: "Aloittelija",
-            summary: "Alakropan voima, pohkeet ja monipuolinen keskivartalotreeni.",
-            progressionNote: "Kun peruskyykyt kevenevät, siirry bulgarialaisiin kyykkyihin tai Pistol Squat -progressioon.",
+            summary: "Alaraajojen voima, pohjelihakset ja syvä keskivartalotuki.",
+            progressionNote: "Siirry Bulgarian Split Squatiin tai Pistol Squat -progressioon kun 3×15 kyykyt menevät kevyesti.",
             exercises: [
-                WorkoutExercise(id: "lc-w1", name: "Avustetut kyykyt", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Kevyt lämmittely polville ja lonkille."),
-                WorkoutExercise(id: "lc-w2", name: "Polvennostot", phase: "warmup", sets: 2, target: "12 / jalka", restSeconds: 30, cue: "Nosta polvi reippaasti ylös halliten keskivartaloa."),
-                WorkoutExercise(id: "lc-w3", name: "Takareiden venytys", phase: "warmup", sets: 2, target: "20 s / jalka", holdSeconds: 20, restSeconds: 20, cue: "Rauhallinen venytys ilman nykimistä."),
-                WorkoutExercise(id: "lc-w4", name: "Kissa–lehmä -venytys", phase: "warmup", sets: 3, target: "8", restSeconds: 20, cue: "Pyöristä ja notkista selkä hengityksen tahtiin."),
-                WorkoutExercise(id: "lc-1", name: "Kyykyt", phase: "main", sets: 3, target: "12", restSeconds: 75, cue: "Jalat lantion leveydellä, selkä suorana, reidet lattian suuntaisiksi."),
-                WorkoutExercise(id: "lc-2", name: "Sivukyykyt", phase: "main", sets: 3, target: "10 / jalka", restSeconds: 60, cue: "Leveä askel sivulle, laskeudu kyykkyyn ja ponnista takaisin."),
-                WorkoutExercise(id: "lc-3", name: "Pohjenousut", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Nouse päkiöille mahdollisimman ylös ja laske hitaasti."),
-                WorkoutExercise(id: "lc-4", name: "Lankku", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Kyynärvarret lattiassa, vartalo suorassa linjassa."),
-                WorkoutExercise(id: "lc-5", name: "Lankku sivupolvennosto / dipsit", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 45, cue: "Lankusta nosta polvi sivulle kohti vatsaa tai tee hallittu lantion lasku sivuille."),
-                WorkoutExercise(id: "lc-6", name: "Pyöräilyvatsat (Bicycle Crunches)", phase: "main", sets: 3, target: "20 (10 / puoli)", restSeconds: 45, cue: "Tuo vastakkainen kyynärpää kohti nousevaa polvea hallitusti."),
-                WorkoutExercise(id: "lc-7", name: "Superman Hold (2 s pito)", phase: "main", sets: 3, target: "10", restSeconds: 45, cue: "Nosta kädet ja jalat yhtaikaa, pidä 2 sekuntia ylhäällä."),
-                WorkoutExercise(id: "lc-8", name: "Reverse Crunch", phase: "main", sets: 3, target: "12", restSeconds: 45, cue: "Selinmakuulta nosta lantio ja polvet hallitusti kohti rintaa.")
+                WorkoutExercise(id: "lc-w1", name: "Assisted Bodyweight Squat (Avustettu syväkyykky)", muscles: "Quadriceps · Gluteus · Lonkan ja nilkan liikkuvuus", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Kevyt lämmittely polvi- ja lonkkanivelille."),
+                WorkoutExercise(id: "lc-w2", name: "Standing Hip Flexor Knee Raises (Polvennosto)", muscles: "Iliopsoas · Rectus femoris · Alavatsa", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Aktiivinen lonkan koukistus ilman alaselän pyöristymistä."),
+                WorkoutExercise(id: "lc-w3", name: "Static Hamstring Stretch (Takareiden venytys)", muscles: "Biceps femoris · Semitendinosus (Takareisi)", phase: "warmup", sets: 2, target: "20 s / puoli", holdSeconds: 20, restSeconds: 20, cue: "Rauhallinen venytys pitkä selkä säilyttäen."),
+                WorkoutExercise(id: "lc-w4", name: "Cat-Cow Spinal Mobilization (Rangan mobilisointi)", muscles: "Rintaranka · Lanneranka · Erector spinae", phase: "warmup", sets: 3, target: "8", restSeconds: 20, cue: "Hengityksen tahtiin vuorotellen fleksio ja ekstensio."),
+                WorkoutExercise(id: "lc-1", name: "Bodyweight Squat (Syväkyykky)", muscles: "Quadriceps · Gluteus maximus · Adductors", phase: "main", sets: 3, target: "12", restSeconds: 75, cue: "Polvet varpaiden linjassa, hallittu lasku ja räjähtävä nousu."),
+                WorkoutExercise(id: "lc-2", name: "Lateral Lunge / Cossack Squat (Sivukyykky)", muscles: "Adductors · Gluteus medius · Quadriceps", phase: "main", sets: 3, target: "10 / puoli", restSeconds: 60, cue: "Leveä askel sivulle, rintakehä pystyssä."),
+                WorkoutExercise(id: "lc-3", name: "Standing Calf Raise (Pohjenousu)", muscles: "Gastrocnemius · Soleus", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Täysi ojennus päkiöillä ja hidas hallittu lasku."),
+                WorkoutExercise(id: "lc-4", name: "Forearm Hollow Plank (Kyynärlankku)", muscles: "Transversus abdominis · Rectus abdominis", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Suora vartalolinja päästä varpaisiin, aktiivinen vatsatuki."),
+                WorkoutExercise(id: "lc-5", name: "Plank Oblique Knee Tuck (Lankun sivupolvennosto)", muscles: "Obliquus externus & internus · Iliopsoas", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 45, cue: "Nosta polvi sivukautta kohti kyynärpäätä/vatsaa hallitusti (tai tee lantionlaskut)."),
+                WorkoutExercise(id: "lc-6", name: "Bicycle Crunch (Ristikkäinen vatsarutistus)", muscles: "Obliquus · Rectus abdominis", phase: "main", sets: 3, target: "20 (10 / puoli)", restSeconds: 45, cue: "Kierrä rintarankaa kohti nousevaa polvea vetämättä niskaa."),
+                WorkoutExercise(id: "lc-7", name: "Pause Superman Extension (Selänojennus 2 s pidolla)", muscles: "Erector spinae · Gluteus maximus", phase: "main", sets: 3, target: "10", restSeconds: 45, cue: "Nosta kädet ja jalat yhtaikaa, pidä 2 sekunnin huippujännitys."),
+                WorkoutExercise(id: "lc-8", name: "Reverse Crunch (Alavatsan lantionnosto)", muscles: "Rectus abdominis (alaosa) · Transversus abdominis", phase: "main", sets: 3, target: "12", restSeconds: 45, cue: "Rullaa lantio irti alustasta hallitusti ilman heilautusta.")
             ]
         ),
         WorkoutProgram(
             id: "upper-rear-delts",
-            title: "Yläkroppa & Takaolkapäät (Upper)",
+            title: "Upper Body — Ylävartalo & Takaolkapäät",
             category: "upper",
             level: "Perustaso",
-            summary: "Tasapainoinen työntö + veto -yläkroppatreeni takaolkapääpainotuksella.",
-            progressionNote: "Pidä tekniikka terävänä ja lisää sarjataukoa 90–120 sekuntiin raskaissa leuoissa ja dipeissä.",
+            summary: "Tasapainoinen ylävartalon työntö–veto-ohjelma takaolkapääpainotuksella.",
+            progressionNote: "Pidä 90–120 s sarjatauko raskaissa leuoissa ja dipeissä maksimaalisen voimantuoton takaamiseksi.",
             exercises: [
-                WorkoutExercise(id: "up-w1", name: "Wall Slides", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Avaa yläselkä ja olkapäät ennen kuormitusta."),
-                WorkoutExercise(id: "up-w2", name: "Scapular Push-Ups", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Aktivoi lapatuki."),
-                WorkoutExercise(id: "up-1", name: "Yksipuoliset punnerrukset", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 75, cue: "Siirrä painoa enemmän heikommalle kädelle."),
-                WorkoutExercise(id: "up-2", name: "Reverse Plank Bridge", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Nosta lantio ylös suorilla käsillä selinmakuulta."),
-                WorkoutExercise(id: "up-3", name: "Pike-punnerrus (Peak Push-Up)", phase: "main", sets: 3, target: "8", restSeconds: 90, cue: "V-asento, laske pää hallitusti lattiaa kohti."),
-                WorkoutExercise(id: "up-4", name: "Tankoveto (Australian Pull-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Vedä rinta matalaa tankoa kohti."),
-                WorkoutExercise(id: "up-5", name: "Leuanveto", phase: "main", sets: 3, target: "5–8", restSeconds: 90, cue: "Hallittu veto ja lasku."),
-                WorkoutExercise(id: "up-6", name: "Face Pull (ilman välineitä)", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Nojaa pöytään, vedä kyynärpäät korkealla rintaa kohti."),
-                WorkoutExercise(id: "up-7", name: "Dipit", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Kyynärpäät lähellä kylkiä, vahva loppuojennus."),
-                WorkoutExercise(id: "up-8", name: "Sivulankku", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Vartalo suorana kyynärpään varassa.")
+                WorkoutExercise(id: "up-w1", name: "Wall Slides (Seinäliuku)", muscles: "Serratus anterior · Trapezius inferior", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Avaa rintaranka ja olkanivelet ennen kuormitusta."),
+                WorkoutExercise(id: "up-w2", name: "Scapular Push-Up (Lapapunnerrus)", muscles: "Serratus anterior · Lapaluun hallinta", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Aktivoi lapatuki suorilla käsillä."),
+                WorkoutExercise(id: "up-1", name: "Unilateral Shift / Archer Push-Up", muscles: "Pectoralis major · Triceps brachii · Keskivartalo", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 75, cue: "Painonsiirto heikommalle puolelle tasapainoiseen voimantuottoon."),
+                WorkoutExercise(id: "up-2", name: "Reverse Plank Bridge (Käänteinen lankkusilta)", muscles: "Deltoideus posterior · Gluteus maximus · Hamstrings", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Nosta lantio ylös suorilla käsillä avaten etuketjua."),
+                WorkoutExercise(id: "up-3", name: "Pike Push-Up (Olkapääpunnerrus V-kulmassa)", muscles: "Deltoideus anterior & medialis · Triceps", phase: "main", sets: 3, target: "8", restSeconds: 90, cue: "Hallittu lasku ja pystysuora työntö."),
+                WorkoutExercise(id: "up-4", name: "Inverted Row (Vaakasoutu)", muscles: "Latissimus dorsi · Rhomboideus · Biceps", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Vedä rinta tankoon lavat tiukasti yhteen."),
+                WorkoutExercise(id: "up-5", name: "Strict Pull-Up (Leuanveto)", muscles: "Latissimus dorsi · Teres major · Biceps brachii", phase: "main", sets: 3, target: "5–8", restSeconds: 90, cue: "Täysi hallittu veto ja kontrolloitu lasku."),
+                WorkoutExercise(id: "up-6", name: "Bodyweight Face Pull (Kasvoveto)", muscles: "Deltoideus posterior · Infraspinatus · Trapezius", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Kyynärpäät korkealla, ulkokierto lopussa."),
+                WorkoutExercise(id: "up-7", name: "Parallel Bar Dips (Nojapuudippi)", muscles: "Pectoralis major · Triceps brachii · Deltoideus anterior", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Kyynärpäät lähellä kylkiä, hallittu syvyys."),
+                WorkoutExercise(id: "up-8", name: "Side Forearm Plank (Sivulankku)", muscles: "Obliquus · Gluteus medius · Quadratus lumborum", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Vartalo suorassa linjassa kyynärpään varassa.")
             ]
         )
     ]

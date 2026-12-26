@@ -4,6 +4,8 @@ import UIKit
 @MainActor
 final class GuidedWorkoutController: ObservableObject {
     @Published var activeProgram: WorkoutProgram?
+    @Published var isFreestyleSession: Bool = false
+    @Published var freestyleCustomTitle: String? = nil
     @Published var previewProgramId: String?
     @Published var selectedCategoryFilter: String = "all"
     @Published var targetDateKey: String = CaliDate.iso(Date())
@@ -12,6 +14,9 @@ final class GuidedWorkoutController: ObservableObject {
     @Published var completedSets: [String: Int] = [:]
     @Published var elapsedSeconds: Int = 0
     @Published var totalRestSeconds: Int = 0
+
+    // Customizable rest override (nil = use exercise default)
+    @Published var customRestOverrideSec: Int? = nil
 
     // Rest timer between sets
     @Published var restDuration: TimeInterval = 60
@@ -72,17 +77,56 @@ final class GuidedWorkoutController: ObservableObject {
         }
     }
 
-    func start(program: WorkoutProgram, dateKey: String? = nil, sound: CalmSoundKind, volume: Int, ticks: Bool) {
+    func effectiveRestSeconds(for exercise: WorkoutExercise?) -> Int {
+        if let custom = customRestOverrideSec {
+            return max(5, min(600, custom))
+        }
+        return exercise?.restSeconds ?? 90
+    }
+
+    func adjustCustomRest(delta: Int) {
+        let base = effectiveRestSeconds(for: currentExercise)
+        let next = max(5, min(600, base + delta))
+        customRestOverrideSec = next
+        if restRunning {
+            adjustRest(delta: TimeInterval(delta))
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func setCustomRest(seconds: Int) {
+        let clamped = max(5, min(600, seconds))
+        customRestOverrideSec = clamped
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func clearCustomRest() {
+        customRestOverrideSec = nil
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func start(
+        program: WorkoutProgram,
+        dateKey: String? = nil,
+        isFreestyle: Bool = false,
+        customTitle: String? = nil,
+        sound: CalmSoundKind,
+        volume: Int,
+        ticks: Bool
+    ) {
         soundKind = sound
         soundVolume = volume
         countdownTicks = ticks
         activeProgram = program
+        isFreestyleSession = isFreestyle
+        freestyleCustomTitle = customTitle
         previewProgramId = program.id
         if let dk = dateKey { targetDateKey = dk }
         currentIndex = 0
         completedSets = [:]
         elapsedSeconds = 0
         totalRestSeconds = 0
+        customRestOverrideSec = nil
         restRunning = false
         restRemaining = 0
         restEndDate = nil
@@ -96,6 +140,23 @@ final class GuidedWorkoutController: ObservableObject {
         startedAtString = String(format: "%02d:%02d", comps.hour ?? 0, comps.minute ?? 0)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         ensureTicker()
+    }
+
+    func addLiveExercise(name: String, muscles: String, sets: Int, target: String, restSeconds: Int) {
+        let cleanName = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        guard !cleanName.isEmpty, var prog = activeProgram else { return }
+        let ex = WorkoutExercise(
+            name: cleanName,
+            muscles: String(muscles.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)),
+            phase: "main",
+            sets: max(1, min(12, sets)),
+            target: target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "10" : String(target.prefix(40)),
+            restSeconds: max(10, min(600, restSeconds))
+        )
+        prog.exercises.append(ex)
+        activeProgram = prog
+        currentIndex = prog.exercises.count - 1
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func syncAudioSettings(sound: CalmSoundKind, volume: Int, ticks: Bool) {
@@ -123,9 +184,10 @@ final class GuidedWorkoutController: ObservableObject {
             }
         }
 
-        // Start rest timer automatically unless all exercises are done
-        if totalCompletedSets < totalTargetSets {
-            startRest(seconds: TimeInterval(exercise.restSeconds))
+        // Start rest timer automatically using customizable rest override or exercise default
+        let restSec = effectiveRestSeconds(for: exercise)
+        if totalCompletedSets < totalTargetSets || isFreestyleSession {
+            startRest(seconds: TimeInterval(restSec))
         } else {
             stopRest()
             CalmSoundEngine.shared.play(soundKind, volume: soundVolume)
@@ -140,7 +202,7 @@ final class GuidedWorkoutController: ObservableObject {
     }
 
     func startRest(seconds: TimeInterval) {
-        let secs = max(10, min(300, seconds))
+        let secs = max(5, min(600, seconds))
         restDuration = secs
         restRemaining = secs
         restEndDate = Date().addingTimeInterval(secs)
@@ -159,7 +221,7 @@ final class GuidedWorkoutController: ObservableObject {
 
     func adjustRest(delta: TimeInterval) {
         guard restRunning, let end = restEndDate else { return }
-        let rem = max(5, min(300, end.timeIntervalSinceNow + delta))
+        let rem = max(5, min(600, end.timeIntervalSinceNow + delta))
         restDuration = max(restDuration, rem)
         restRemaining = rem
         restEndDate = Date().addingTimeInterval(rem)
@@ -250,7 +312,9 @@ final class GuidedWorkoutController: ObservableObject {
                 emoji: existing?.emoji,
                 skillId: existing?.skillId,
                 skillResult: existing?.skillResult,
-                sessionLog: log
+                sessionLog: log,
+                customTitle: freestyleCustomTitle ?? existing?.customTitle,
+                isFreestyle: isFreestyleSession ? true : existing?.isFreestyle
             )
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -262,6 +326,9 @@ final class GuidedWorkoutController: ObservableObject {
         stopRest()
         stopHold()
         activeProgram = nil
+        isFreestyleSession = false
+        freestyleCustomTitle = nil
+        customRestOverrideSec = nil
         sessionStartDate = nil
         ticker?.invalidate()
         ticker = nil
@@ -360,6 +427,14 @@ struct GuidedWorkoutPane: View {
 
     @State private var editingProgram: WorkoutProgram?
     @State private var creatingNewProgram = false
+    @State private var showFreestyleSheet = false
+    @State private var showAddLiveExercise = false
+    @State private var liveExName = ""
+    @State private var liveExMuscles = ""
+    @State private var liveExSets = 3
+    @State private var liveExTarget = "10"
+    @State private var customRestMinText = "1"
+    @State private var customRestSecText = "30"
     @State private var expandedHistoryDateKey: String?
     @State private var showResetAlert = false
     @State private var showStopAlert = false
@@ -417,6 +492,33 @@ struct GuidedWorkoutPane: View {
         .sheet(isPresented: $creatingNewProgram) {
             WorkoutProgramEditorSheet(existing: nil)
                 .environmentObject(store)
+        }
+        .sheet(isPresented: $showFreestyleSheet) {
+            FreestyleWorkoutStarterSheet(
+                defaultType: WorkoutType(rawValue: guided.selectedCategoryFilter) ?? store.state.nextRecommendedWorkout(),
+                onStart: { cat, customTitle in
+                    let title = customTitle.isEmpty ? "\(cat.label) — Oma vapaa treeni" : customTitle
+                    let prog = WorkoutProgram(
+                        id: "freestyle-\(Int(Date().timeIntervalSince1970))",
+                        title: title,
+                        category: cat.rawValue,
+                        level: "Oma",
+                        summary: "Vapaa treeni ilman kiinteää kaavaa",
+                        exercises: [
+                            WorkoutExercise(name: "Oma pääliike #1", muscles: "", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Voit muokata tai lisätä liikkeitä treenin aikana.")
+                        ]
+                    )
+                    guided.start(
+                        program: prog,
+                        dateKey: guided.targetDateKey,
+                        isFreestyle: true,
+                        customTitle: customTitle.isEmpty ? nil : customTitle,
+                        sound: timer.sound,
+                        volume: timer.volume,
+                        ticks: timer.countdownTicks
+                    )
+                }
+            )
         }
         .alert("Palauta oletusohjelmat?", isPresented: $showResetAlert) {
             Button("Palauta", role: .destructive) {
@@ -495,6 +597,7 @@ struct GuidedWorkoutPane: View {
             // Active Exercise Hero Card
             if let cur = guided.currentExercise {
                 let doneSets = guided.completedSets[cur.id] ?? 0
+                let effectiveRest = guided.effectiveRestSeconds(for: cur)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text(cur.phase == "warmup" ? "LÄMMITTELY" : "PÄÄTREENI")
@@ -503,6 +606,14 @@ struct GuidedWorkoutPane: View {
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background((cur.phase == "warmup" ? CaliTheme.gold : CaliTheme.doneCircle).opacity(0.16))
                             .clipShape(Capsule())
+                        if guided.isFreestyleSession {
+                            Text("VAPAA TREENI")
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundStyle(CaliTheme.todayBlue)
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(CaliTheme.todayBlue.opacity(0.16))
+                                .clipShape(Capsule())
+                        }
                         Spacer()
                         Text("Sarja \(min(doneSets + 1, cur.sets)) / \(cur.sets)")
                             .font(.caption.weight(.bold).monospacedDigit())
@@ -513,7 +624,13 @@ struct GuidedWorkoutPane: View {
                         .font(.title3.weight(.bold))
                         .foregroundStyle(CaliTheme.fgStrong)
 
-                    Text("Tavoite: \(cur.sets) × \(cur.target) · Tauko \(cur.restSeconds) s")
+                    if !cur.muscles.isEmpty {
+                        Text(cur.muscles)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(CaliTheme.gold)
+                    }
+
+                    Text("Tavoite: \(cur.sets) × \(cur.target) · Tauko \(TimerController.fmtSecShort(effectiveRest))" + (guided.customRestOverrideSec != nil ? " (oma)" : ""))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(CaliTheme.todayBlue)
 
@@ -522,6 +639,58 @@ struct GuidedWorkoutPane: View {
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fg)
                     }
+
+                    // Customizable Rest Duration Bar (same flexibility as Rest Timer tab!)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text("MUKAUTETTU SARJATAUKO")
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundStyle(CaliTheme.fgDim)
+                            Spacer()
+                            if guided.customRestOverrideSec != nil {
+                                Button("Ohjelman oletus (\(TimerController.fmtSecShort(cur.restSeconds)))") {
+                                    guided.clearCustomRest()
+                                }
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(CaliTheme.gold)
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        HStack(spacing: 6) {
+                            Button("−15 s") { guided.adjustCustomRest(delta: -15) }
+                                .buttonStyle(CaliPillButtonStyle())
+                            Button("+15 s") { guided.adjustCustomRest(delta: 15) }
+                                .buttonStyle(CaliPillButtonStyle())
+                            TextField("1", text: $customRestMinText)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.center)
+                                .font(.caption.monospacedDigit())
+                                .frame(width: 36)
+                                .padding(.vertical, 5)
+                                .background(CaliTheme.card)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
+                            Text("m").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                            TextField("30", text: $customRestSecText)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.center)
+                                .font(.caption.monospacedDigit())
+                                .frame(width: 38)
+                                .padding(.vertical, 5)
+                                .background(CaliTheme.card)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
+                            Text("s").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                            Button("Aseta") {
+                                let m = max(0, min(10, Int(customRestMinText) ?? 0))
+                                let s = max(0, min(59, Int(customRestSecText) ?? 0))
+                                let total = max(5, min(600, m * 60 + s))
+                                guided.setCustomRest(seconds: total)
+                            }
+                            .buttonStyle(CaliPillButtonStyle(primary: true))
+                        }
+                    }
+                    .padding(9)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                     // Built-in Hold Timer for static hold exercises
                     if cur.holdSeconds > 0 {
@@ -552,7 +721,7 @@ struct GuidedWorkoutPane: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "checkmark.circle.fill")
-                                Text("Sarja valmis (tauko \(cur.restSeconds) s)")
+                                Text("Sarja valmis (tauko \(TimerController.fmtSecShort(effectiveRest)))")
                             }
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CaliTheme.fgStrong)
@@ -568,11 +737,54 @@ struct GuidedWorkoutPane: View {
                 .caliGlassCard(accent: CaliTheme.todayBlue, strong: true, padding: 14)
             }
 
-            // Full exercise checklist
+            // Full exercise checklist + mid-workout add exercise
             VStack(alignment: .leading, spacing: 7) {
-                Text("LIIKELISTA (NAPAUTA VAIHTAAKSESI)")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(CaliTheme.fgDim)
+                HStack {
+                    Text("LIIKELISTA (NAPAUTA VAIHTAAKSESI)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Spacer()
+                    Button(showAddLiveExercise ? "Sulje" : "+ Lisää liike") {
+                        showAddLiveExercise.toggle()
+                    }
+                    .buttonStyle(CaliPillButtonStyle())
+                }
+
+                if showAddLiveExercise {
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField("Oma liike (esim. Ring Dips, Wall HSPU)", text: $liveExName)
+                            .font(.caption)
+                            .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+                        TextField("Kohdelihakset (valinnainen, esim. Pectoralis · Triceps)", text: $liveExMuscles)
+                            .font(.caption)
+                            .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+                        HStack(spacing: 8) {
+                            Stepper("Sarjat: \(liveExSets)", value: $liveExSets, in: 1...12)
+                                .font(.caption)
+                            TextField("Toistot", text: $liveExTarget)
+                                .font(.caption)
+                                .frame(width: 72)
+                                .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+                            Button("Lisää") {
+                                guided.addLiveExercise(
+                                    name: liveExName,
+                                    muscles: liveExMuscles,
+                                    sets: liveExSets,
+                                    target: liveExTarget,
+                                    restSeconds: guided.effectiveRestSeconds(for: guided.currentExercise)
+                                )
+                                liveExName = ""
+                                liveExMuscles = ""
+                                showAddLiveExercise = false
+                            }
+                            .buttonStyle(CaliPillButtonStyle(primary: true))
+                            .disabled(liveExName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                    .padding(9)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
 
                 ForEach(Array(program.exercises.enumerated()), id: \.element.id) { idx, ex in
                     let done = guided.completedSets[ex.id] ?? 0
@@ -695,6 +907,8 @@ struct GuidedWorkoutPane: View {
                         }
                     }
                 }
+                Button("Vapaa") { showFreestyleSheet = true }
+                    .buttonStyle(CaliPillButtonStyle())
                 Button("+ Uusi") { creatingNewProgram = true }
                     .buttonStyle(CaliPillButtonStyle(primary: true))
             }
@@ -771,6 +985,11 @@ struct GuidedWorkoutPane: View {
                                         Text(ex.name)
                                             .font(.caption.weight(.semibold))
                                             .foregroundStyle(CaliTheme.fgStrong)
+                                        if !ex.muscles.isEmpty {
+                                            Text(ex.muscles)
+                                                .font(.system(size: 10, weight: .medium))
+                                                .foregroundStyle(CaliTheme.gold)
+                                        }
                                         if !ex.cue.isEmpty {
                                             Text(ex.cue)
                                                 .font(.system(size: 10.5))
@@ -961,6 +1180,10 @@ struct WorkoutProgramEditorSheet: View {
                                 TextField("Liikkeen nimi", text: $ex.name)
                                     .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
 
+                                TextField("Kohdelihakset (esim. Pectoralis · Triceps)", text: $ex.muscles)
+                                    .font(.caption)
+                                    .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+
                                 HStack(spacing: 6) {
                                     Stepper("Sarjat: \(ex.sets)", value: $ex.sets, in: 1...12)
                                         .font(.caption)
@@ -1054,6 +1277,7 @@ struct WorkoutProgramEditorSheet: View {
             return WorkoutExercise(
                 id: ex.id,
                 name: name,
+                muscles: String(ex.muscles.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)),
                 phase: ex.phase,
                 sets: ex.sets,
                 target: String(ex.target.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
@@ -1081,5 +1305,86 @@ struct WorkoutProgramEditorSheet: View {
             s.workoutPrograms = list
         }
         dismiss()
+    }
+}
+
+// MARK: - Freestyle / Unlisted Workout Starter Sheet
+
+struct FreestyleWorkoutStarterSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let defaultType: WorkoutType
+    let onStart: (WorkoutType, String) -> Void
+
+    @State private var selectedType: WorkoutType = .push
+    @State private var customTitle: String = ""
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("TREENIKATEGORIA (KALENTERIMERKINTÄ)")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(CaliTheme.fgDim)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 4), spacing: 7) {
+                    ForEach(WorkoutType.workoutCases) { wt in
+                        let on = selectedType == wt
+                        Button(wt.label) {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            selectedType = wt
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(on ? CaliTheme.fgStrong : CaliTheme.fg)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(on ? CaliTheme.color(for: wt).opacity(0.22) : CaliTheme.card2)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(on ? CaliTheme.color(for: wt) : CaliTheme.border, lineWidth: 1))
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("OMA NIMI (VALINNAINEN — ESIM. RENKAAT, ULKOSALI, OMA PUSH)")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    TextField("Tyhjä = \(selectedType.label) (Oma vapaa treeni)", text: $customTitle)
+                        .padding(10)
+                        .background(CaliTheme.card2)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                }
+
+                Text("Vapaa treeni käynnistää kokonaiskellon ja mukautettavan sarjataukoajastimen ilman kiinteää ohjelmakaavaa. Voit lisätä liikkeitä treenin aikana.")
+                    .font(.caption)
+                    .foregroundStyle(CaliTheme.fgDim)
+
+                Button {
+                    let clean = String(customTitle.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+                    dismiss()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        onStart(selectedType, clean)
+                    }
+                } label: {
+                    Text("Aloita vapaa treeni")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(CaliTheme.fgStrong)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(CaliTheme.doneCircle.opacity(0.26))
+                        .clipShape(Capsule(style: .continuous))
+                        .overlay(Capsule(style: .continuous).stroke(CaliTheme.doneCircle, lineWidth: 1.2))
+                }
+                .buttonStyle(.plain)
+
+                Spacer()
+            }
+            .padding(16)
+            .background(CaliTheme.bg)
+            .navigationTitle("Vapaa / Oma treeni")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+            }
+            .onAppear { selectedType = defaultType.isDone ? defaultType : .push }
+        }
+        .preferredColorScheme(.dark)
     }
 }

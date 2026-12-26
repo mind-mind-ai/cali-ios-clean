@@ -10,6 +10,9 @@ enum CalmSoundKind: String, CaseIterable, Identifiable, Codable {
     case wood = "wood"
     case triple = "triple"
     case beep = "beep"
+    case retroWatch = "retrowatch"
+    case boxingBell = "boxingbell"
+    case classicAlarm = "alarm"
     case silent = "silent"
 
     var id: String { rawValue }
@@ -22,6 +25,9 @@ enum CalmSoundKind: String, CaseIterable, Identifiable, Codable {
         case .wood: "🪵 Marimba / Puupalkki"
         case .triple: "🎵 Kolmoissignaali"
         case .beep: "⚡ Selkeä merkkiääni"
+        case .retroWatch: "⌚ Retro digitaalikello"
+        case .boxingBell: "🥊 Nyrkkeilykello (Ding-Ding)"
+        case .classicAlarm: "⏰ Klassinen herätyspiippi"
         case .silent: "🔇 Hiljainen"
         }
     }
@@ -179,6 +185,30 @@ final class CalmSoundEngine {
                 ToneSpec(startAt: off, freq: 987.77, dur: 0.15, amp: scale * 0.42, wave: .square, attack: 0.008, endFreq: nil)
             }
             return (tones, 0.45)
+        case .retroWatch:
+            // Classic 80s digital stopwatch double-chirp ("bi-bip ... bi-bip")
+            let starts = [0.0, 0.11, 0.42, 0.53]
+            let tones = starts.map { off in
+                ToneSpec(startAt: off, freq: 2093.0, dur: 0.075, amp: scale * 0.46, wave: .square, attack: 0.003, endFreq: nil)
+            }
+            return (tones, 0.72)
+        case .boxingBell:
+            // Classic ringside brass bell ("DING-DING!") with metallic overtones
+            var tones: [ToneSpec] = []
+            for strike in [0.0, 0.34] {
+                tones.append(ToneSpec(startAt: strike, freq: 740.0, dur: 1.05, amp: scale * 0.48, wave: .triangle, attack: 0.003, endFreq: nil))
+                tones.append(ToneSpec(startAt: strike, freq: 1480.0, dur: 0.85, amp: scale * 0.30, wave: .sine, attack: 0.003, endFreq: nil))
+                tones.append(ToneSpec(startAt: strike, freq: 2110.0, dur: 0.65, amp: scale * 0.20, wave: .sine, attack: 0.003, endFreq: nil))
+                tones.append(ToneSpec(startAt: strike, freq: 2960.0, dur: 0.45, amp: scale * 0.14, wave: .sine, attack: 0.002, endFreq: nil))
+            }
+            return (tones, 1.50)
+        case .classicAlarm:
+            // Classic 4-pulse digital alarm clock ("pip-pip-pip-pip")
+            let starts = [0.0, 0.14, 0.28, 0.42]
+            let tones = starts.map { off in
+                ToneSpec(startAt: off, freq: 1567.98, dur: 0.09, amp: scale * 0.44, wave: .square, attack: 0.004, endFreq: nil)
+            }
+            return (tones, 0.65)
         case .chime:
             let freqs = [523.25, 659.25, 783.99]
             let tones = freqs.enumerated().map { i, f in
