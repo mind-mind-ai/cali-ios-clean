@@ -1,17 +1,14 @@
 import Foundation
 
 enum CaliConstants {
-    static let defaultBaseURL = "https://mb.tail10a0d0.ts.net:8443"
     static let appGroupID: String = {
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.mindmindai.cali"
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.example.cali"
         let mainID = bundleID.hasSuffix(".widget")
             ? String(bundleID.dropLast(".widget".count))
             : bundleID
         return "group." + mainID
     }()
     static let sharedStateKey = "cali_shared_state_json_v1"
-    static let sharedWidgetTokenKey = "cali_widget_token_v1"
-    static let dirtyFlagKey = "cali_local_dirty_v2"
 }
 
 enum WorkoutType: String, CaseIterable, Codable, Identifiable {
@@ -73,8 +70,8 @@ enum WorkoutType: String, CaseIterable, Codable, Identifiable {
 
 struct CaliSettings: Codable, Equatable {
     var weeklyGoal: Int = 4
-    var startDate: String = "2025-10-22"
-    var startNote: String = "1v 🎂 (jatkuvasti maaliskuusta)"
+    var startDate: String = CaliDate.iso(Date())
+    var startNote: String = ""
     var rotation: [String] = ["push", "pull", "leg"]
     var activeSkillId: String = "hspu"
 
@@ -84,7 +81,7 @@ struct CaliSettings: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let rawGoal = (try? c.decode(Int.self, forKey: .weeklyGoal)) ?? 4
         weeklyGoal = min(7, max(1, rawGoal))
-        startDate = (try? c.decode(String.self, forKey: .startDate)) ?? "2025-10-22"
+        startDate = (try? c.decode(String.self, forKey: .startDate)) ?? CaliDate.iso(Date())
         startNote = (try? c.decode(String.self, forKey: .startNote)) ?? ""
         let rawRot = (try? c.decode([String].self, forKey: .rotation)) ?? ["push", "pull", "leg"]
         let validRot = rawRot.filter { WorkoutType(rawValue: $0)?.isDone == true }
@@ -456,7 +453,7 @@ enum CaliDefaults {
     ]
 
     static let nutriTips: [String] = [
-        "🥩 Proteiini ~1,8–2,0 g / kg (~130–145 g)",
+        "🥩 Proteiini ~1,8–2,0 g / kg",
         "💧 Vesi 2,5–3 L / pv",
         "⏱️ Sarjatauko 2–3 min voimaliikkeissä",
         "😴 Uni 7,5–9 h"
@@ -468,14 +465,14 @@ enum CaliDefaults {
         WeeklyPlanDay(code: "KE", title: "Core & Skill · Keskivartalo", detail: "L-Sit → V-Sit pidot renkailla/lattialla, 100 leg raises, dragon flag / rollaattori & käsinseisontatasapaino.", intensity: 2),
         WeeklyPlanDay(code: "TO", title: "Upper Body Pull · Selkä & Veto", detail: "Räjähtävät leuat rintaan (Muscle-Up -pohja), renkailla yläselkä & takaolkapää, Front Lever -pidot, yksipuolinen veto.", intensity: 3),
         WeeklyPlanDay(code: "PE", title: "Active Recovery · Liikkuvuus", detail: "Kevyt lenkki tai kävely, ranteiden & olkapäiden huolto, lonkankoukistajien avaus.", intensity: 1),
-        WeeklyPlanDay(code: "LA", title: "Full Body · Heikot kohdat & Renkaat", detail: "Yhdistelmätreeni: oikean puolen yksipuoliset, taka-/keskiolkapää, renkaat + valittu taitoharjoitus.", intensity: 2),
+        WeeklyPlanDay(code: "LA", title: "Full Body · Heikot kohdat & Renkaat", detail: "Yhdistelmätreeni: yksipuoliset heikommalle puolelle, taka-/keskiolkapää, renkaat + valittu taitoharjoitus.", intensity: 2),
         WeeklyPlanDay(code: "SU", title: "Recovery · Täysi palautuminen", detail: "Rauhallinen venyttely, uni ja ruokailut kuntoon uutta viikkoa varten.", intensity: 1)
     ]
 
     static let pillars: [PillarItem] = [
         PillarItem(cls: "p-str", head: "⚡ 1. Voima & Taitoprogressio", body: "Tee vaativimmat liikkeet (HSPU, Muscle-Up, Front Lever, Pistol) aina treenin alussa tuoreena: 3–5 sarjaa × 3–8 puhdasta toistoa, sarjatauko 2–3 min. Etene seuraavaan portaaseen vasta kun tekniikka on täysin hallittu."),
         PillarItem(cls: "p-con", head: "🔥 2. Volyymi & Kunto (Finishers)", body: "Lopuksi puolikkaat kertaukset (partials), yksipuoliset liikkeet heikommalle puolelle, 100 kyykkyä tai 10 min hyppynaru kasvattavat työkapasiteettia ja lihaskestävyyttä ilman hermoston ylikuormitusta."),
-        PillarItem(cls: "p-rec", head: "🔄 3. Palautuminen & Jatkuvuus", body: "Lihas ja jänteet vahvistuvat levossa. Kipeänä täysi tauko — parempi yksi kevyt 25–60 % päivä kuin rikkoutunut olkapää. Säännöllisyys yli vuoden ajan voittaa yksittäisen tappotreenin.")
+        PillarItem(cls: "p-rec", head: "🔄 3. Palautuminen & Jatkuvuus", body: "Lihas ja jänteet vahvistuvat levossa. Kipeänä täysi tauko — parempi yksi kevyt 25–60 % päivä kuin rikkoutunut olkapää. Säännöllisyys pitkällä aikavälillä voittaa yksittäisen tappotreenin.")
     ]
 
     static let workoutPrograms: [WorkoutProgram] = [
@@ -588,6 +585,101 @@ enum CaliDefaults {
             ]
         )
     ]
+
+    static let skills: [Skill] = [
+        Skill(
+            id: "hspu",
+            name: "Handstand Push-Up (HSPU)",
+            category: "push",
+            summary: "Pystypunnerrus käsilläseisonnasta — vahvat olkapäät, ojentajat ja tasapaino.",
+            steps: [
+                SkillStep(title: "Pike-punnerrus lattialla", target: "3 × 10", tip: "Nojaa eteenpäin niin että pää laskeutuu käsien etupuolelle kolmioksi."),
+                SkillStep(title: "Korotettu pike-punnerrus", target: "3 × 8", tip: "Jalat penkillä tai laatikolla, lantio mahdollisimman suoraan käsien päällä."),
+                SkillStep(title: "Seinäkäsinseisonta (vatsa seinään)", target: "3 × 40 s", tip: "Työnnä olkapäät ylös korviin, pidä keskivartalo tiukkana ja lantio suorana."),
+                SkillStep(title: "Negatiivinen seinä-HSPU", target: "3 × 5 (4 s lasku)", tip: "Hidas hallittu lasku pää tyynyn/maton päälle, jalka seinää vasten."),
+                SkillStep(title: "Täysi seinä-HSPU", target: "3 × 6", tip: "Puhdas pystypunnerrus seinää vasten ilman vauhtipotkua."),
+                SkillStep(title: "Vapaa Handstand Push-Up", target: "3 × 3", tip: "Tasapaino sormenpäillä, hallittu lasku ja lukitus ylhäällä.")
+            ]
+        ),
+        Skill(
+            id: "muscle-up",
+            name: "Muscle-Up",
+            category: "pull",
+            summary: "Räjähtävä leuanveto ja siirtymä tangon päälle dippiin.",
+            steps: [
+                SkillStep(title: "Tiukat leuanvedot", target: "3 × 10", tip: "Täysi liikerata alhaalta roikunnasta leuka selvästi tangon yli."),
+                SkillStep(title: "Räjähtävät leuat rintaan", target: "3 × 6", tip: "Vedä mahdollisimman nopeasti rintakehä tai alarinta tankoon kiinni."),
+                SkillStep(title: "Suorat tankodipit", target: "3 × 10", tip: "Nojaa eteenpäin tangon päällä ja punnerra rinta alas tankoon."),
+                SkillStep(title: "Negatiivinen / kuminauha-siirtymä", target: "3 × 5", tip: "Harjoittele ranteiden nopeaa kääntöä tangon päälle rinnan korkeudelta."),
+                SkillStep(title: "Puhdas Muscle-Up", target: "1–3 toistoa", tip: "Räjähtävä veto hieman tangon edestä ja terävä siirtymä päälle.")
+            ]
+        ),
+        Skill(
+            id: "pistol-squat",
+            name: "Pistol Squat → Painotettu",
+            category: "leg",
+            summary: "Yhden jalan syväkyykky — jalkavoima, tasapaino ja nilkan liikkuvuus.",
+            steps: [
+                SkillStep(title: "Bulgarialainen kyykky", target: "3 × 10 / jalka", tip: "Hallittu lasku ja vahva ponnistus etujalan kautta."),
+                SkillStep(title: "Box pistol penkille", target: "3 × 8 / jalka", tip: "Istahda kevyesti penkille yhdellä jalalla ja nouse takaisin ilman heilahdusta."),
+                SkillStep(title: "Tuettu / negatiivinen pistol", target: "3 × 6 / jalka", tip: "Hidas hallittu lasku pohjaan yhdellä jalalla."),
+                SkillStep(title: "Vapaa Pistol Squat", target: "3 × 6 / jalka", tip: "Vapaa jalka suorana edessä, kantapää maassa koko liikkeen ajan."),
+                SkillStep(title: "Painotettu Pistol Squat / Dragon Squat", target: "3 × 5 / jalka", tip: "Lisää reppu/kahvakuula tai etene Dragon Squatiin.")
+            ]
+        ),
+        Skill(
+            id: "l-sit",
+            name: "L-Sit → V-Sit",
+            category: "skill",
+            summary: "Staattinen keskivartalo-, lonkankoukistaja- ja lapatukivoima.",
+            steps: [
+                SkillStep(title: "L-sit tuki (jalat maassa)", target: "3 × 30 s", tip: "Paina olkapäät vahvasti alas pois korvista, kädet täysin suorina."),
+                SkillStep(title: "Tuck L-Sit (polvet koukussa)", target: "3 × 20 s", tip: "Nosta lantio ja polvet ilmaan lattialla tai paralleteilla."),
+                SkillStep(title: "Yhden jalan L-Sit", target: "3 × 15 s / puoli", tip: "Toinen jalka suorana eteen, toinen koukussa — vaihda puolia."),
+                SkillStep(title: "Täysi L-Sit", target: "3 × 20 s", tip: "Molemmat jalat suorina ja yhdessä, nilkat ojennettuina."),
+                SkillStep(title: "V-Sit", target: "3 × 10 s", tip: "Nosta jalkoja yli 90 asteen kulmaan työntämällä lantiota eteen.")
+            ]
+        ),
+        Skill(
+            id: "front-lever",
+            name: "Front Lever",
+            category: "pull",
+            summary: "Vaakatasopito tangosta suorilla käsillä — yläselän ja keskivartalon huippuliike.",
+            steps: [
+                SkillStep(title: "Tuck Front Lever", target: "3 × 20 s", tip: "Selkä vaakasuorassa, kädet täysin lukittuina suoriksi, polvet rintaan."),
+                SkillStep(title: "Advanced Tuck Front Lever", target: "3 × 15 s", tip: "Avaa lantiota 90 asteeseen niin että selkä pysyy täysin tasaisena."),
+                SkillStep(title: "Yhden jalan Front Lever", target: "3 × 12 s", tip: "Toinen jalka suorana, toinen koukussa — pidä lantio suorassa linjassa."),
+                SkillStep(title: "Straddle Front Lever", target: "3 × 10 s", tip: "Molemmat jalat suorina haara-asennossa, lavat vahvasti alhaalla."),
+                SkillStep(title: "Täysi Front Lever", target: "3 × 8 s", tip: "Koko keho suorana vaakalinjana tangon alla.")
+            ]
+        ),
+        Skill(
+            id: "planche",
+            name: "Planche",
+            category: "push",
+            summary: "Vaakatasopito suorilla käsillä lattialla — etuolkapäiden ja ranteiden kuningasliike.",
+            steps: [
+                SkillStep(title: "Planche lean", target: "3 × 30 s", tip: "Punnerrusasennossa nojaa olkapäät pitkälle ranteiden ohi, lavat eteen työnnettynä."),
+                SkillStep(title: "Frog stand / Crow pose", target: "3 × 30 s", tip: "Harjoittele etunojaa ja tasapainoa käsien päällä."),
+                SkillStep(title: "Tuck Planche", target: "3 × 15 s", tip: "Kädet lukittuina suoriksi, polvet rintaan ja lantio olkapäiden tasolle."),
+                SkillStep(title: "Advanced Tuck Planche", target: "3 × 12 s", tip: "Suorista alaselkää ja työnnä polvia hieman taaksepäin."),
+                SkillStep(title: "Straddle Planche", target: "3 × 8 s", tip: "Jalat suorina haara-asennossa, vahva etunoja koko pidon ajan.")
+            ]
+        ),
+        Skill(
+            id: "human-flag",
+            name: "Human Flag",
+            category: "skill",
+            summary: "Sivuttaispito pystytolpassa — äärimmäinen kylki-, olkapää- ja puristusvoima.",
+            steps: [
+                SkillStep(title: "Sivulankku & pystytuki", target: "3 × 40 s / puoli", tip: "Alakäsi työntää suoraan alas, yläkäsi vetää."),
+                SkillStep(title: "Vertical Flag (jalat ylös)", target: "3 × 15 s", tip: "Keho lähes pystysuorassa tolpan vieressä, opettele työntö–veto-linja."),
+                SkillStep(title: "Tuck Human Flag", target: "3 × 10 s", tip: "Laske lantio vaakatasoon polvet koukussa."),
+                SkillStep(title: "Straddle Human Flag", target: "3 × 8 s", tip: "Avaa jalat haara-asentoon vaakatasossa."),
+                SkillStep(title: "Täysi Human Flag", target: "5–8 s", tip: "Jalat yhdessä, koko keho täysin suorana vaakatasossa.")
+            ]
+        )
+    ]
 }
 
 struct BodyMetrics: Codable, Equatable {
@@ -622,6 +714,13 @@ struct CaliState: Codable, Equatable {
     var bodyMetrics: BodyMetrics?
 
     init() {}
+
+    static func freshDefault() -> CaliState {
+        var s = CaliState()
+        s.settings = CaliSettings()
+        s.skills = CaliDefaults.skills
+        return s
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
