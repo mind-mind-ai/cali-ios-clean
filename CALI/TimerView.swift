@@ -3,9 +3,9 @@ import UIKit
 
 enum TimerMode: String, CaseIterable {
     case rest = "Sarjatauko"
+    case guided = "Ohjattu treeni"
     case hold = "Pito / Kello"
     case interval = "Intervalli"
-    case guided = "Ohjattu treeni"
 }
 
 enum IntervalPhase: String {

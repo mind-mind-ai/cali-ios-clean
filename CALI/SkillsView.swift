@@ -85,7 +85,14 @@ struct SkillsView: View {
     }
 
     private var filteredSkills: [Skill] {
-        store.state.skills.filter { filter == "all" || $0.category == filter }
+        let activeId = store.state.settings.activeSkillId
+        return store.state.skills
+            .filter { filter == "all" || $0.category == filter }
+            .sorted { a, b in
+                if a.id == activeId && b.id != activeId { return true }
+                if b.id == activeId && a.id != activeId { return false }
+                return false
+            }
     }
 
     private func skillCard(_ skill: Skill) -> some View {

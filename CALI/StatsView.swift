@@ -1,6 +1,11 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+enum StatsSubTab: String, CaseIterable {
+    case overview = "Tilastot & Kehitys"
+    case settings = "Asetukset & Ilmoitukset"
+}
+
 struct StatsView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var notif = NotificationManager.shared
@@ -8,6 +13,7 @@ struct StatsView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var isRegular: Bool { sizeClass == .regular }
+    @State private var subTab: StatsSubTab = .overview
 
     @State private var newWeightDate = Date()
     @State private var newWeightText = ""
@@ -33,59 +39,74 @@ struct StatsView: View {
         let summary = computeStats()
         ScrollView {
             VStack(spacing: 12) {
-                // Pro Hero KPI Banner
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(lang.t("SUORITUSKYKY & ANALYTIIKKA"))
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(CaliTheme.fgDim)
-                            Text(lang.t("Calisthenics-kokonaiskatsaus"))
-                                .font(.headline)
-                                .foregroundStyle(CaliTheme.fgStrong)
-                        }
-                        Spacer()
-                        Image("pose-fire")
-                            .resizable().scaledToFit()
-                            .frame(width: 78, height: 78)
-                    }
-
-                    let kpiCols = isRegular
-                        ? Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
-                        : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-                    LazyVGrid(columns: kpiCols, spacing: isRegular ? 10 : 8) {
-                        kpiBox("Treenit yhteensä", "\(summary.totalDone)", "Keskim. \(String(format: "%.1f", summary.avgPerWeek)) / vko", CaliTheme.doneCircle)
-                        kpiBox("Aktiivisuus (30 pv)", "\(summary.pct30) %", "\(summary.done30)/30 pv · 90 pv: \(summary.pct90) %", CaliTheme.fgStrong)
-                        kpiBox("Paras viikkoputki", "\(summary.bestStreak) vko", "Tavoite ≥ \(store.state.settings.weeklyGoal)/vko · nyt \(summary.curStreak) vko", CaliTheme.gold)
-                        kpiBox("Huippupäivät ★", "\(summary.totalPr)", summary.weightDelta, CaliTheme.fgStrong)
+                Picker("Osio", selection: $subTab) {
+                    ForEach(StatsSubTab.allCases, id: \.self) { tab in
+                        Text(tab.rawValue).tag(tab)
                     }
                 }
-                .caliGlassCard(strong: true)
+                .pickerStyle(.segmented)
+                .frame(maxWidth: isRegular ? 440 : .infinity)
 
-                // 14-Month Bar Chart with goal line + auto-scroll to newest month
-                monthlyTrendCard(summary.months)
+                if subTab == .overview {
+                    // Pro Hero KPI Banner
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(lang.t("SUORITUSKYKY & ANALYTIIKKA"))
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(CaliTheme.fgDim)
+                                Text(lang.t("Calisthenics-kokonaiskatsaus"))
+                                    .font(.headline)
+                                    .foregroundStyle(CaliTheme.fgStrong)
+                            }
+                            Spacer()
+                            Image("pose-fire")
+                                .resizable().scaledToFit()
+                                .frame(width: 78, height: 78)
+                        }
 
-                // Compact 20-Week Heatmap (tap to edit day!)
-                heatmapCard(summary)
+                        let kpiCols = isRegular
+                            ? Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+                            : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+                        LazyVGrid(columns: kpiCols, spacing: isRegular ? 10 : 8) {
+                            kpiBox("Treenit yhteensä", "\(summary.totalDone)", "Keskim. \(String(format: "%.1f", summary.avgPerWeek)) / vko", CaliTheme.doneCircle)
+                            kpiBox("Aktiivisuus (30 pv)", "\(summary.pct30) %", "\(summary.done30)/30 pv · 90 pv: \(summary.pct90) %", CaliTheme.fgStrong)
+                            kpiBox("Paras viikkoputki", "\(summary.bestStreak) vko", "Tavoite ≥ \(store.state.settings.weeklyGoal)/vko · nyt \(summary.curStreak) vko", CaliTheme.gold)
+                            kpiBox("Huippupäivät ★", "\(summary.totalPr)", summary.weightDelta, CaliTheme.fgStrong)
+                        }
+                    }
+                    .caliGlassCard(strong: true)
 
-                if isRegular {
-                    HStack(alignment: .top, spacing: 14) {
+                    // Most actionable metrics first: split balance & weight progress
+                    if isRegular {
+                        HStack(alignment: .top, spacing: 14) {
+                            balanceCard(summary)
+                            weightCard
+                        }
+                    } else {
                         balanceCard(summary)
                         weightCard
                     }
-                    HStack(alignment: .top, spacing: 14) {
-                        NotificationSettingsCard().environmentObject(store)
-                        VStack(spacing: 14) {
-                            settingsCard
-                            backupSessionCard
-                        }
-                    }
+
+                    // 14-Month Bar Chart with goal line + auto-scroll to newest month
+                    monthlyTrendCard(summary.months)
+
+                    // Compact 20-Week Heatmap (tap to edit day!)
+                    heatmapCard(summary)
                 } else {
-                    balanceCard(summary)
-                    weightCard
-                    NotificationSettingsCard().environmentObject(store)
-                    settingsCard
-                    backupSessionCard
+                    if isRegular {
+                        HStack(alignment: .top, spacing: 14) {
+                            VStack(spacing: 14) {
+                                settingsCard
+                                backupSessionCard
+                            }
+                            NotificationSettingsCard().environmentObject(store)
+                        }
+                    } else {
+                        settingsCard
+                        NotificationSettingsCard().environmentObject(store)
+                        backupSessionCard
+                    }
                 }
             }
             .caliAdaptiveContainer(isRegular: isRegular)
@@ -271,11 +292,16 @@ struct StatsView: View {
                             let showMonth = w == 0 || CaliDate.cal.component(.month, from: prevDate) != (mIdx + 1)
 
                             VStack(spacing: 4) {
-                                Text(showMonth ? CaliDate.monthsShort[max(0, min(11, mIdx))] : "")
-                                    .font(.system(size: 8.5, weight: .bold))
-                                    .foregroundStyle(CaliTheme.fgDim)
-                                    .frame(width: 13, height: 12, alignment: .leading)
-                                    .fixedSize(horizontal: true, vertical: false)
+                                Color.clear
+                                    .frame(width: 13, height: 12)
+                                    .overlay(alignment: .leading) {
+                                        if showMonth {
+                                            Text(lang.monthShort(mIdx + 1))
+                                                .font(.system(size: 8.5, weight: .bold))
+                                                .foregroundStyle(CaliTheme.fgDim)
+                                                .fixedSize(horizontal: true, vertical: false)
+                                        }
+                                    }
 
                                 ForEach(0..<7, id: \.self) { d in
                                     let cur = CaliDate.cal.date(byAdding: .day, value: w * 7 + d, to: startMon) ?? startMon

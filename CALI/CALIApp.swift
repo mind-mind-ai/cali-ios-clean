@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum MainTab: String, CaseIterable {
-    case calendar, skills, timer, media, stats
+    case calendar, timer, skills, stats, media
 
     var icon: String {
         switch self {
@@ -187,7 +187,7 @@ struct RootContainerView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(CaliTheme.fgStrong)
                 if isRegular {
-                    Text("Calisthenics · \(lang.t("Kalenteri")) · \(lang.t("Taidot")) · \(lang.t("Ajastin")) · \(lang.t("Tilastot"))")
+                    Text("Calisthenics · \(lang.t("Kalenteri")) · \(lang.t("Ajastin")) · \(lang.t("Taidot")) · \(lang.t("Tilastot")) · \(lang.t("Kuvat"))")
                         .font(.system(size: 10.5))
                         .foregroundStyle(CaliTheme.fgDim)
                 } else {

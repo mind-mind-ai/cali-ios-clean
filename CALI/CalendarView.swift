@@ -40,8 +40,8 @@ struct CalendarView: View {
                 summaryStrip
                 calendarHeroCard
                 activeGoalPanel
-                monthNoteCard
                 focusNotesSection
+                monthNoteCard
             }
             .caliAdaptiveContainer(isRegular: isRegular)
         }
@@ -155,11 +155,12 @@ struct CalendarView: View {
                     }
                     .buttonStyle(.plain)
                     Spacer(minLength: 2)
-                    Button(todayEntry == nil ? (isRegular ? "\(lang.t("Kirjaa")) \(lang.workoutLabel(next))" : lang.t("Kirjaa")) : lang.t("Muokkaa")) {
+                    Button(todayEntry == nil ? lang.t("Kirjaa") : lang.t("Muokkaa")) {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         editingDateKey = todayKey
                     }
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .buttonStyle(CaliPillButtonStyle(primary: todayEntry == nil))
                 }
             }

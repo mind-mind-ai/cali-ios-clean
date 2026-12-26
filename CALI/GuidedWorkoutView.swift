@@ -875,8 +875,15 @@ struct GuidedWorkoutPane: View {
 
     private var filteredPrograms: [WorkoutProgram] {
         let list = store.state.activeWorkoutPrograms
-        if guided.selectedCategoryFilter == "all" { return list }
-        return list.filter { $0.category == guided.selectedCategoryFilter }
+        let base = guided.selectedCategoryFilter == "all"
+            ? list
+            : list.filter { $0.category == guided.selectedCategoryFilter }
+        let recId = store.state.program(matching: store.state.nextRecommendedWorkout())?.id
+        return base.sorted { a, b in
+            if a.id == recId && b.id != recId { return true }
+            if b.id == recId && a.id != recId { return false }
+            return false
+        }
     }
 
     private var loggedSessions: [(dateKey: String, entry: DayEntry, log: WorkoutSessionLog)] {
@@ -913,9 +920,11 @@ struct GuidedWorkoutPane: View {
                     .buttonStyle(CaliPillButtonStyle(primary: true))
             }
 
-            // Program cards
+            // Program cards (today's recommended workout floated to top)
+            let recProgId = store.state.program(matching: store.state.nextRecommendedWorkout())?.id
             ForEach(filteredPrograms) { prog in
                 let isExpanded = guided.previewProgramId == prog.id
+                let isRecommended = prog.id == recProgId
                 let catColor = CaliTheme.color(for: prog.workoutType)
                 let totalSets = prog.exercises.reduce(0) { $0 + $1.sets }
 
@@ -934,6 +943,14 @@ struct GuidedWorkoutPane: View {
                                         .padding(.horizontal, 7).padding(.vertical, 2.5)
                                         .background(catColor.opacity(0.16))
                                         .clipShape(Capsule())
+                                    if isRecommended {
+                                        Text("Suositeltu tänään")
+                                            .font(.system(size: 9.5, weight: .bold))
+                                            .foregroundStyle(CaliTheme.doneCircle)
+                                            .padding(.horizontal, 7).padding(.vertical, 2.5)
+                                            .background(CaliTheme.doneCircle.opacity(0.16))
+                                            .clipShape(Capsule())
+                                    }
                                     Text(prog.level)
                                         .font(.system(size: 10, weight: .semibold))
                                         .foregroundStyle(CaliTheme.fgDim)
