@@ -746,25 +746,23 @@ struct CaliState: Codable, Equatable {
             var steps = skills[idx].steps
             if let freeIdx = steps.firstIndex(where: { $0.title.localizedCaseInsensitiveContains("Vapaa Handstand") }) {
                 var insertAt = freeIdx
-                if !steps.contains(where: { $0.id == "hspu-oneleg-wall" }) {
+                if !steps.contains(where: { $0.title.localizedCaseInsensitiveContains("Yksi jalka seinää") }) {
                     steps.insert(
                         SkillStep(
-                            id: "hspu-oneleg-wall",
                             title: "Yksi jalka seinää vasten -HSPU",
                             target: "3 × 4–5",
-                            cue: "Pidä vain toisen jalan varpaat kevyesti seinässä tasapainon tukena."
+                            tip: "Pidä vain toisen jalan varpaat kevyesti seinässä tasapainon tukena."
                         ),
                         at: insertAt
                     )
                     insertAt += 1
                 }
-                if !steps.contains(where: { $0.id == "hspu-freestand-hold" }) {
+                if !steps.contains(where: { $0.title.localizedCaseInsensitiveContains("Vapaa käsinseisonta") }) {
                     steps.insert(
                         SkillStep(
-                            id: "hspu-freestand-hold",
                             title: "Vapaa käsinseisonta (15–30 s)",
                             target: "3 × 20 s",
-                            cue: "Tasapaino sormenpäillä ilman seinää ennen vapaata punnerrusta."
+                            tip: "Tasapaino sormenpäillä ilman seinää ennen vapaata punnerrusta."
                         ),
                         at: insertAt
                     )
