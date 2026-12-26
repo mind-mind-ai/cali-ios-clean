@@ -187,22 +187,31 @@ final class TimerController: ObservableObject {
     }
 
     func applyIntervalConfig(work: Int, rest: Int, rounds: Int) {
-        intWork = min(600, max(5, work))
-        intRest = min(600, max(5, rest))
-        intRounds = min(50, max(1, rounds))
-        if !intRunning {
-            resetIntervalState()
+        let newWork = min(3599, max(5, work))
+        let newRest = min(3599, max(5, rest))
+        let newRounds = min(50, max(1, rounds))
+        let wasAtFreshStart = !intRunning && intRound == 1 && intPhase == .work && abs(intRemaining - Double(intWork)) < 0.5
+        intWork = newWork
+        intRest = newRest
+        intRounds = newRounds
+        if wasAtFreshStart {
+            intRemaining = Double(intWork)
+        } else {
+            // Live-update mid-workout without restarting from round 1
+            if intRound > intRounds { intRound = intRounds }
+            let phaseCap = Double(intPhase == .work ? intWork : intRest)
+            if intRemaining > phaseCap {
+                intRemaining = phaseCap
+                if intRunning {
+                    intEndDate = Date().addingTimeInterval(intRemaining)
+                }
+            }
         }
+        rescheduleActiveTimerNotifications()
     }
 
     func applyIntervalPreset(work: Int, rest: Int, rounds: Int) {
-        intRunning = false
-        intEndDate = nil
-        intWork = work
-        intRest = rest
-        intRounds = rounds
-        resetIntervalState()
-        rescheduleActiveTimerNotifications()
+        applyIntervalConfig(work: work, rest: rest, rounds: rounds)
         updateTickerAndIdle()
     }
 
@@ -596,8 +605,8 @@ struct TimerView: View {
     @State private var customSecText = "0"
     @State private var holdTargetMinText = "0"
     @State private var holdTargetSecText = "0"
-    @State private var intWorkText = "40"
-    @State private var intRestText = "20"
+    @State private var intWorkText = "00:40"
+    @State private var intRestText = "00:20"
     @State private var intRoundsText = "6"
     @FocusState private var timerFieldFocused: Bool
 
@@ -915,17 +924,19 @@ struct TimerView: View {
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Työ (s)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                    TextField("40", text: $intWorkText)
-                        .keyboardType(.numberPad)
+                    Text("Työ (mm:ss)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                    TextField("00:40", text: $intWorkText)
+                        .keyboardType(.numbersAndPunctuation)
+                        .monospacedDigit()
                         .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .focused($timerFieldFocused)
                         .onSubmit { applyIntervalFromInputs() }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Lepo (s)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                    TextField("20", text: $intRestText)
-                        .keyboardType(.numberPad)
+                    Text("Lepo (mm:ss)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                    TextField("00:20", text: $intRestText)
+                        .keyboardType(.numbersAndPunctuation)
+                        .monospacedDigit()
                         .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .focused($timerFieldFocused)
                         .onSubmit { applyIntervalFromInputs() }
@@ -934,9 +945,26 @@ struct TimerView: View {
                     Text("Kierrokset").font(.caption2).foregroundStyle(CaliTheme.fgDim)
                     TextField("6", text: $intRoundsText)
                         .keyboardType(.numberPad)
+                        .monospacedDigit()
                         .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .focused($timerFieldFocused)
                         .onSubmit { applyIntervalFromInputs() }
+                }
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button {
+                        timerFieldFocused = false
+                        applyIntervalFromInputs()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.circle.fill")
+                            Text("OK")
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CaliTheme.doneCircle)
+                    }
                 }
             }
 
@@ -972,30 +1000,34 @@ struct TimerView: View {
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
 
-            HStack(spacing: 8) {
-                Menu {
-                    ForEach(CalmSoundKind.allCases) { kind in
-                        Button(kind.label) { timer.sound = kind }
+            Menu {
+                ForEach(CalmSoundKind.allCases) { kind in
+                    Button {
+                        timer.sound = kind
+                        if kind != .silent {
+                            CalmSoundEngine.shared.play(kind, volume: timer.volume)
+                        }
+                    } label: {
+                        if timer.sound == kind {
+                            Label(kind.label, systemImage: "checkmark")
+                        } else {
+                            Text(kind.label)
+                        }
                     }
-                } label: {
-                    HStack {
-                        Text(timer.sound.label)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(CaliTheme.fgStrong)
-                        Spacer()
-                        Image(systemName: "chevron.down")
-                            .font(.caption2)
-                            .foregroundStyle(CaliTheme.fgDim)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .caliGlassTile(radius: 10)
                 }
-
-                Button("Testaa") {
-                    CalmSoundEngine.shared.play(timer.sound, volume: timer.volume)
+            } label: {
+                HStack {
+                    Text(timer.sound.label)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(CaliTheme.fgStrong)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.caption2)
+                        .foregroundStyle(CaliTheme.fgDim)
                 }
-                .buttonStyle(CaliPillButtonStyle())
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .caliGlassTile(radius: 10)
             }
 
             HStack(spacing: 8) {
@@ -1048,9 +1080,29 @@ struct TimerView: View {
         holdTargetSecText = "\(timer.holdTargetSec % 60)"
     }
 
+    private func formatMMSS(_ sec: Int) -> String {
+        let s = max(0, sec)
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+
+    private func parseMMSS(_ text: String, fallback: Int) -> Int {
+        let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ".", with: ":")
+        if cleaned.contains(":") {
+            let parts = cleaned.split(separator: ":", omittingEmptySubsequences: false)
+            if parts.count == 2, let m = Int(parts[0]), let s = Int(parts[1]) {
+                return min(3599, max(5, m * 60 + min(59, max(0, s))))
+            }
+        }
+        if let raw = Int(cleaned) {
+            return min(3599, max(5, raw))
+        }
+        return fallback
+    }
+
     private func syncIntervalInputs() {
-        intWorkText = "\(timer.intWork)"
-        intRestText = "\(timer.intRest)"
+        intWorkText = formatMMSS(timer.intWork)
+        intRestText = formatMMSS(timer.intRest)
         intRoundsText = "\(timer.intRounds)"
     }
 
@@ -1070,12 +1122,13 @@ struct TimerView: View {
     }
 
     private func applyIntervalFromInputs() {
-        let w = min(600, max(5, Int(intWorkText) ?? timer.intWork))
-        let r = min(600, max(5, Int(intRestText) ?? timer.intRest))
+        let w = parseMMSS(intWorkText, fallback: timer.intWork)
+        let r = parseMMSS(intRestText, fallback: timer.intRest)
         let rnd = min(50, max(1, Int(intRoundsText) ?? timer.intRounds))
         if w != timer.intWork || r != timer.intRest || rnd != timer.intRounds {
             timer.applyIntervalConfig(work: w, rest: r, rounds: rnd)
         }
+        syncIntervalInputs()
     }
 
     private var isActive: Bool {

@@ -11,6 +11,7 @@ enum CalmSoundKind: String, CaseIterable, Identifiable, Codable {
     case triple = "triple"
     case beep = "beep"
     case retroWatch = "retrowatch"
+    case casio = "casio"
     case boxingBell = "boxingbell"
     case classicAlarm = "alarm"
     case silent = "silent"
@@ -26,6 +27,7 @@ enum CalmSoundKind: String, CaseIterable, Identifiable, Codable {
         case .triple: "🎵 Kolmoissignaali"
         case .beep: "⚡ Selkeä merkkiääni"
         case .retroWatch: "⌚ Retro digitaalikello"
+        case .casio: "⌚ Casio-käsikello (Piip-Piip)"
         case .boxingBell: "🥊 Nyrkkeilykello (Ding-Ding)"
         case .classicAlarm: "⏰ Klassinen herätyspiippi"
         case .silent: "🔇 Hiljainen"
@@ -192,6 +194,13 @@ final class CalmSoundEngine {
                 ToneSpec(startAt: off, freq: 2093.0, dur: 0.075, amp: scale * 0.46, wave: .square, attack: 0.003, endFreq: nil)
             }
             return (tones, 0.72)
+        case .casio:
+            // Iconic Casio F-91W / G-Shock 4096 Hz piezo wristwatch double-beep
+            let starts = [0.0, 0.095, 0.34, 0.435]
+            let tones = starts.map { off in
+                ToneSpec(startAt: off, freq: 4096.0, dur: 0.055, amp: scale * 0.40, wave: .square, attack: 0.002, endFreq: nil)
+            }
+            return (tones, 0.58)
         case .boxingBell:
             // Classic ringside brass bell ("DING-DING!") with metallic overtones
             var tones: [ToneSpec] = []

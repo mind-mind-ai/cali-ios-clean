@@ -967,8 +967,9 @@ struct DayEditorSheet: View {
     let dateKey: String
     var onStartGuided: ((WorkoutType) -> Void)? = nil
 
+    @AppStorage("cali.lastWorkoutStyle") private var lastWorkoutStyle: Int = 1
     @State private var selectedType: WorkoutType = .push
-    @State private var workoutStyle: Int = 0 // 0 = Ohjelman mukaan, 1 = Oma / Vapaa, 2 = Muu (oma nimi)
+    @State private var workoutStyle: Int = 1 // 0 = Ohjelman mukaan, 1 = Oma / Vapaa, 2 = Muu (oma nimi)
     @State private var customTitle: String = ""
     @State private var selectedEmoji: String = ""
     @State private var isPr: Bool = false
@@ -976,6 +977,15 @@ struct DayEditorSheet: View {
     @State private var selectedSkillId: String = ""
     @State private var skillResult: String = ""
     @State private var markSkillDone: Bool = false
+    @State private var selectedBonusMoves: [String] = []
+    @State private var showCustomBonusInput: Bool = false
+    @State private var customBonusText: String = ""
+
+    private let bonusPresets = [
+        "Muscle-Up", "Handstand", "HSPU", "L-Sit", "Front Lever",
+        "Back Lever", "Planche", "Dragon Flag", "Pistol Squat",
+        "Human Flag", "Skin the Cat", "Ring Dip", "Archer Pull-Up"
+    ]
 
     private let emojis = [
         "", "🔥", "💪", "⭐", "🏅", "🎂", "🦾",
@@ -1145,6 +1155,89 @@ struct DayEditorSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
+                        Text("ERIKOISLIIKKEET (VALINNAINEN)")
+                            .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 6)], spacing: 6) {
+                            ForEach(bonusPresets, id: \.self) { move in
+                                let isOn = selectedBonusMoves.contains(move)
+                                Button {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    if isOn {
+                                        selectedBonusMoves.removeAll { $0 == move }
+                                    } else {
+                                        selectedBonusMoves.append(move)
+                                    }
+                                } label: {
+                                    Text(move)
+                                        .font(.caption2.weight(isOn ? .bold : .medium))
+                                        .foregroundStyle(isOn ? .black : CaliTheme.fg)
+                                        .lineLimit(1)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.horizontal, 8).padding(.vertical, 7)
+                                        .background(isOn ? CaliTheme.gold : CaliTheme.card2)
+                                        .clipShape(Capsule())
+                                        .overlay(Capsule().strokeBorder(isOn ? CaliTheme.gold : CaliTheme.border, lineWidth: 0.8))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            Button {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                showCustomBonusInput.toggle()
+                            } label: {
+                                Text("+ Muu")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(CaliTheme.todayBlue)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.horizontal, 8).padding(.vertical, 7)
+                                    .background(CaliTheme.todayBlue.opacity(0.14))
+                                    .clipShape(Capsule())
+                                    .overlay(Capsule().strokeBorder(CaliTheme.todayBlue.opacity(0.55), lineWidth: 0.8))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if showCustomBonusInput {
+                            HStack(spacing: 6) {
+                                TextField("Lisää oma erikoisliike…", text: $customBonusText)
+                                    .font(.caption)
+                                    .padding(8)
+                                    .background(CaliTheme.card2)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                Button("Lisää") {
+                                    let t = customBonusText.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    if !t.isEmpty && !selectedBonusMoves.contains(t) {
+                                        selectedBonusMoves.append(t)
+                                    }
+                                    customBonusText = ""
+                                }
+                                .buttonStyle(CaliPillButtonStyle(primary: true))
+                            }
+                        }
+
+                        let customOnly = selectedBonusMoves.filter { !bonusPresets.contains($0) }
+                        if !customOnly.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(customOnly, id: \.self) { m in
+                                    Button {
+                                        selectedBonusMoves.removeAll { $0 == m }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Text(m)
+                                            Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+                                        }
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 9).padding(.vertical, 5)
+                                        .background(CaliTheme.gold)
+                                        .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(lang.t("MUISTIINPANO"))
                             .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                         TextField(lang.t("Fiilis, ennätykset, puolikkaat…"), text: $note, axis: .vertical)
@@ -1196,20 +1289,26 @@ struct DayEditorSheet: View {
             note = e.note
             selectedSkillId = e.skillId ?? ""
             skillResult = e.skillResult ?? ""
+            selectedBonusMoves = e.bonusMoves ?? []
         } else {
             selectedType = store.state.nextRecommendedWorkout()
-            workoutStyle = 0
+            workoutStyle = lastWorkoutStyle
             customTitle = ""
+            selectedBonusMoves = []
         }
     }
 
     private func save() {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        if selectedType.isDone {
+            lastWorkoutStyle = workoutStyle
+        }
         let trimmedNote = String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
         let trimmedRes = String(skillResult.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
         let trimmedCustom = String(customTitle.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
         let finalCustomTitle: String? = (selectedType.isDone && workoutStyle == 2 && !trimmedCustom.isEmpty) ? trimmedCustom : nil
-        let finalFreestyle: Bool? = (selectedType.isDone && (workoutStyle == 1 || workoutStyle == 2)) ? true : nil
+        let finalFreestyle: Bool? = selectedType.isDone ? (workoutStyle == 0 ? false : true) : nil
+        let finalBonus: [String]? = selectedBonusMoves.isEmpty ? nil : selectedBonusMoves
         let entry = DayEntry(
             type: selectedType.rawValue,
             note: trimmedNote,
@@ -1219,7 +1318,8 @@ struct DayEditorSheet: View {
             skillResult: trimmedRes.isEmpty ? nil : trimmedRes,
             sessionLog: store.state.days[dateKey]?.sessionLog,
             customTitle: finalCustomTitle,
-            isFreestyle: finalFreestyle
+            isFreestyle: finalFreestyle,
+            bonusMoves: finalBonus
         )
         store.mutate { s in
             s.days[dateKey] = entry

@@ -100,6 +100,7 @@ struct DayEntry: Codable, Equatable {
     var sessionLog: WorkoutSessionLog?
     var customTitle: String?
     var isFreestyle: Bool?
+    var bonusMoves: [String]?
 
     var workoutType: WorkoutType {
         WorkoutType(rawValue: type) ?? .push
@@ -114,7 +115,8 @@ struct DayEntry: Codable, Equatable {
         skillResult: String? = nil,
         sessionLog: WorkoutSessionLog? = nil,
         customTitle: String? = nil,
-        isFreestyle: Bool? = nil
+        isFreestyle: Bool? = nil,
+        bonusMoves: [String]? = nil
     ) {
         self.type = type
         self.note = note
@@ -125,6 +127,7 @@ struct DayEntry: Codable, Equatable {
         self.sessionLog = sessionLog
         self.customTitle = customTitle
         self.isFreestyle = isFreestyle
+        self.bonusMoves = bonusMoves
     }
 
     init(from decoder: Decoder) throws {
@@ -138,7 +141,16 @@ struct DayEntry: Codable, Equatable {
         skillResult = (try? c.decodeIfPresent(String.self, forKey: .skillResult)).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
         sessionLog = try? c.decodeIfPresent(WorkoutSessionLog.self, forKey: .sessionLog)
         customTitle = (try? c.decodeIfPresent(String.self, forKey: .customTitle)).flatMap { $0.isEmpty ? nil : String($0.prefix(40)) }
-        isFreestyle = try? c.decodeIfPresent(Bool.self, forKey: .isFreestyle)
+        let decodedFreestyle = try? c.decodeIfPresent(Bool.self, forKey: .isFreestyle)
+        // Migrate legacy past done entries (without guided sessionLog) to Oma / Vapaa
+        if let decodedFreestyle {
+            isFreestyle = decodedFreestyle
+        } else if (WorkoutType(rawValue: rawType)?.isDone ?? false) && sessionLog == nil {
+            isFreestyle = true
+        } else {
+            isFreestyle = nil
+        }
+        bonusMoves = try? c.decodeIfPresent([String].self, forKey: .bonusMoves)
     }
 }
 
@@ -725,6 +737,41 @@ struct CaliState: Codable, Equatable {
         customPlan = try? c.decodeIfPresent(CustomPlan.self, forKey: .customPlan)
         workoutPrograms = try? c.decodeIfPresent([WorkoutProgram].self, forKey: .workoutPrograms)
         bodyMetrics = try? c.decodeIfPresent(BodyMetrics.self, forKey: .bodyMetrics)
+        enrichDefaultSkillSteps()
+    }
+
+    private mutating func enrichDefaultSkillSteps() {
+        // Insert granular intermediate steps between Wall HSPU and Free HSPU if not yet present
+        if let idx = skills.firstIndex(where: { $0.id == "hspu" || $0.name.localizedCaseInsensitiveContains("Handstand Push-Up") }) {
+            var steps = skills[idx].steps
+            if let freeIdx = steps.firstIndex(where: { $0.title.localizedCaseInsensitiveContains("Vapaa Handstand") }) {
+                var insertAt = freeIdx
+                if !steps.contains(where: { $0.id == "hspu-oneleg-wall" }) {
+                    steps.insert(
+                        SkillStep(
+                            id: "hspu-oneleg-wall",
+                            title: "Yksi jalka seinää vasten -HSPU",
+                            target: "3 × 4–5",
+                            cue: "Pidä vain toisen jalan varpaat kevyesti seinässä tasapainon tukena."
+                        ),
+                        at: insertAt
+                    )
+                    insertAt += 1
+                }
+                if !steps.contains(where: { $0.id == "hspu-freestand-hold" }) {
+                    steps.insert(
+                        SkillStep(
+                            id: "hspu-freestand-hold",
+                            title: "Vapaa käsinseisonta (15–30 s)",
+                            target: "3 × 20 s",
+                            cue: "Tasapaino sormenpäillä ilman seinää ennen vapaata punnerrusta."
+                        ),
+                        at: insertAt
+                    )
+                }
+                skills[idx].steps = steps
+            }
+        }
     }
 
     var activeWorkoutPrograms: [WorkoutProgram] {
