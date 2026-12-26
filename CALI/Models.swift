@@ -97,18 +97,28 @@ struct DayEntry: Codable, Equatable {
     var emoji: String?
     var skillId: String?
     var skillResult: String?
+    var sessionLog: WorkoutSessionLog?
 
     var workoutType: WorkoutType {
         WorkoutType(rawValue: type) ?? .push
     }
 
-    init(type: String, note: String = "", pr: Bool = false, emoji: String? = nil, skillId: String? = nil, skillResult: String? = nil) {
+    init(
+        type: String,
+        note: String = "",
+        pr: Bool = false,
+        emoji: String? = nil,
+        skillId: String? = nil,
+        skillResult: String? = nil,
+        sessionLog: WorkoutSessionLog? = nil
+    ) {
         self.type = type
         self.note = note
         self.pr = pr
         self.emoji = emoji
         self.skillId = skillId
         self.skillResult = skillResult
+        self.sessionLog = sessionLog
     }
 
     init(from decoder: Decoder) throws {
@@ -120,7 +130,124 @@ struct DayEntry: Codable, Equatable {
         emoji = (try? c.decodeIfPresent(String.self, forKey: .emoji)).flatMap { $0.isEmpty ? nil : String($0.prefix(12)) }
         skillId = (try? c.decodeIfPresent(String.self, forKey: .skillId)).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
         skillResult = (try? c.decodeIfPresent(String.self, forKey: .skillResult)).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
+        sessionLog = try? c.decodeIfPresent(WorkoutSessionLog.self, forKey: .sessionLog)
     }
+}
+
+// MARK: - Guided Workout Programs & Session Logs
+
+struct WorkoutExercise: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    var phase: String = "main" // "warmup" | "main"
+    var sets: Int = 3
+    var target: String = "10"
+    var holdSeconds: Int = 0
+    var restSeconds: Int = 60
+    var cue: String = ""
+
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        phase: String = "main",
+        sets: Int = 3,
+        target: String = "10",
+        holdSeconds: Int = 0,
+        restSeconds: Int = 60,
+        cue: String = ""
+    ) {
+        self.id = id
+        self.name = name
+        self.phase = phase
+        self.sets = max(1, min(12, sets))
+        self.target = target
+        self.holdSeconds = max(0, min(600, holdSeconds))
+        self.restSeconds = max(10, min(300, restSeconds))
+        self.cue = cue
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        name = String(((try? c.decode(String.self, forKey: .name)) ?? "Liike").prefix(80))
+        let rawPhase = (try? c.decode(String.self, forKey: .phase)) ?? "main"
+        phase = rawPhase == "warmup" ? "warmup" : "main"
+        sets = max(1, min(12, (try? c.decode(Int.self, forKey: .sets)) ?? 3))
+        target = String(((try? c.decode(String.self, forKey: .target)) ?? "10").prefix(40))
+        holdSeconds = max(0, min(600, (try? c.decode(Int.self, forKey: .holdSeconds)) ?? 0))
+        restSeconds = max(10, min(300, (try? c.decode(Int.self, forKey: .restSeconds)) ?? 60))
+        cue = String(((try? c.decode(String.self, forKey: .cue)) ?? "").prefix(220))
+    }
+}
+
+struct WorkoutProgram: Codable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var category: String = "full"
+    var level: String = "Aloittelija"
+    var summary: String = ""
+    var progressionNote: String = ""
+    var exercises: [WorkoutExercise] = []
+
+    var workoutType: WorkoutType {
+        WorkoutType(rawValue: category) ?? .full
+    }
+
+    init(
+        id: String = UUID().uuidString,
+        title: String,
+        category: String = "full",
+        level: String = "Aloittelija",
+        summary: String = "",
+        progressionNote: String = "",
+        exercises: [WorkoutExercise] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.category = category
+        self.level = level
+        self.summary = summary
+        self.progressionNote = progressionNote
+        self.exercises = exercises
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        title = String(((try? c.decode(String.self, forKey: .title)) ?? "Ohjelma").prefix(80))
+        let rawCat = (try? c.decode(String.self, forKey: .category)) ?? "full"
+        category = WorkoutType(rawValue: rawCat) != nil ? rawCat : "full"
+        level = String(((try? c.decode(String.self, forKey: .level)) ?? "Aloittelija").prefix(30))
+        summary = String(((try? c.decode(String.self, forKey: .summary)) ?? "").prefix(180))
+        progressionNote = String(((try? c.decode(String.self, forKey: .progressionNote)) ?? "").prefix(320))
+        exercises = Array(((try? c.decode([WorkoutExercise].self, forKey: .exercises)) ?? []).prefix(25))
+    }
+}
+
+struct LoggedExerciseItem: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    var completedSets: Int
+    var targetSets: Int
+    var target: String
+
+    init(id: String = UUID().uuidString, name: String, completedSets: Int, targetSets: Int, target: String) {
+        self.id = id
+        self.name = name
+        self.completedSets = completedSets
+        self.targetSets = targetSets
+        self.target = target
+    }
+}
+
+struct WorkoutSessionLog: Codable, Equatable {
+    var programId: String
+    var programTitle: String
+    var startedAt: String
+    var durationSec: Int
+    var totalSetsDone: Int
+    var totalRestSec: Int
+    var exercises: [LoggedExerciseItem]
 }
 
 struct FocusNote: Codable, Identifiable, Equatable {
@@ -324,6 +451,117 @@ enum CaliDefaults {
         PillarItem(cls: "p-rec", head: "🔄 3. Palautuminen & Jatkuvuus", body: "Lihas ja jänteet vahvistuvat levossa. Kipeänä täysi tauko — parempi yksi kevyt 25–60 % päivä kuin rikkoutunut olkapää. Säännöllisyys pitkällä aikavälillä voittaa yksittäisen tappotreenin.")
     ]
 
+    static let workoutPrograms: [WorkoutProgram] = [
+        WorkoutProgram(
+            id: "beginner-full-body",
+            title: "Full Body — Aloittelijan peruskaava",
+            category: "full",
+            level: "Aloittelija",
+            summary: "Koko kehon selkeä perusohjelma (jalat, työntö, veto ja keskivartalo).",
+            progressionNote: "3 kuukauden jälkeen kun perusliikkeet sujuvat: lisää räjähtäviä punnerruksia, leuanvetoprogressioita (negatiiviset tai kuminauha) tai pidempiä sarjoja.",
+            exercises: [
+                WorkoutExercise(id: "fb-w1", name: "Kevyet kyykyt (lämmittely)", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Rauhallinen tahti, avaa lonkat ja nilkat."),
+                WorkoutExercise(id: "fb-w2", name: "Scapular Push-Ups", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Suorat kädet, vedä lapaluut yhteen ja työnnä erilleen."),
+                WorkoutExercise(id: "fb-1", name: "Kyykyt", phase: "main", sets: 3, target: "12", restSeconds: 60, cue: "Jalat lantion leveydellä, selkä suorana, reidet lattian suuntaisiksi."),
+                WorkoutExercise(id: "fb-2", name: "Sivukyykyt", phase: "main", sets: 3, target: "10 / jalka", restSeconds: 60, cue: "Astu sivulle, laskeudu hallitusti kyykkyyn ja ponnista takaisin."),
+                WorkoutExercise(id: "fb-3", name: "Punnerrukset", phase: "main", sets: 3, target: "10", restSeconds: 75, cue: "Kädet hartioiden leveydellä, vartalo suorassa linjassa."),
+                WorkoutExercise(id: "fb-4", name: "Pike-punnerrus (Peak Push-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Lantio ylös V-asentoon, laske pää hallitusti kohti lattiaa ja työnnä ylös."),
+                WorkoutExercise(id: "fb-5", name: "Tankoveto (Australian Pull-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Matala tanko tai tukeva pöytä — vedä rinta vaakatasosta tankoa kohti."),
+                WorkoutExercise(id: "fb-6", name: "Leuanveto", phase: "main", sets: 3, target: "5–8", restSeconds: 90, cue: "Täysi liikerata. Tarvittaessa kuminauha tai hidas negatiivinen lasku."),
+                WorkoutExercise(id: "fb-7", name: "Dipit", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Pidä kyynärpäät hallitusti lähellä kylkiä ja hartiat alhaalla."),
+                WorkoutExercise(id: "fb-8", name: "Superman-nosto", phase: "main", sets: 3, target: "10", restSeconds: 45, cue: "Makaa vatsallaan, nosta kädet ja jalat samanaikaisesti."),
+                WorkoutExercise(id: "fb-9", name: "Lankku", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Vartalo suorassa linjassa päästä varpaisiin, keskivartalo tiukkana."),
+                WorkoutExercise(id: "fb-10", name: "Pohjenousut", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Nouse päkiöille ylös ja laske kantapäät hitaasti alas.")
+            ]
+        ),
+        WorkoutProgram(
+            id: "push-chest-shoulders",
+            title: "Rinta & Olkapäät (Push)",
+            category: "push",
+            level: "Perustaso",
+            summary: "Kiertäjäkalvosinlämmittely + rinta, olkapäät, ojentajat ja keskivartalo.",
+            progressionNote: "Kun punnerrukset ja dipit menevät puhtaasti 3×12, siirry vaikeampiin kulmiin tai lisäpainoon.",
+            exercises: [
+                WorkoutExercise(id: "pu-w1", name: "Kuminauha lapaveto taaksepäin", phase: "warmup", sets: 3, target: "8 s pito", holdSeconds: 8, restSeconds: 30, cue: "Astu taaksepäin jännitykseen, vedä lapaluut yhteen ja pidä."),
+                WorkoutExercise(id: "pu-w2", name: "Olkapään ulkokierto (kuminauha)", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Kyynärpää lähellä kylkeä, käännä käsivartta hallitusti ulospäin."),
+                WorkoutExercise(id: "pu-w3", name: "Olkapään sisäkierto (kuminauha)", phase: "warmup", sets: 2, target: "12 / puoli", restSeconds: 30, cue: "Kyynärpää kylkeä vasten, vedä käsivartta hallitusti sisäänpäin."),
+                WorkoutExercise(id: "pu-1", name: "Normaalit punnerrukset", phase: "main", sets: 3, target: "10", restSeconds: 75, cue: "Kädet hartioiden leveydellä, aktivoi rintalihakset."),
+                WorkoutExercise(id: "pu-2", name: "Pike-punnerrus (Peak Push-Up)", phase: "main", sets: 3, target: "8", restSeconds: 90, cue: "Lantio ylös V-asentoon, painotus olkapäille."),
+                WorkoutExercise(id: "pu-3", name: "Yksipuoliset punnerrukset", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 75, cue: "Siirrä enemmän painoa heikommalle kädelle tasapainoisen kehityksen vuoksi."),
+                WorkoutExercise(id: "pu-4", name: "Dipit", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Kyynärpäät lähellä kylkiä, vahvistaa ojentajia ja rintaa."),
+                WorkoutExercise(id: "pu-5", name: "Tankoveto (Australian Pull-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Tukee yläselkää ja tasapainottaa työntöliikkeitä."),
+                WorkoutExercise(id: "pu-6", name: "Reverse Plank Bridge", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Selinmakuulta nosta lantio ylös suorilla käsillä, avaa rintaa ja hartioita."),
+                WorkoutExercise(id: "pu-7", name: "Takaolkapääaktivointi", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Nojaa kevyesti eteenpäin, vedä kyynärpäät taaksepäin lapoja aktivoiden."),
+                WorkoutExercise(id: "pu-8", name: "Face Pull (pöytää vasten)", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Vedä kyynärpäät korkealla kohti kasvoja/rintaa takaolkapäille."),
+                WorkoutExercise(id: "pu-9", name: "Sivulankku", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Pidä vartalo suorana, paino kyynärpäällä."),
+                WorkoutExercise(id: "pu-10", name: "Lankku", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Vakauta keskivartalo treenin loppuun.")
+            ]
+        ),
+        WorkoutProgram(
+            id: "pull-back-biceps",
+            title: "Selkä, Hauis & Takaolkapäät (Pull)",
+            category: "pull",
+            level: "Perustaso",
+            summary: "Lapaluiden aktivointi + vedot, leuanvedot, takaolkapäät ja roikunta.",
+            progressionNote: "Lisää toistoja leuanvedoissa tai pidennä Dead Hang -pitoa kohti 45–60 sekuntia.",
+            exercises: [
+                WorkoutExercise(id: "pl-w1", name: "Wall Slides", phase: "warmup", sets: 3, target: "10", restSeconds: 30, cue: "Selkä seinää vasten, liu'uta käsiä ja kyynärpäitä seinää pitkin ylös."),
+                WorkoutExercise(id: "pl-w2", name: "Bird Dog", phase: "warmup", sets: 3, target: "10 / puoli", restSeconds: 30, cue: "Ojenna vastakkainen käsi ja jalka hallitusti, aktivoi keskivartalo."),
+                WorkoutExercise(id: "pl-w3", name: "Scapular Push-Ups", phase: "warmup", sets: 3, target: "10", restSeconds: 30, cue: "Aktivoi lapalihakset ja olkapäiden tuki suorilla käsillä."),
+                WorkoutExercise(id: "pl-1", name: "Australian Pull-Up (hauispainotus)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Vedä vaakatasosta rinta tankoa kohti, hallittu lasku."),
+                WorkoutExercise(id: "pl-2", name: "Leuanveto (Pull-Ups)", phase: "main", sets: 3, target: "5–8", restSeconds: 120, cue: "Täydet vedot. Tarvittaessa apuväline tai negatiivinen lasku."),
+                WorkoutExercise(id: "pl-3", name: "Face Pull (ilman välineitä)", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Vedä rintaa kohti kyynärpäät korkealla."),
+                WorkoutExercise(id: "pl-4", name: "T-, Y- ja V-nostot", phase: "main", sets: 3, target: "8 / asento", restSeconds: 60, cue: "Vatsamakuulla nosta kädet vuorotellen T-, Y- ja V-asentoon."),
+                WorkoutExercise(id: "pl-5", name: "Superman Hold", phase: "main", sets: 3, target: "20 s", holdSeconds: 20, restSeconds: 45, cue: "Aktivoi alaselkä ja hartiat tasaisella pidolla."),
+                WorkoutExercise(id: "pl-6", name: "Side Plank Dips", phase: "main", sets: 3, target: "10 / puoli", restSeconds: 45, cue: "Hallittu lantion lasku ja nosto kyljille."),
+                WorkoutExercise(id: "pl-7", name: "Reverse Plank Bridge", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 60, cue: "Pidä lantio ylhäällä, aktivoi selkä ja takaolkapäät."),
+                WorkoutExercise(id: "pl-8", name: "Dead Hang", phase: "main", sets: 2, target: "20 s", holdSeconds: 20, restSeconds: 60, cue: "Roiku tangossa hartiat aktiivisina, vahvistaa otetta ja selkää.")
+            ]
+        ),
+        WorkoutProgram(
+            id: "leg-core-friday",
+            title: "Jalat & Vatsa (Leg/Core)",
+            category: "legcore",
+            level: "Aloittelija",
+            summary: "Alakropan voima, pohkeet ja monipuolinen keskivartalotreeni.",
+            progressionNote: "Kun peruskyykyt kevenevät, siirry bulgarialaisiin kyykkyihin tai Pistol Squat -progressioon.",
+            exercises: [
+                WorkoutExercise(id: "lc-w1", name: "Avustetut kyykyt", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Kevyt lämmittely polville ja lonkille."),
+                WorkoutExercise(id: "lc-w2", name: "Polvennostot", phase: "warmup", sets: 2, target: "12 / jalka", restSeconds: 30, cue: "Nosta polvi reippaasti ylös halliten keskivartaloa."),
+                WorkoutExercise(id: "lc-w3", name: "Takareiden venytys", phase: "warmup", sets: 2, target: "20 s / jalka", holdSeconds: 20, restSeconds: 20, cue: "Rauhallinen venytys ilman nykimistä."),
+                WorkoutExercise(id: "lc-w4", name: "Kissa–lehmä -venytys", phase: "warmup", sets: 3, target: "8", restSeconds: 20, cue: "Pyöristä ja notkista selkä hengityksen tahtiin."),
+                WorkoutExercise(id: "lc-1", name: "Kyykyt", phase: "main", sets: 3, target: "12", restSeconds: 75, cue: "Jalat lantion leveydellä, selkä suorana, reidet lattian suuntaisiksi."),
+                WorkoutExercise(id: "lc-2", name: "Sivukyykyt", phase: "main", sets: 3, target: "10 / jalka", restSeconds: 60, cue: "Leveä askel sivulle, laskeudu kyykkyyn ja ponnista takaisin."),
+                WorkoutExercise(id: "lc-3", name: "Pohjenousut", phase: "main", sets: 3, target: "15", restSeconds: 45, cue: "Nouse päkiöille mahdollisimman ylös ja laske hitaasti."),
+                WorkoutExercise(id: "lc-4", name: "Lankku", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Kyynärvarret lattiassa, vartalo suorassa linjassa."),
+                WorkoutExercise(id: "lc-5", name: "Lankku sivupolvennosto / dipsit", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 45, cue: "Lankusta nosta polvi sivulle kohti vatsaa tai tee hallittu lantion lasku sivuille."),
+                WorkoutExercise(id: "lc-6", name: "Pyöräilyvatsat (Bicycle Crunches)", phase: "main", sets: 3, target: "20 (10 / puoli)", restSeconds: 45, cue: "Tuo vastakkainen kyynärpää kohti nousevaa polvea hallitusti."),
+                WorkoutExercise(id: "lc-7", name: "Superman Hold (2 s pito)", phase: "main", sets: 3, target: "10", restSeconds: 45, cue: "Nosta kädet ja jalat yhtaikaa, pidä 2 sekuntia ylhäällä."),
+                WorkoutExercise(id: "lc-8", name: "Reverse Crunch", phase: "main", sets: 3, target: "12", restSeconds: 45, cue: "Selinmakuulta nosta lantio ja polvet hallitusti kohti rintaa.")
+            ]
+        ),
+        WorkoutProgram(
+            id: "upper-rear-delts",
+            title: "Yläkroppa & Takaolkapäät (Upper)",
+            category: "upper",
+            level: "Perustaso",
+            summary: "Tasapainoinen työntö + veto -yläkroppatreeni takaolkapääpainotuksella.",
+            progressionNote: "Pidä tekniikka terävänä ja lisää sarjataukoa 90–120 sekuntiin raskaissa leuoissa ja dipeissä.",
+            exercises: [
+                WorkoutExercise(id: "up-w1", name: "Wall Slides", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Avaa yläselkä ja olkapäät ennen kuormitusta."),
+                WorkoutExercise(id: "up-w2", name: "Scapular Push-Ups", phase: "warmup", sets: 2, target: "10", restSeconds: 30, cue: "Aktivoi lapatuki."),
+                WorkoutExercise(id: "up-1", name: "Yksipuoliset punnerrukset", phase: "main", sets: 3, target: "8 / puoli", restSeconds: 75, cue: "Siirrä painoa enemmän heikommalle kädelle."),
+                WorkoutExercise(id: "up-2", name: "Reverse Plank Bridge", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Nosta lantio ylös suorilla käsillä selinmakuulta."),
+                WorkoutExercise(id: "up-3", name: "Pike-punnerrus (Peak Push-Up)", phase: "main", sets: 3, target: "8", restSeconds: 90, cue: "V-asento, laske pää hallitusti lattiaa kohti."),
+                WorkoutExercise(id: "up-4", name: "Tankoveto (Australian Pull-Up)", phase: "main", sets: 3, target: "8", restSeconds: 75, cue: "Vedä rinta matalaa tankoa kohti."),
+                WorkoutExercise(id: "up-5", name: "Leuanveto", phase: "main", sets: 3, target: "5–8", restSeconds: 90, cue: "Hallittu veto ja lasku."),
+                WorkoutExercise(id: "up-6", name: "Face Pull (ilman välineitä)", phase: "main", sets: 3, target: "10", restSeconds: 60, cue: "Nojaa pöytään, vedä kyynärpäät korkealla rintaa kohti."),
+                WorkoutExercise(id: "up-7", name: "Dipit", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Kyynärpäät lähellä kylkiä, vahva loppuojennus."),
+                WorkoutExercise(id: "up-8", name: "Sivulankku", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Vartalo suorana kyynärpään varassa.")
+            ]
+        )
+    ]
+
     static let skills: [Skill] = [
         Skill(
             id: "hspu",
@@ -432,6 +670,7 @@ struct CaliState: Codable, Equatable {
     var days: [String: DayEntry] = [:]
     var skills: [Skill] = []
     var customPlan: CustomPlan?
+    var workoutPrograms: [WorkoutProgram]?
 
     init() {}
 
@@ -455,6 +694,21 @@ struct CaliState: Codable, Equatable {
         days = (try? c.decode([String: DayEntry].self, forKey: .days)) ?? [:]
         skills = (try? c.decode([Skill].self, forKey: .skills)) ?? []
         customPlan = try? c.decodeIfPresent(CustomPlan.self, forKey: .customPlan)
+        workoutPrograms = try? c.decodeIfPresent([WorkoutProgram].self, forKey: .workoutPrograms)
+    }
+
+    var activeWorkoutPrograms: [WorkoutProgram] {
+        if let custom = workoutPrograms, !custom.isEmpty { return custom }
+        return CaliDefaults.workoutPrograms
+    }
+
+    func program(matching type: WorkoutType) -> WorkoutProgram? {
+        let list = activeWorkoutPrograms
+        if let exact = list.first(where: { $0.category == type.rawValue }) { return exact }
+        if type == .leg || type == .core {
+            if let lc = list.first(where: { $0.category == WorkoutType.legcore.rawValue }) { return lc }
+        }
+        return list.first
     }
 
     func nextRecommendedWorkout() -> WorkoutType {

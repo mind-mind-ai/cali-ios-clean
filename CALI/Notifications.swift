@@ -82,12 +82,20 @@ enum NotificationSoundChoice: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+struct DayScheduleTime: Codable, Equatable {
+    var hour: Int
+    var minute: Int
+}
+
 struct NotificationPrefs: Codable, Equatable {
     var workoutEnabled: Bool = true
     var workoutHour: Int = 17
     var workoutMinute: Int = 30
     /// ISO weekday numbers: 1=MA, 2=TI, 3=KE, 4=TO, 5=PE, 6=LA, 7=SU
     var workoutDays: [Int] = [1, 2, 3, 4, 5, 6]
+    var perDayScheduleEnabled: Bool = false
+    /// Keyed by ISO weekday string ("1".."7") for clean JSON encoding
+    var perDayTimes: [String: DayScheduleTime] = [:]
     var skipIfLoggedToday: Bool = true
     var motivationalQuotesEnabled: Bool = true
     var customMessage: String = ""
@@ -118,6 +126,8 @@ struct NotificationPrefs: Codable, Equatable {
         workoutHour = (try? c.decode(Int.self, forKey: .workoutHour)) ?? 17
         workoutMinute = (try? c.decode(Int.self, forKey: .workoutMinute)) ?? 30
         workoutDays = (try? c.decode([Int].self, forKey: .workoutDays)) ?? [1, 2, 3, 4, 5, 6]
+        perDayScheduleEnabled = (try? c.decode(Bool.self, forKey: .perDayScheduleEnabled)) ?? false
+        perDayTimes = (try? c.decode([String: DayScheduleTime].self, forKey: .perDayTimes)) ?? [:]
         skipIfLoggedToday = (try? c.decode(Bool.self, forKey: .skipIfLoggedToday)) ?? true
         motivationalQuotesEnabled = (try? c.decode(Bool.self, forKey: .motivationalQuotesEnabled)) ?? true
         customMessage = (try? c.decode(String.self, forKey: .customMessage)) ?? ""
@@ -134,6 +144,13 @@ struct NotificationPrefs: Codable, Equatable {
         warmMinute = (try? c.decode(Int.self, forKey: .warmMinute)) ?? 0
         eveningHour = (try? c.decode(Int.self, forKey: .eveningHour)) ?? 20
         eveningMinute = (try? c.decode(Int.self, forKey: .eveningMinute)) ?? 0
+    }
+
+    func workoutTime(for isoWeekday: Int) -> (hour: Int, minute: Int) {
+        if perDayScheduleEnabled, let custom = perDayTimes[String(isoWeekday)] {
+            return (custom.hour, custom.minute)
+        }
+        return (workoutHour, workoutMinute)
     }
 }
 
@@ -397,9 +414,10 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                 let isoWd = isoWeekday(for: targetDay)
                 guard selectedSet.contains(isoWd) else { continue }
 
+                let dayTime = prefs.workoutTime(for: isoWd)
                 var comps = cal.dateComponents([.year, .month, .day], from: targetDay)
-                comps.hour = prefs.workoutHour
-                comps.minute = prefs.workoutMinute
+                comps.hour = dayTime.hour
+                comps.minute = dayTime.minute
                 comps.second = 0
 
                 guard let fireDate = cal.date(from: comps), fireDate > now.addingTimeInterval(5) else { continue }

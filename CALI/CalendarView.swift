@@ -7,6 +7,7 @@ struct CalendarView: View {
     @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     var onOpenSkills: () -> Void
+    var onStartGuidedWorkout: (WorkoutType, String) -> Void
     @Binding var externalEditDateKey: String?
 
     private var isRegular: Bool { sizeClass == .regular }
@@ -56,8 +57,14 @@ struct CalendarView: View {
             get: { editingDateKey.map { IdentifiableString(id: $0) } },
             set: { editingDateKey = $0?.id }
         )) { item in
-            DayEditorSheet(dateKey: item.id)
-                .environmentObject(store)
+            DayEditorSheet(
+                dateKey: item.id,
+                onStartGuided: { wt in
+                    editingDateKey = nil
+                    onStartGuidedWorkout(wt, item.id)
+                }
+            )
+            .environmentObject(store)
         }
         .sheet(isPresented: $showMonthPicker) {
             MonthQuickJumpSheet(
@@ -130,12 +137,23 @@ struct CalendarView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(lang.t("SEURAAVA TREENI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                 HStack(spacing: 6) {
-                    Text(lang.workoutLabel(next))
-                        .font(.caption.weight(.bold))
+                    Button {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        onStartGuidedWorkout(next, todayKey)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 8.5, weight: .bold))
+                            Text(lang.workoutLabel(next))
+                                .font(.caption.weight(.bold))
+                        }
                         .foregroundStyle(CaliTheme.color(for: next))
-                        .padding(.horizontal, 8).padding(.vertical, 3.5)
-                        .background(CaliTheme.color(for: next).opacity(0.16))
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(CaliTheme.color(for: next).opacity(0.18))
                         .clipShape(Capsule(style: .continuous))
+                        .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.color(for: next).opacity(0.42), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
                     Spacer(minLength: 2)
                     Button(todayEntry == nil ? (isRegular ? "\(lang.t("Kirjaa")) \(lang.workoutLabel(next))" : lang.t("Kirjaa")) : lang.t("Muokkaa")) {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -362,6 +380,12 @@ struct CalendarView: View {
         .buttonStyle(.plain)
         .contextMenu {
             let rec = store.state.nextRecommendedWorkout()
+            let targetType = entry?.workoutType.isDone == true ? entry!.workoutType : rec
+            Button {
+                onStartGuidedWorkout(targetType, key)
+            } label: {
+                Label("Avaa päivän treeni ajastimessa", systemImage: "play.circle")
+            }
             Button {
                 quickLog(key: key, type: rec)
             } label: {
@@ -397,7 +421,8 @@ struct CalendarView: View {
                 pr: existing?.pr ?? false,
                 emoji: existing?.emoji,
                 skillId: existing?.skillId,
-                skillResult: existing?.skillResult
+                skillResult: existing?.skillResult,
+                sessionLog: existing?.sessionLog
             )
         }
     }
@@ -934,6 +959,7 @@ struct DayEditorSheet: View {
     @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
     let dateKey: String
+    var onStartGuided: ((WorkoutType) -> Void)? = nil
 
     @State private var selectedType: WorkoutType = .push
     @State private var selectedEmoji: String = ""
@@ -987,6 +1013,60 @@ struct DayEditorSheet: View {
                                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedType == t ? CaliTheme.fgStrong : CaliTheme.border, lineWidth: 1))
                             }
                         }
+                    }
+
+                    if let onStartGuided {
+                        Button {
+                            let wt = selectedType.isDone ? selectedType : store.state.nextRecommendedWorkout()
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                                onStartGuided(wt)
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "play.circle.fill")
+                                Text("Avaa päivän treeni ajastimessa (\(selectedType.isDone ? selectedType.label : store.state.nextRecommendedWorkout().label))")
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(CaliTheme.todayBlue.opacity(0.20))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(CaliTheme.todayBlue.opacity(0.55), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    if let log = store.state.days[dateKey]?.sessionLog {
+                        let mins = max(1, Int(round(Double(log.durationSec) / 60.0)))
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("TALLENNETTU TREENILOKI")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(CaliTheme.doneCircle)
+                                Spacer()
+                                Text("\(log.startedAt) · \(mins) min · tauko \(GuidedWorkoutController.formatDuration(log.totalRestSec))")
+                                    .font(.caption2)
+                                    .foregroundStyle(CaliTheme.fgDim)
+                            }
+                            Text("\(log.programTitle) (\(log.totalSetsDone) sarjaa)")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(CaliTheme.fgStrong)
+                            ForEach(log.exercises) { ex in
+                                HStack {
+                                    Text(ex.name)
+                                        .font(.caption2)
+                                        .foregroundStyle(ex.completedSets >= ex.targetSets ? CaliTheme.fgStrong : CaliTheme.fgDim)
+                                    Spacer()
+                                    Text("\(ex.completedSets)/\(ex.targetSets) × \(ex.target)")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(ex.completedSets >= ex.targetSets ? CaliTheme.doneCircle : CaliTheme.fgDim)
+                                }
+                            }
+                        }
+                        .padding(11)
+                        .caliGlassTile(radius: 12, accent: CaliTheme.doneCircle)
                     }
 
                     Text(lang.t("MOTIVAATIO-EMOJI & TARRAT"))
@@ -1089,7 +1169,8 @@ struct DayEditorSheet: View {
             pr: isPr,
             emoji: selectedEmoji.isEmpty ? nil : selectedEmoji,
             skillId: selectedSkillId.isEmpty ? nil : selectedSkillId,
-            skillResult: trimmedRes.isEmpty ? nil : trimmedRes
+            skillResult: trimmedRes.isEmpty ? nil : trimmedRes,
+            sessionLog: store.state.days[dateKey]?.sessionLog
         )
         store.mutate { s in
             s.days[dateKey] = entry

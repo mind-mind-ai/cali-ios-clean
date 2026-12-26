@@ -5,6 +5,7 @@ enum TimerMode: String, CaseIterable {
     case rest = "Sarjatauko"
     case hold = "Pito / Kello"
     case interval = "Intervalli"
+    case guided = "Ohjattu treeni"
 }
 
 enum IntervalPhase: String {
@@ -250,6 +251,8 @@ final class TimerController: ObservableObject {
                 intLastTickSec = -1
                 intRunning = true
             }
+        case .guided:
+            break
         }
         rescheduleActiveTimerNotifications()
         updateTickerAndIdle()
@@ -271,6 +274,8 @@ final class TimerController: ObservableObject {
             holdLaps.removeAll()
         case .interval:
             resetIntervalState()
+        case .guided:
+            break
         }
         rescheduleActiveTimerNotifications()
         updateTickerAndIdle()
@@ -607,9 +612,11 @@ struct TimerView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 420)
+                .frame(maxWidth: isRegular ? 560 : .infinity)
 
-                if isRegular {
+                if timer.mode == .guided {
+                    GuidedWorkoutPane(timer: timer)
+                } else if isRegular {
                     HStack(alignment: .top, spacing: 18) {
                         clockHeroCard
                             .frame(maxWidth: 420)
@@ -714,6 +721,7 @@ struct TimerView: View {
         case .rest: restControls
         case .hold: holdControls
         case .interval: intervalControls
+        case .guided: EmptyView()
         }
     }
 
@@ -1075,6 +1083,7 @@ struct TimerView: View {
         case .rest: return timer.restRunning
         case .hold: return timer.holdRunning
         case .interval: return timer.intRunning
+        case .guided: return false
         }
     }
 
@@ -1088,6 +1097,8 @@ struct TimerView: View {
         case .interval:
             let phaseTotal = TimeInterval(timer.intPhase == .work ? timer.intWork : timer.intRest)
             return timer.intRemaining < phaseTotal && timer.intRemaining > 0 ? lang.t("Jatka") : lang.t("Aloita")
+        case .guided:
+            return lang.t("Aloita")
         }
     }
 
@@ -1099,6 +1110,8 @@ struct TimerView: View {
             return TimerController.formatClock(timer.currentHoldElapsed(), tenths: true)
         case .interval:
             return TimerController.formatClock(timer.intRemaining, tenths: false)
+        case .guided:
+            return "00:00"
         }
     }
 
@@ -1117,6 +1130,8 @@ struct TimerView: View {
             let total = Double(timer.intPhase == .work ? timer.intWork : timer.intRest)
             guard total > 0 else { return 0 }
             return CGFloat(max(0, min(1, timer.intRemaining / total)))
+        case .guided:
+            return 0
         }
     }
 
@@ -1128,6 +1143,8 @@ struct TimerView: View {
             return timer.holdTargetFired ? CaliTheme.doneCircle : CaliTheme.gold
         case .interval:
             return timer.intPhase == .work ? CaliTheme.doneCircle : CaliTheme.todayBlue
+        case .guided:
+            return CaliTheme.doneCircle
         }
     }
 
@@ -1150,6 +1167,8 @@ struct TimerView: View {
                 return "Intervalli valmis! 🔥"
             }
             return "Intervalli · \(timer.intPhase.rawValue) \(timer.intRound)/\(timer.intRounds)"
+        case .guided:
+            return lang.t("Ohjattu treeni")
         }
     }
 }

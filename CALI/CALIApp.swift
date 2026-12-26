@@ -29,6 +29,7 @@ enum MainTab: String, CaseIterable {
 struct CALIApp: App {
     @StateObject private var store = CaliStore()
     @StateObject private var timer = TimerController()
+    @StateObject private var guided = GuidedWorkoutController()
 
     init() {
         _ = NotificationManager.shared
@@ -40,6 +41,7 @@ struct CALIApp: App {
             RootContainerView()
                 .environmentObject(store)
                 .environmentObject(timer)
+                .environmentObject(guided)
                 .preferredColorScheme(.dark)
         }
     }
@@ -48,6 +50,7 @@ struct CALIApp: App {
 struct RootContainerView: View {
     @EnvironmentObject var store: CaliStore
     @EnvironmentObject var timer: TimerController
+    @EnvironmentObject var guided: GuidedWorkoutController
     @ObservedObject private var notif = NotificationManager.shared
     @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -72,6 +75,9 @@ struct RootContainerView: View {
                         case .calendar:
                             CalendarView(
                                 onOpenSkills: { selectTab(.skills) },
+                                onStartGuidedWorkout: { type, dateKey in
+                                    openGuidedWorkout(for: type, dateKey: dateKey)
+                                },
                                 externalEditDateKey: $externalEditDateKey
                             )
                         case .skills:
@@ -113,10 +119,17 @@ struct RootContainerView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             timer.reconcileAfterBackground()
+            guided.reconcileAfterBackground()
             Task {
                 await notif.refreshAuthorizationStatus()
             }
         }
+    }
+
+    private func openGuidedWorkout(for type: WorkoutType, dateKey: String) {
+        guided.prepareForCalendar(type: type, state: store.state, dateKey: dateKey)
+        timer.mode = .guided
+        selectTab(.timer)
     }
 
     private func selectTab(_ tab: MainTab) {
@@ -187,14 +200,17 @@ struct RootContainerView: View {
             Spacer()
 
             // Live mini timer pill in header when running outside Timer tab
-            if timer.isAnyRunning && activeTab != .timer {
+            if (timer.isAnyRunning || guided.isSessionActive) && activeTab != .timer {
                 Button {
+                    if guided.isSessionActive && !timer.isAnyRunning {
+                        timer.mode = .guided
+                    }
                     selectTab(.timer)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "timer")
                             .font(.system(size: 11, weight: .bold))
-                        Text(timer.dockBadgeText)
+                        Text(timer.isAnyRunning ? timer.dockBadgeText : guided.dockBadgeText)
                             .font(.system(size: 11, weight: .bold).monospacedDigit())
                     }
                     .foregroundStyle(CaliTheme.gold)
@@ -275,7 +291,7 @@ struct RootContainerView: View {
         }
     }
 
-    // MARK: - Apple TV / Liquid Glass Floating Bottom Dock
+    // MARK: - Translucent Liquid Glass Floating Bottom Dock (TikTok-inspired frosted glass)
 
     private var liquidGlassDock: some View {
         let capsule = Capsule(style: .continuous)
@@ -285,18 +301,18 @@ struct RootContainerView: View {
                 dockItem(tab)
             }
         }
-        .padding(.horizontal, isRegular ? 10 : 6)
-        .padding(.vertical, isRegular ? 7 : 6)
+        .padding(.horizontal, isRegular ? 8 : 5)
+        .padding(.vertical, isRegular ? 6 : 5)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: isRegular ? 520 : 410)
         .background {
             ZStack {
                 capsule.fill(.ultraThinMaterial)
-                capsule.fill(Color(red: 0.035, green: 0.038, blue: 0.052).opacity(0.72))
-                // Top specular glass sheen
+                capsule.fill(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.30))
+                // Top specular frosted sheen
                 capsule.fill(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.11), Color.white.opacity(0.02), Color.clear],
+                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04), Color.clear],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -307,15 +323,14 @@ struct RootContainerView: View {
         .overlay {
             capsule.strokeBorder(
                 LinearGradient(
-                    colors: [Color.white.opacity(0.28), Color.white.opacity(0.09), Color.white.opacity(0.04), Color.white.opacity(0.14)],
+                    colors: [Color.white.opacity(0.34), Color.white.opacity(0.14), Color.white.opacity(0.08), Color.white.opacity(0.20)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                lineWidth: 1.0
+                lineWidth: 0.95
             )
         }
-        .shadow(color: Color.black.opacity(0.85), radius: 22, x: 0, y: 10)
-        .shadow(color: Color.white.opacity(0.04), radius: 1, x: 0, y: -0.5)
+        .shadow(color: Color.black.opacity(0.55), radius: 18, x: 0, y: 8)
         .padding(.horizontal, isRegular ? 24 : 12)
         .padding(.bottom, isRegular ? 14 : 6)
     }
@@ -323,8 +338,9 @@ struct RootContainerView: View {
     private func dockItem(_ tab: MainTab) -> some View {
         let isSel = activeTab == tab
         let isTimer = tab == .timer
-        let running = isTimer && timer.isAnyRunning
-        let activeAccent: Color = running ? CaliTheme.gold : (isTimer ? CaliTheme.doneCircle : CaliTheme.todayBlue)
+        let running = isTimer && (timer.isAnyRunning || guided.isSessionActive)
+        let badgeText = timer.isAnyRunning ? timer.dockBadgeText : guided.dockBadgeText
+        let activeAccent: Color = running ? CaliTheme.gold : (isTimer ? CaliTheme.doneCircle : Color.white)
 
         return Button {
             selectTab(tab)
@@ -336,12 +352,12 @@ struct RootContainerView: View {
                         .foregroundStyle(
                             running
                                 ? CaliTheme.gold
-                                : (isSel ? Color(red: 0.92, green: 0.94, blue: 0.98) : CaliTheme.fgDim)
+                                : (isSel ? Color.white : Color.white.opacity(0.68))
                         )
                         .frame(height: 22)
 
-                    if running {
-                        Text(timer.dockBadgeText)
+                    if running && !badgeText.isEmpty {
+                        Text(badgeText)
                             .font(.system(size: 8.5, weight: .heavy).monospacedDigit())
                             .foregroundStyle(.black)
                             .padding(.horizontal, 4.5).padding(.vertical, 1)
@@ -353,7 +369,7 @@ struct RootContainerView: View {
 
                 Text(lang.tabTitle(tab))
                     .font(.system(size: isRegular ? 10.5 : 9.5, weight: isSel ? .semibold : .medium))
-                    .foregroundStyle(isSel ? CaliTheme.fgStrong : CaliTheme.fgDim)
+                    .foregroundStyle(isSel ? Color.white : Color.white.opacity(0.66))
                     .lineLimit(1)
             }
             .padding(.vertical, isRegular ? 8 : 7)
@@ -363,7 +379,7 @@ struct RootContainerView: View {
                     Capsule(style: .continuous)
                         .fill(
                             LinearGradient(
-                                colors: [activeAccent.opacity(0.28), activeAccent.opacity(0.11)],
+                                colors: [activeAccent.opacity(running ? 0.28 : 0.20), activeAccent.opacity(running ? 0.12 : 0.10)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -372,14 +388,13 @@ struct RootContainerView: View {
                             Capsule(style: .continuous)
                                 .strokeBorder(
                                     LinearGradient(
-                                        colors: [Color.white.opacity(0.32), activeAccent.opacity(0.45), Color.white.opacity(0.06)],
+                                        colors: [Color.white.opacity(0.36), activeAccent.opacity(0.24), Color.white.opacity(0.10)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
-                                    lineWidth: 1
+                                    lineWidth: 0.9
                                 )
                         }
-                        .shadow(color: activeAccent.opacity(0.25), radius: 8, x: 0, y: 2)
                         .matchedGeometryEffect(id: "activeDockGlassPill", in: dockNamespace)
                 }
             }

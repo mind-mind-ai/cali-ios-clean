@@ -998,6 +998,36 @@ struct NotificationSettingsCard: View {
                         }
                     }
 
+                    Toggle(lang.t("Eri kellonaika eri päiville"), isOn: Binding(
+                        get: { notif.prefs.perDayScheduleEnabled },
+                        set: { v in notif.updatePrefs(state: store.state) { $0.perDayScheduleEnabled = v } }
+                    ))
+                    .font(.caption)
+                    .tint(CaliTheme.todayBlue)
+                    .foregroundStyle(CaliTheme.fg)
+
+                    if notif.prefs.perDayScheduleEnabled {
+                        VStack(spacing: 5) {
+                            ForEach(weekdayLabels.filter { notif.prefs.workoutDays.contains($0.0) }, id: \.0) { item in
+                                let key = String(item.0)
+                                DatePicker(item.1, selection: timeBinding(
+                                    hour: { notif.prefs.workoutTime(for: item.0).hour },
+                                    minute: { notif.prefs.workoutTime(for: item.0).minute },
+                                    set: { h, m in
+                                        notif.updatePrefs(state: store.state) {
+                                            $0.perDayTimes[key] = DayScheduleTime(hour: h, minute: m)
+                                        }
+                                    }
+                                ), displayedComponents: .hourAndMinute)
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.fgStrong)
+                            }
+                        }
+                        .padding(8)
+                        .background(CaliTheme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+
                     Toggle(lang.t("Ohita jos tänään jo kirjattu"), isOn: Binding(
                         get: { notif.prefs.skipIfLoggedToday },
                         set: { v in notif.updatePrefs(state: store.state) { $0.skipIfLoggedToday = v } }
