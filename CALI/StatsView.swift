@@ -1651,7 +1651,7 @@ struct BodyMetricsPane: View {
                     .frame(width: 32, height: 32)
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(CaliTheme.line, lineWidth: 0.6))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.6))
 
                 Text(field.rawValue)
                     .font(.subheadline.weight(.medium))

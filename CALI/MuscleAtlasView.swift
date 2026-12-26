@@ -486,7 +486,7 @@ struct MuscleAtlasView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(isSel ? CaliTheme.gold.opacity(0.65) : CaliTheme.line, lineWidth: isSel ? 1 : 0.7)
+                                        .strokeBorder(isSel ? CaliTheme.gold.opacity(0.65) : CaliTheme.border, lineWidth: isSel ? 1 : 0.7)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -550,7 +550,7 @@ struct MuscleAtlasView: View {
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(isSel ? CaliTheme.gold : CaliTheme.card2)
                             .clipShape(Capsule())
-                            .overlay(Capsule().strokeBorder(isSel ? CaliTheme.gold : CaliTheme.line, lineWidth: 0.8))
+                            .overlay(Capsule().strokeBorder(isSel ? CaliTheme.gold : CaliTheme.border, lineWidth: 0.8))
                         }
                         .buttonStyle(.plain)
                     }
@@ -606,7 +606,7 @@ struct MuscleAtlasView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(isSel ? pkg.accent.opacity(0.65) : CaliTheme.line, lineWidth: isSel ? 1.1 : 0.7)
+                                .strokeBorder(isSel ? pkg.accent.opacity(0.65) : CaliTheme.border, lineWidth: isSel ? 1.1 : 0.7)
                         )
                     }
                     .buttonStyle(.plain)
@@ -643,7 +643,7 @@ struct MuscleAtlasView: View {
                     .frame(width: 36, height: 36)
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(CaliTheme.line, lineWidth: 0.7))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.7))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ex.name)
