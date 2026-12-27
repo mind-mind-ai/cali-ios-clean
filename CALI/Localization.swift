@@ -301,8 +301,6 @@ final class LanguageManager: ObservableObject {
             "INTERVALLIAJASTIN (TYÖ / LEPO / KIERROKSET)": "INTERVAL TIMER (WORK / REST / ROUNDS)",
             "Työ (s)": "Work (s)",
             "Lepo (s)": "Rest (s)",
-            "Kierrokset": "Rounds",
-            "Aseta arvot": "Apply",
             "ÄÄNI, VOIMAKKUUS & NÄYTTÖ": "SOUND, VOLUME & DISPLAY",
             "Testaa": "Test",
             "3–2–1 loppuhetken laskentaäänet": "3–2–1 countdown ticks",
