@@ -1249,10 +1249,10 @@ struct ExerciseMotionView: View {
                 let w = size.width
                 let h = size.height
                 let cx = w * 0.5
-                let gold = CaliTheme.gold
-                let goldLight = Color(red: 1.0, green: 0.84, blue: 0.34)
-                let shorts = Color(red: 0.22, green: 0.24, blue: 0.28)
-                let outline = Color.black.opacity(0.65)
+                let gold = Color(white: 0.62) // Chiseled monochrome stone warrior body
+                let goldLight = Color(white: 0.84)
+                let shorts = Color(white: 0.14) // Dark draped waist wrap & wrist wrap
+                let outline = Color.black.opacity(0.75)
                 let barColor = Color.white.opacity(0.32)
 
                 // Sculpted tapered athletic limb (muscular capsule with dark comic outline)
