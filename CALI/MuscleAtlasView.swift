@@ -977,26 +977,58 @@ struct CaliBodySilhouetteView: View {
 
     private func bodyOutline(in s: CGSize) -> Path {
         var p = Path()
-        // Head (oval with jaw taper)
-        p.addEllipse(in: CGRect(x: s.width * 0.415, y: s.height * 0.022, width: s.width * 0.17, height: s.height * 0.095))
-        // Neck & shoulders silhouette
+        // Sculpted anatomical head (cranium + jaw taper)
         p.addPath(poly([
-            (0.45, 0.112), (0.55, 0.112),
-            (0.565, 0.145), (0.71, 0.165), (0.81, 0.205),
-            (0.84, 0.29), (0.87, 0.39), (0.895, 0.495), (0.86, 0.555),
-            (0.81, 0.545), (0.79, 0.45), (0.755, 0.35), (0.72, 0.275),
-            (0.69, 0.35), (0.665, 0.44), (0.695, 0.51),
-            (0.71, 0.62), (0.68, 0.74), (0.69, 0.85), (0.66, 0.945),
-            (0.70, 0.975), (0.60, 0.975), (0.585, 0.93),
-            (0.565, 0.80), (0.55, 0.68), (0.515, 0.545), (0.485, 0.545),
-            (0.45, 0.68), (0.435, 0.80), (0.415, 0.93),
-            (0.40, 0.975), (0.30, 0.975), (0.34, 0.945),
-            (0.31, 0.85), (0.32, 0.74), (0.29, 0.62),
-            (0.305, 0.51), (0.335, 0.44), (0.31, 0.35),
-            (0.28, 0.275), (0.245, 0.35), (0.21, 0.45), (0.19, 0.545),
-            (0.14, 0.555), (0.105, 0.495), (0.13, 0.39), (0.16, 0.29),
-            (0.19, 0.205), (0.29, 0.165), (0.435, 0.145)
+            (0.455, 0.025), (0.545, 0.025),
+            (0.578, 0.055), (0.572, 0.095),
+            (0.545, 0.122), (0.500, 0.132), (0.455, 0.122),
+            (0.428, 0.095), (0.422, 0.055)
         ], in: s))
+        // Full anatomical body contour (neck, traps, delts, arms, fists, V-taper torso, hips, quads, knees, calves, feet)
+        p.addPath(poly([
+            (0.455, 0.122), (0.545, 0.122),
+            (0.558, 0.152), (0.640, 0.168), (0.745, 0.185), (0.805, 0.225),
+            (0.835, 0.295), (0.858, 0.375), (0.885, 0.455), (0.892, 0.515),
+            (0.862, 0.548), (0.822, 0.542), (0.805, 0.495), (0.790, 0.430),
+            (0.765, 0.355), (0.732, 0.285), (0.708, 0.340), (0.678, 0.410),
+            (0.662, 0.468), (0.692, 0.518), (0.715, 0.595), (0.702, 0.675),
+            (0.672, 0.745), (0.688, 0.825), (0.665, 0.905), (0.652, 0.948),
+            (0.695, 0.978), (0.605, 0.980), (0.585, 0.942), (0.580, 0.855),
+            (0.562, 0.755), (0.558, 0.655), (0.525, 0.552), (0.500, 0.542),
+            (0.475, 0.552), (0.442, 0.655), (0.438, 0.755), (0.420, 0.855),
+            (0.415, 0.942), (0.395, 0.980), (0.305, 0.978), (0.348, 0.948),
+            (0.335, 0.905), (0.312, 0.825), (0.328, 0.745), (0.298, 0.675),
+            (0.285, 0.595), (0.308, 0.518), (0.338, 0.468), (0.322, 0.410),
+            (0.292, 0.340), (0.268, 0.285), (0.235, 0.355), (0.210, 0.430),
+            (0.195, 0.495), (0.178, 0.542), (0.138, 0.548), (0.108, 0.515),
+            (0.115, 0.455), (0.142, 0.375), (0.165, 0.295), (0.195, 0.225),
+            (0.255, 0.185), (0.360, 0.168), (0.442, 0.152)
+        ], in: s))
+        return p
+    }
+
+    private func detailLines(in s: CGSize) -> Path {
+        var p = Path()
+        // Center sternum / spine line
+        p.move(to: pt(0.50, 0.175, s))
+        p.addLine(to: pt(0.50, isBack ? 0.495 : 0.485, s))
+        if !isBack {
+            // Clavicle collarbones
+            p.move(to: pt(0.33, 0.178, s))
+            p.addQuadCurve(to: pt(0.50, 0.188, s), control: pt(0.42, 0.172, s))
+            p.addQuadCurve(to: pt(0.67, 0.178, s), control: pt(0.58, 0.172, s))
+            // Ribcage / serratus subtle contour
+            p.move(to: pt(0.34, 0.285, s))
+            p.addQuadCurve(to: pt(0.36, 0.365, s), control: pt(0.33, 0.325, s))
+            p.move(to: pt(0.66, 0.285, s))
+            p.addQuadCurve(to: pt(0.64, 0.365, s), control: pt(0.67, 0.325, s))
+        } else {
+            // Scapula shoulder-blade contour lines
+            p.move(to: pt(0.35, 0.215, s))
+            p.addQuadCurve(to: pt(0.45, 0.285, s), control: pt(0.38, 0.275, s))
+            p.move(to: pt(0.65, 0.215, s))
+            p.addQuadCurve(to: pt(0.55, 0.285, s), control: pt(0.62, 0.275, s))
+        }
         return p
     }
 
@@ -1121,7 +1153,8 @@ struct CaliBodySilhouetteView: View {
                         endPoint: CGPoint(x: size.width * 0.85, y: size.height)
                     )
                 )
-                ctx.stroke(outline, with: .color(Color.white.opacity(0.28)), lineWidth: 1.1)
+                ctx.stroke(outline, with: .color(Color.white.opacity(0.32)), lineWidth: 1.2)
+                ctx.stroke(detailLines(in: size), with: .color(Color.white.opacity(0.20)), lineWidth: 0.9)
 
                 for region in regions {
                     let isPrimary = primaryZones.contains(region.zone)
@@ -1179,55 +1212,333 @@ struct CaliBodySilhouetteView: View {
     }
 }
 
-// MARK: - CALI Character Exercise Visual (Replaces stick figures with CALI mascot art)
+// MARK: - Sculpted CALI Humanoid 60fps Exercise Animations (No stick figures!)
 
 struct ExerciseMotionView: View {
     let exercise: AtlasExercise
-    @State private var pulse = false
 
-    private var poseAssetName: String {
+    private enum MotionKind {
+        case pullUp, dip, pushUp, pike, row, squat, lunge, calf, legRaise, plank, crunch, bridge, burpee, mobility, curl
+    }
+
+    private var kind: MotionKind {
         let n = exercise.name.lowercased()
-        if n.contains("liikkuvuus") || n.contains("venyttely") || n.contains("lonkka") || n.contains("mobil") {
-            return "pose-stretch"
-        }
-        if n.contains("l-sit") || n.contains("jalannosto") || n.contains("polvennosto") || n.contains("vatsa") || n.contains("lankku") || n.contains("rutistus") || n.contains("hollow") || n.contains("dippi") {
-            return "pose-lsit"
-        }
-        if n.contains("leuanveto") || n.contains("pull") || n.contains("kyykky") || n.contains("squat") || n.contains("pistooli") || n.contains("käsilläseisonta") || n.contains("pike") || n.contains("hspu") || n.contains("muscle-up") {
-            return "pose-skills"
-        }
-        if n.contains("burpee") || n.contains("hypyt") || n.contains("punnerrus") || n.contains("push") || n.contains("kunto") || n.contains("intervalli") {
-            return "pose-fire"
-        }
-        if n.contains("hauis") || n.contains("ojentaja") || n.contains("olkapää") || n.contains("soutu") || n.contains("row") {
-            return "pose-flex"
-        }
-        return "pose-hero"
+        if n.contains("burpee") || n.contains("hypyt") || n.contains("intervalli") || n.contains("kunto") { return .burpee }
+        if n.contains("liikkuvuus") || n.contains("venyttely") || n.contains("lonkka") || n.contains("mobil") { return .mobility }
+        if n.contains("leuanveto") || n.contains("pull") || n.contains("chin") || n.contains("muscle-up") { return .pullUp }
+        if n.contains("dippi") || n.contains("dip") { return .dip }
+        if n.contains("pike") || n.contains("hspu") || n.contains("käsilläseisonta") || n.contains("pystypunnerrus") { return .pike }
+        if n.contains("punnerrus") || n.contains("push") { return .pushUp }
+        if n.contains("soutu") || n.contains("row") { return .row }
+        if n.contains("kyykky") || n.contains("squat") || n.contains("pistooli") { return .squat }
+        if n.contains("askelkyykky") || n.contains("bulgar") || n.contains("lunge") { return .lunge }
+        if n.contains("pohje") || n.contains("calf") || n.contains("sääri") || n.contains("tibialis") { return .calf }
+        if n.contains("jalannosto") || n.contains("l-sit") || n.contains("polvennosto") || n.contains("dragon") { return .legRaise }
+        if n.contains("lankku") || n.contains("plank") || n.contains("hollow") || n.contains("pito") { return .plank }
+        if n.contains("rutistus") || n.contains("vatsa") || n.contains("kierto") || n.contains("oblique") { return .crunch }
+        if n.contains("silta") || n.contains("lantio") || n.contains("selän ojennus") || n.contains("superman") || n.contains("maastaveto") { return .bridge }
+        return .curl
     }
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [CaliTheme.gold.opacity(0.24), Color.clear],
-                        center: .center,
-                        startRadius: 10,
-                        endRadius: 90
-                    )
-                )
-                .scaleEffect(pulse ? 1.08 : 0.94)
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let phase = (sin(t * 2.3) + 1.0) * 0.5 // 0...1 smooth rep cycle
 
-            Image(poseAssetName)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 158)
-                .shadow(color: CaliTheme.gold.opacity(0.25), radius: 10, y: 4)
-                .offset(y: pulse ? -3 : 3)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
-                pulse = true
+            Canvas { ctx, size in
+                let w = size.width
+                let h = size.height
+                let cx = w * 0.5
+                let gold = CaliTheme.gold
+                let goldLight = Color(red: 1.0, green: 0.84, blue: 0.34)
+                let shorts = Color(red: 0.22, green: 0.24, blue: 0.28)
+                let outline = Color.black.opacity(0.65)
+                let barColor = Color.white.opacity(0.32)
+
+                // Sculpted tapered athletic limb (muscular capsule with dark comic outline)
+                func muscleLimb(_ a: CGPoint, _ b: CGPoint, w1: CGFloat, w2: CGFloat, color: Color = gold) {
+                    let dx = b.x - a.x, dy = b.y - a.y
+                    let len = max(1, hypot(dx, dy))
+                    let nx = -dy / len, ny = dx / len
+                    var p = Path()
+                    p.move(to: CGPoint(x: a.x + nx * w1, y: a.y + ny * w1))
+                    p.addLine(to: CGPoint(x: b.x + nx * w2, y: b.y + ny * w2))
+                    p.addArc(center: b, radius: w2, startAngle: .radians(atan2(ny, nx)), endAngle: .radians(atan2(-ny, -nx)), clockwise: false)
+                    p.addLine(to: CGPoint(x: a.x - nx * w1, y: a.y - ny * w1))
+                    p.addArc(center: a, radius: w1, startAngle: .radians(atan2(-ny, -nx)), endAngle: .radians(atan2(ny, nx)), clockwise: false)
+                    p.closeSubpath()
+                    ctx.fill(p, with: .color(color))
+                    ctx.stroke(p, with: .color(outline), lineWidth: 1.2)
+                }
+
+                // Sculpted V-taper athletic torso
+                func torso(_ shL: CGPoint, _ shR: CGPoint, _ hipL: CGPoint, _ hipR: CGPoint) {
+                    var p = Path()
+                    p.move(to: shL)
+                    p.addLine(to: shR)
+                    p.addLine(to: hipR)
+                    p.addLine(to: hipL)
+                    p.closeSubpath()
+                    ctx.fill(p, with: .linearGradient(Gradient(colors: [goldLight, gold]), startPoint: shL, endPoint: hipR))
+                    ctx.stroke(p, with: .color(outline), lineWidth: 1.3)
+                    // Athletic shorts band at hip
+                    var sp = Path()
+                    let midL = CGPoint(x: hipL.x, y: hipL.y - 4)
+                    let midR = CGPoint(x: hipR.x, y: hipR.y - 4)
+                    sp.move(to: midL); sp.addLine(to: midR)
+                    sp.addLine(to: CGPoint(x: hipR.x + 2, y: hipR.y + 11))
+                    sp.addLine(to: CGPoint(x: hipL.x - 2, y: hipL.y + 11))
+                    sp.closeSubpath()
+                    ctx.fill(sp, with: .color(shorts))
+                    ctx.stroke(sp, with: .color(outline), lineWidth: 1.1)
+                }
+
+                // Signature CALI golden head with glowing white eyes
+                func caliHead(_ pt: CGPoint, r: CGFloat = 11.5) {
+                    let rect = CGRect(x: pt.x - r * 0.88, y: pt.y - r, width: r * 1.76, height: r * 2.0)
+                    let hp = Path(ellipseIn: rect)
+                    ctx.fill(hp, with: .linearGradient(Gradient(colors: [goldLight, gold]), startPoint: CGPoint(x: rect.minX, y: rect.minY), endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
+                    ctx.stroke(hp, with: .color(outline), lineWidth: 1.3)
+                    // Glowing white CALI eyes
+                    let eyeL = CGRect(x: pt.x - r * 0.42, y: pt.y - r * 0.12, width: r * 0.30, height: r * 0.18)
+                    let eyeR = CGRect(x: pt.x + r * 0.12, y: pt.y - r * 0.12, width: r * 0.30, height: r * 0.18)
+                    ctx.fill(Path(ellipseIn: eyeL), with: .color(.white))
+                    ctx.fill(Path(ellipseIn: eyeR), with: .color(.white))
+                }
+
+                func bar(_ y: CGFloat) {
+                    var p = Path()
+                    p.move(to: CGPoint(x: w * 0.12, y: y))
+                    p.addLine(to: CGPoint(x: w * 0.88, y: y))
+                    ctx.stroke(p, with: .color(barColor), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                }
+
+                switch kind {
+                case .pullUp:
+                    let barY = h * 0.15
+                    bar(barY)
+                    let lift = CGFloat(phase) * h * 0.24
+                    let headPt = CGPoint(x: cx, y: h * 0.44 - lift)
+                    let shL = CGPoint(x: cx - 18, y: headPt.y + 15)
+                    let shR = CGPoint(x: cx + 18, y: headPt.y + 15)
+                    let hipL = CGPoint(x: cx - 11, y: headPt.y + 52)
+                    let hipR = CGPoint(x: cx + 11, y: headPt.y + 52)
+                    let handL = CGPoint(x: cx - 28, y: barY)
+                    let handR = CGPoint(x: cx + 28, y: barY)
+                    let elbL = CGPoint(x: cx - 34 - CGFloat(phase) * 8, y: (handL.y + shL.y) * 0.5 + 4)
+                    let elbR = CGPoint(x: cx + 34 + CGFloat(phase) * 8, y: (handR.y + shR.y) * 0.5 + 4)
+                    muscleLimb(hipL, CGPoint(x: cx - 12, y: hipL.y + 38), w1: 6.5, w2: 4.5)
+                    muscleLimb(hipR, CGPoint(x: cx + 12, y: hipR.y + 38), w1: 6.5, w2: 4.5)
+                    torso(shL, shR, hipL, hipR)
+                    muscleLimb(shL, elbL, w1: 6.5, w2: 5.0); muscleLimb(elbL, handL, w1: 5.0, w2: 4.0)
+                    muscleLimb(shR, elbR, w1: 6.5, w2: 5.0); muscleLimb(elbR, handR, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(headPt)
+
+                case .dip:
+                    let barY = h * 0.56
+                    bar(barY)
+                    let drop = CGFloat(phase) * h * 0.17
+                    let headPt = CGPoint(x: cx, y: h * 0.23 + drop)
+                    let shL = CGPoint(x: cx - 18, y: headPt.y + 15)
+                    let shR = CGPoint(x: cx + 18, y: headPt.y + 15)
+                    let hipL = CGPoint(x: cx - 11, y: headPt.y + 52)
+                    let hipR = CGPoint(x: cx + 11, y: headPt.y + 52)
+                    let handL = CGPoint(x: cx - 26, y: barY)
+                    let handR = CGPoint(x: cx + 26, y: barY)
+                    let elbL = CGPoint(x: cx - 32, y: shL.y + 16 - drop * 0.4)
+                    let elbR = CGPoint(x: cx + 32, y: shR.y + 16 - drop * 0.4)
+                    muscleLimb(hipL, CGPoint(x: cx - 11, y: hipL.y + 34), w1: 6.5, w2: 4.5)
+                    muscleLimb(hipR, CGPoint(x: cx + 11, y: hipR.y + 34), w1: 6.5, w2: 4.5)
+                    torso(shL, shR, hipL, hipR)
+                    muscleLimb(shL, elbL, w1: 6.5, w2: 5.0); muscleLimb(elbL, handL, w1: 5.0, w2: 4.0)
+                    muscleLimb(shR, elbR, w1: 6.5, w2: 5.0); muscleLimb(elbR, handR, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(headPt)
+
+                case .pushUp:
+                    let fl = h * 0.80
+                    bar(fl)
+                    let drop = CGFloat(phase) * 24
+                    let hand = CGPoint(x: cx + 36, y: fl)
+                    let foot = CGPoint(x: cx - 56, y: fl)
+                    let sh = CGPoint(x: cx + 32, y: fl - 42 + drop)
+                    let hip = CGPoint(x: cx - 12, y: fl - 26 + drop * 0.55)
+                    let elb = CGPoint(x: cx + 18, y: fl - 20 + drop * 0.6)
+                    muscleLimb(foot, hip, w1: 5.0, w2: 7.5)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    muscleLimb(sh, elb, w1: 6.5, w2: 5.0); muscleLimb(elb, hand, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(CGPoint(x: sh.x + 17, y: sh.y - 6))
+
+                case .pike:
+                    let fl = h * 0.84
+                    bar(fl)
+                    let drop = CGFloat(phase) * 24
+                    let hand = CGPoint(x: cx + 34, y: fl)
+                    let foot = CGPoint(x: cx - 44, y: fl)
+                    let hip = CGPoint(x: cx - 6, y: fl - 74)
+                    let sh = CGPoint(x: cx + 24, y: fl - 42 + drop)
+                    let elb = CGPoint(x: cx + 40, y: fl - 20 + drop * 0.5)
+                    muscleLimb(foot, hip, w1: 5.0, w2: 7.5)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    muscleLimb(sh, elb, w1: 6.5, w2: 5.0); muscleLimb(elb, hand, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(CGPoint(x: sh.x + 8, y: sh.y + 14))
+
+                case .row:
+                    let barY = h * 0.34
+                    bar(barY)
+                    let pull = CGFloat(phase) * 26
+                    let foot = CGPoint(x: cx - 54, y: h * 0.82)
+                    let hand = CGPoint(x: cx + 26, y: barY)
+                    let sh = CGPoint(x: cx + 24, y: h * 0.66 - pull)
+                    let hip = CGPoint(x: cx - 16, y: h * 0.74 - pull * 0.5)
+                    let elb = CGPoint(x: cx + 38, y: (hand.y + sh.y) * 0.5)
+                    muscleLimb(foot, hip, w1: 5.0, w2: 7.5)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    muscleLimb(sh, elb, w1: 6.5, w2: 5.0); muscleLimb(elb, hand, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(CGPoint(x: sh.x + 17, y: sh.y - 4))
+
+                case .squat:
+                    let fl = h * 0.86
+                    bar(fl)
+                    let drop = CGFloat(phase) * 34
+                    let foot = CGPoint(x: cx - 6, y: fl)
+                    let knee = CGPoint(x: cx + 12 + CGFloat(phase) * 16, y: fl - 34 + drop * 0.25)
+                    let hip = CGPoint(x: cx - 12 - CGFloat(phase) * 14, y: fl - 64 + drop)
+                    let sh = CGPoint(x: cx + 2, y: hip.y - 36)
+                    muscleLimb(foot, knee, w1: 5.0, w2: 6.5)
+                    muscleLimb(knee, hip, w1: 7.0, w2: 9.0, color: shorts)
+                    muscleLimb(hip, sh, w1: 9.0, w2: 11.0)
+                    muscleLimb(sh, CGPoint(x: sh.x + 28, y: sh.y + 4), w1: 5.5, w2: 4.0)
+                    caliHead(CGPoint(x: sh.x + 2, y: sh.y - 16))
+
+                case .lunge:
+                    let fl = h * 0.86
+                    bar(fl)
+                    let drop = CGFloat(phase) * 26
+                    let fFoot = CGPoint(x: cx + 32, y: fl)
+                    let bFoot = CGPoint(x: cx - 38, y: fl)
+                    let hip = CGPoint(x: cx, y: fl - 56 + drop)
+                    let fKnee = CGPoint(x: cx + 30, y: fl - 30 + drop * 0.3)
+                    let bKnee = CGPoint(x: cx - 18, y: fl - 28 + drop * 0.85)
+                    let sh = CGPoint(x: cx + 2, y: hip.y - 36)
+                    muscleLimb(bFoot, bKnee, w1: 4.5, w2: 6.0); muscleLimb(bKnee, hip, w1: 6.5, w2: 8.0, color: shorts)
+                    muscleLimb(fFoot, fKnee, w1: 5.0, w2: 6.5); muscleLimb(fKnee, hip, w1: 7.0, w2: 8.5)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    caliHead(CGPoint(x: sh.x, y: sh.y - 16))
+
+                case .calf:
+                    let fl = h * 0.86
+                    bar(fl)
+                    let rise = CGFloat(phase) * 16
+                    let toe = CGPoint(x: cx + 8, y: fl)
+                    let ankle = CGPoint(x: cx - 4, y: fl - 6 - rise)
+                    let knee = CGPoint(x: cx, y: fl - 42 - rise)
+                    let hip = CGPoint(x: cx, y: fl - 78 - rise)
+                    let sh = CGPoint(x: cx, y: hip.y - 36)
+                    muscleLimb(toe, ankle, w1: 4.5, w2: 5.0)
+                    muscleLimb(ankle, knee, w1: 5.0, w2: 7.0)
+                    muscleLimb(knee, hip, w1: 7.0, w2: 8.5, color: shorts)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    caliHead(CGPoint(x: sh.x, y: sh.y - 15))
+
+                case .legRaise:
+                    let barY = h * 0.14
+                    bar(barY)
+                    let hand = CGPoint(x: cx - 6, y: barY)
+                    let sh = CGPoint(x: cx - 6, y: barY + 34)
+                    let hip = CGPoint(x: cx - 6, y: sh.y + 38)
+                    let angle = CGFloat(phase) * (.pi * 0.48)
+                    let foot = CGPoint(x: hip.x + sin(angle) * 48, y: hip.y + cos(angle) * 48)
+                    muscleLimb(hand, sh, w1: 4.5, w2: 6.0, color: shorts)
+                    muscleLimb(sh, hip, w1: 10.0, w2: 8.5)
+                    muscleLimb(hip, foot, w1: 7.5, w2: 5.0)
+                    caliHead(CGPoint(x: sh.x + 4, y: sh.y - 12))
+
+                case .plank:
+                    let fl = h * 0.78
+                    bar(fl)
+                    let breath = CGFloat(phase) * 3
+                    let foot = CGPoint(x: cx - 54, y: fl)
+                    let hip = CGPoint(x: cx - 6, y: fl - 26 - breath)
+                    let sh = CGPoint(x: cx + 38, y: fl - 30 - breath)
+                    let elb = CGPoint(x: cx + 36, y: fl)
+                    let hand = CGPoint(x: cx + 52, y: fl)
+                    muscleLimb(foot, hip, w1: 5.0, w2: 7.5)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    muscleLimb(sh, elb, w1: 6.0, w2: 5.0); muscleLimb(elb, hand, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(CGPoint(x: sh.x + 16, y: sh.y - 6))
+
+                case .crunch:
+                    let fl = h * 0.82
+                    bar(fl)
+                    let curl = CGFloat(phase) * 28
+                    let foot = CGPoint(x: cx + 46, y: fl)
+                    let knee = CGPoint(x: cx + 26, y: fl - 28)
+                    let hip = CGPoint(x: cx - 2, y: fl - 6)
+                    let sh = CGPoint(x: cx - 36 + curl * 0.45, y: fl - 14 - curl)
+                    muscleLimb(foot, knee, w1: 4.5, w2: 6.0); muscleLimb(knee, hip, w1: 6.5, w2: 8.0, color: shorts)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    caliHead(CGPoint(x: sh.x - 10, y: sh.y - 10))
+
+                case .bridge:
+                    let fl = h * 0.82
+                    bar(fl)
+                    let lift = CGFloat(phase) * 26
+                    let foot = CGPoint(x: cx + 44, y: fl)
+                    let knee = CGPoint(x: cx + 28, y: fl - 34)
+                    let hip = CGPoint(x: cx - 2, y: fl - 8 - lift)
+                    let sh = CGPoint(x: cx - 40, y: fl - 8)
+                    muscleLimb(foot, knee, w1: 4.5, w2: 6.0); muscleLimb(knee, hip, w1: 6.5, w2: 8.0, color: shorts)
+                    muscleLimb(hip, sh, w1: 8.5, w2: 10.5)
+                    caliHead(CGPoint(x: sh.x - 14, y: sh.y - 4))
+
+                case .burpee:
+                    let fl = h * 0.84
+                    bar(fl)
+                    let jump = CGFloat(phase) * 32
+                    let headPt = CGPoint(x: cx, y: fl - 102 - jump)
+                    let shL = CGPoint(x: cx - 16, y: headPt.y + 15)
+                    let shR = CGPoint(x: cx + 16, y: headPt.y + 15)
+                    let hipL = CGPoint(x: cx - 10, y: headPt.y + 50)
+                    let hipR = CGPoint(x: cx + 10, y: headPt.y + 50)
+                    muscleLimb(hipL, CGPoint(x: cx - 12, y: fl - jump), w1: 6.5, w2: 4.5)
+                    muscleLimb(hipR, CGPoint(x: cx + 12, y: fl - jump), w1: 6.5, w2: 4.5)
+                    torso(shL, shR, hipL, hipR)
+                    muscleLimb(shL, CGPoint(x: cx - 22, y: shL.y - 24 - jump * 0.2), w1: 5.5, w2: 4.0)
+                    muscleLimb(shR, CGPoint(x: cx + 22, y: shR.y - 24 - jump * 0.2), w1: 5.5, w2: 4.0, color: shorts)
+                    caliHead(headPt)
+
+                case .mobility:
+                    let fl = h * 0.84
+                    bar(fl)
+                    let open = CGFloat(phase)
+                    let headPt = CGPoint(x: cx, y: fl - 104 + open * 12)
+                    let shL = CGPoint(x: cx - 16, y: headPt.y + 15)
+                    let shR = CGPoint(x: cx + 16, y: headPt.y + 15)
+                    let hipL = CGPoint(x: cx - 10, y: headPt.y + 50)
+                    let hipR = CGPoint(x: cx + 10, y: headPt.y + 50)
+                    let armSpread = 18 + open * 24
+                    let armY = shL.y - 10 - open * 20
+                    muscleLimb(hipL, CGPoint(x: cx - 20 - open * 12, y: fl), w1: 6.5, w2: 4.5)
+                    muscleLimb(hipR, CGPoint(x: cx + 20 + open * 12, y: fl), w1: 6.5, w2: 4.5)
+                    torso(shL, shR, hipL, hipR)
+                    muscleLimb(shL, CGPoint(x: cx - armSpread, y: armY), w1: 5.5, w2: 4.0)
+                    muscleLimb(shR, CGPoint(x: cx + armSpread, y: armY), w1: 5.5, w2: 4.0, color: shorts)
+                    caliHead(headPt)
+
+                case .curl:
+                    let fl = h * 0.86
+                    bar(fl)
+                    let sh = CGPoint(x: cx - 8, y: h * 0.34)
+                    let hip = CGPoint(x: cx - 8, y: h * 0.58)
+                    let elb = CGPoint(x: cx - 6, y: h * 0.54)
+                    let angle = CGFloat(phase) * (.pi * 0.72)
+                    let hand = CGPoint(x: elb.x + sin(angle) * 26, y: elb.y + cos(angle) * 26)
+                    muscleLimb(CGPoint(x: cx - 8, y: fl), hip, w1: 5.0, w2: 7.5, color: shorts)
+                    muscleLimb(hip, sh, w1: 9.0, w2: 11.0)
+                    muscleLimb(sh, elb, w1: 6.0, w2: 5.0)
+                    muscleLimb(elb, hand, w1: 5.0, w2: 4.0, color: shorts)
+                    caliHead(CGPoint(x: sh.x, y: sh.y - 16))
+                }
             }
         }
     }
