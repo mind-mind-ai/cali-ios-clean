@@ -1137,62 +1137,37 @@ struct CaliBodySilhouetteView: View {
             let w = geo.size.width
             let h = geo.size.height
 
-            Canvas { ctx, size in
-                let outline = bodyOutline(in: size)
-                // Carved stone / marble chiaroscuro body gradient
-                let stoneGrad = Gradient(colors: [
-                    Color(white: 0.24),
-                    Color(white: 0.14),
-                    Color(white: 0.08)
-                ])
-                ctx.fill(
-                    outline,
-                    with: .linearGradient(
-                        stoneGrad,
-                        startPoint: CGPoint(x: size.width * 0.25, y: 0),
-                        endPoint: CGPoint(x: size.width * 0.85, y: size.height)
-                    )
-                )
-                ctx.stroke(outline, with: .color(Color.white.opacity(0.32)), lineWidth: 1.2)
-                ctx.stroke(detailLines(in: size), with: .color(Color.white.opacity(0.20)), lineWidth: 0.9)
+            ZStack {
+                // Crisp anatomical line-art body diagram (front/back)
+                Image(isBack ? "body-back" : "body-front")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: w, height: h)
 
-                for region in regions {
-                    let isPrimary = primaryZones.contains(region.zone)
-                    let isSecondary = secondaryZones.contains(region.zone)
-                    let path = region.buildPath(size)
+                // Glowing interactive muscle highlights overlaid on the anatomical diagram
+                Canvas { ctx, size in
+                    for region in regions {
+                        let isPrimary = primaryZones.contains(region.zone)
+                        let isSecondary = secondaryZones.contains(region.zone)
+                        guard isPrimary || isSecondary else { continue }
+                        let path = region.buildPath(size)
 
-                    if isPrimary {
-                        ctx.drawLayer { layer in
-                            layer.addFilter(.shadow(color: CaliTheme.gold.opacity(0.65), radius: 8))
-                            layer.fill(
-                                path,
-                                with: .linearGradient(
-                                    Gradient(colors: [Color(red: 1.0, green: 0.82, blue: 0.36), CaliTheme.gold]),
-                                    startPoint: CGPoint(x: 0, y: 0),
-                                    endPoint: CGPoint(x: size.width, y: size.height)
-                                )
-                            )
+                        if isPrimary {
+                            ctx.drawLayer { layer in
+                                layer.addFilter(.shadow(color: CaliTheme.gold.opacity(0.75), radius: 9))
+                                layer.fill(path, with: .color(CaliTheme.gold.opacity(0.62)))
+                            }
+                            ctx.stroke(path, with: .color(CaliTheme.gold.opacity(0.95)), lineWidth: 1.2)
+                        } else if isSecondary {
+                            ctx.drawLayer { layer in
+                                layer.addFilter(.shadow(color: CaliTheme.todayBlue.opacity(0.60), radius: 7))
+                                layer.fill(path, with: .color(CaliTheme.todayBlue.opacity(0.50)))
+                            }
+                            ctx.stroke(path, with: .color(CaliTheme.todayBlue.opacity(0.90)), lineWidth: 1.0)
                         }
-                        ctx.stroke(path, with: .color(Color.white.opacity(0.75)), lineWidth: 1.1)
-                    } else if isSecondary {
-                        ctx.drawLayer { layer in
-                            layer.addFilter(.shadow(color: CaliTheme.todayBlue.opacity(0.55), radius: 6))
-                            layer.fill(path, with: .color(CaliTheme.todayBlue.opacity(0.78)))
-                        }
-                        ctx.stroke(path, with: .color(CaliTheme.todayBlue.opacity(0.95)), lineWidth: 0.9)
-                    } else {
-                        // Chiseled stone relief shading for inactive muscles
-                        ctx.fill(
-                            path,
-                            with: .linearGradient(
-                                Gradient(colors: [Color(white: 0.30), Color(white: 0.16)]),
-                                startPoint: CGPoint(x: size.width * 0.2, y: 0),
-                                endPoint: CGPoint(x: size.width * 0.8, y: size.height)
-                            )
-                        )
-                        ctx.stroke(path, with: .color(Color.white.opacity(0.18)), lineWidth: 0.7)
                     }
                 }
+                .blendMode(.screen)
             }
             .contentShape(Rectangle())
             .onTapGesture { loc in
