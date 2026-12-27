@@ -296,16 +296,9 @@ struct SkillEditorSheet: View {
                                 .foregroundStyle(CaliTheme.fgDim)
                             Spacer()
                             Menu {
-                                ForEach(MuscleAtlasData.exercises) { ex in
-                                    Button("\(ex.name) (\(ex.primary.first?.title ?? ""))") {
-                                        guard steps.count < 20 else { return }
-                                        let firstCue = ex.cues.first ?? ""
-                                        if steps.count == 1 && steps[0].title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                            steps[0].title = ex.name
-                                            steps[0].tip = firstCue
-                                        } else {
-                                            steps.append(DraftSkillStep(title: ex.name, target: "3 × 8", tip: firstCue, done: false, best: "", doneAt: ""))
-                                        }
+                                ForEach(AtlasCatalog.exercises) { ex in
+                                    Button(ex.name) {
+                                        addExerciseAsStep(ex)
                                     }
                                 }
                             } label: {
@@ -423,6 +416,17 @@ struct SkillEditorSheet: View {
         }
         if steps.isEmpty {
             steps = [DraftSkillStep(title: "", target: "3 × 8", tip: "", done: false, best: "", doneAt: "")]
+        }
+    }
+
+    private func addExerciseAsStep(_ ex: AtlasExercise) {
+        guard steps.count < 20 else { return }
+        let firstCue = ex.steps.first ?? ""
+        if steps.count == 1 && steps[0].title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            steps[0].title = ex.name
+            steps[0].tip = firstCue
+        } else {
+            steps.append(DraftSkillStep(title: ex.name, target: "3 × 8", tip: firstCue, done: false, best: "", doneAt: ""))
         }
     }
 

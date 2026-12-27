@@ -669,7 +669,7 @@ struct MuscleAtlasView: View {
                 target: ex.name.lowercased().contains("pito") || ex.name.lowercased().contains("plank") || ex.name.lowercased().contains("lankku") ? "30–45 s" : "8–12",
                 holdSeconds: ex.name.lowercased().contains("pito") || ex.name.lowercased().contains("plank") || ex.name.lowercased().contains("lankku") ? 35 : 0,
                 restSeconds: 75,
-                cue: ex.cues.first ?? ex.summary
+                cue: ex.steps.first ?? ex.summary
             )
         }
         let program = WorkoutProgram(
