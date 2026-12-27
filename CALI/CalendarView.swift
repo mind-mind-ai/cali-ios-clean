@@ -168,29 +168,50 @@ struct CalendarView: View {
             .caliGlassTile(radius: 16, accent: todayEntry == nil ? CaliTheme.color(for: next) : nil)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(lang.t("TÄMÄ VIIKKO")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
-                Text("\(wkCount) / \(goal)" + (wkCount >= goal ? " 🔥" : ""))
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(CaliTheme.fgStrong)
+                Text(lang.t("VIIKKO & KUUKAUSI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                HStack(spacing: 4) {
+                    Text("\(wkCount)/\(goal) vko" + (wkCount >= goal ? " 🔥" : ""))
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(CaliTheme.fgStrong)
+                    Spacer(minLength: 2)
+                    Text("\(mStats.done) kk")
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(CaliTheme.doneCircle)
+                }
                 ProgressView(value: min(1.0, Double(wkCount) / Double(goal)))
                     .tint(CaliTheme.doneCircle)
-            }
-            .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .caliGlassTile(radius: 16, accent: wkCount >= goal ? CaliTheme.doneCircle : nil)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(lang.t("KUUKAUSI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
-                Text("\(mStats.done) \(lang.t("tehty")) · \(mStats.miss) \(lang.t("ei"))")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(CaliTheme.fgStrong)
-                    .lineLimit(1)
                 Text("Push \(mStats.push) · Pull \(mStats.pull) · Leg \(mStats.leg)")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 10))
                     .foregroundStyle(CaliTheme.fgDim)
                     .lineLimit(1)
             }
             .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .caliGlassTile(radius: 16)
+            .caliGlassTile(radius: 16, accent: wkCount >= goal ? CaliTheme.doneCircle : nil)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                NotificationCenter.default.post(name: Notification.Name("caliOpenMusclesTab"), object: nil)
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(lang.t("LIHAKSET")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                    HStack(spacing: 6) {
+                        Image(systemName: "figure.strengthtraining.functional")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(CaliTheme.todayBlue)
+                        Text(lang.t("Valitse & treenaa"))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .lineLimit(1)
+                    }
+                    Text(lang.t("Lihasryhmät · Ulko / Koti / Sali"))
+                        .font(.system(size: 10))
+                        .foregroundStyle(CaliTheme.fgDim)
+                        .lineLimit(1)
+                }
+                .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .caliGlassTile(radius: 16, accent: CaliTheme.todayBlue)
+            }
+            .buttonStyle(.plain)
 
             Button {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()

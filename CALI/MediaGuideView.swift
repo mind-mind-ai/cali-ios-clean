@@ -71,6 +71,9 @@ struct MediaGuideView: View {
             .caliAdaptiveContainer(isRegular: isRegular)
         }
         .background(CaliTheme.bg)
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliSelectMusclesSubTab"))) { _ in
+            subTab = .muscles
+        }
         .sheet(isPresented: $showCamera) {
             CameraPicker { img in
                 Task { await uploadUIImage(img) }

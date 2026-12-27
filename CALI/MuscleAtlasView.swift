@@ -1107,30 +1107,58 @@ struct CaliBodySilhouetteView: View {
 
             Canvas { ctx, size in
                 let outline = bodyOutline(in: size)
-                ctx.fill(outline, with: .color(Color(red: 0.065, green: 0.078, blue: 0.105)))
-                ctx.stroke(outline, with: .color(Color.white.opacity(0.18)), lineWidth: 1.0)
+                // Carved stone / marble chiaroscuro body gradient
+                let stoneGrad = Gradient(colors: [
+                    Color(white: 0.24),
+                    Color(white: 0.14),
+                    Color(white: 0.08)
+                ])
+                ctx.fill(
+                    outline,
+                    with: .linearGradient(
+                        stoneGrad,
+                        startPoint: CGPoint(x: size.width * 0.25, y: 0),
+                        endPoint: CGPoint(x: size.width * 0.85, y: size.height)
+                    )
+                )
+                ctx.stroke(outline, with: .color(Color.white.opacity(0.28)), lineWidth: 1.1)
 
                 for region in regions {
                     let isPrimary = primaryZones.contains(region.zone)
                     let isSecondary = secondaryZones.contains(region.zone)
                     let path = region.buildPath(size)
 
-                    let fill: Color = isPrimary
-                        ? CaliTheme.gold.opacity(0.88)
-                        : (isSecondary ? CaliTheme.todayBlue.opacity(0.74) : Color(red: 0.12, green: 0.145, blue: 0.19))
-                    let stroke: Color = isPrimary
-                        ? Color.white.opacity(0.68)
-                        : (isSecondary ? CaliTheme.todayBlue.opacity(0.92) : Color.white.opacity(0.14))
-
-                    if isPrimary || isSecondary {
+                    if isPrimary {
                         ctx.drawLayer { layer in
-                            layer.addFilter(.shadow(color: (isPrimary ? CaliTheme.gold : CaliTheme.todayBlue).opacity(0.55), radius: 7))
-                            layer.fill(path, with: .color(fill))
+                            layer.addFilter(.shadow(color: CaliTheme.gold.opacity(0.65), radius: 8))
+                            layer.fill(
+                                path,
+                                with: .linearGradient(
+                                    Gradient(colors: [Color(red: 1.0, green: 0.82, blue: 0.36), CaliTheme.gold]),
+                                    startPoint: CGPoint(x: 0, y: 0),
+                                    endPoint: CGPoint(x: size.width, y: size.height)
+                                )
+                            )
                         }
+                        ctx.stroke(path, with: .color(Color.white.opacity(0.75)), lineWidth: 1.1)
+                    } else if isSecondary {
+                        ctx.drawLayer { layer in
+                            layer.addFilter(.shadow(color: CaliTheme.todayBlue.opacity(0.55), radius: 6))
+                            layer.fill(path, with: .color(CaliTheme.todayBlue.opacity(0.78)))
+                        }
+                        ctx.stroke(path, with: .color(CaliTheme.todayBlue.opacity(0.95)), lineWidth: 0.9)
                     } else {
-                        ctx.fill(path, with: .color(fill))
+                        // Chiseled stone relief shading for inactive muscles
+                        ctx.fill(
+                            path,
+                            with: .linearGradient(
+                                Gradient(colors: [Color(white: 0.30), Color(white: 0.16)]),
+                                startPoint: CGPoint(x: size.width * 0.2, y: 0),
+                                endPoint: CGPoint(x: size.width * 0.8, y: size.height)
+                            )
+                        )
+                        ctx.stroke(path, with: .color(Color.white.opacity(0.18)), lineWidth: 0.7)
                     }
-                    ctx.stroke(path, with: .color(stroke), lineWidth: isPrimary ? 1.05 : 0.7)
                 }
             }
             .contentShape(Rectangle())
@@ -1157,11 +1185,13 @@ struct ExerciseMotionView: View {
     let exercise: AtlasExercise
 
     private enum MotionKind {
-        case pullUp, dip, pushUp, pike, row, squat, lunge, calf, legRaise, plank, crunch, bridge, curl
+        case pullUp, dip, pushUp, pike, row, squat, lunge, calf, legRaise, plank, crunch, bridge, burpee, mobility, curl
     }
 
     private var kind: MotionKind {
         let n = exercise.name.lowercased()
+        if n.contains("burpee") || n.contains("hypyt") || n.contains("intervalli") || n.contains("kunto") { return .burpee }
+        if n.contains("liikkuvuus") || n.contains("venyttely") || n.contains("lonkka") || n.contains("mobil") { return .mobility }
         if n.contains("leuanveto") || n.contains("pull") || n.contains("chin") || n.contains("muscle-up") { return .pullUp }
         if n.contains("dippi") || n.contains("dip") { return .dip }
         if n.contains("pike") || n.contains("hspu") || n.contains("käsilläseisonta") || n.contains("pystypunnerrus") { return .pike }
@@ -1187,10 +1217,10 @@ struct ExerciseMotionView: View {
                 let h = size.height
                 let cx = w * 0.5
                 let gold = CaliTheme.gold
-                let bone = Color.white.opacity(0.86)
+                let bone = Color(white: 0.72) // Carved stone marble tone
                 let bar = Color.white.opacity(0.28)
 
-                func limb(_ a: CGPoint, _ b: CGPoint, color: Color = bone, width: CGFloat = 5) {
+                func limb(_ a: CGPoint, _ b: CGPoint, color: Color = bone, width: CGFloat = 8.5) {
                     var p = Path()
                     p.move(to: a)
                     p.addLine(to: b)
@@ -1391,6 +1421,36 @@ struct ExerciseMotionView: View {
                     limb(hip, sh, color: gold, width: 6)
                     head(CGPoint(x: sh.x - 14, y: sh.y - 4))
                     joint(hip)
+
+                case .burpee:
+                    let fl = h * 0.84
+                    floor(fl)
+                    let jump = CGFloat(phase) * 34
+                    let hip = CGPoint(x: cx, y: fl - 50 - jump)
+                    let sh = CGPoint(x: cx, y: hip.y - 34)
+                    limb(CGPoint(x: cx - 10, y: fl - jump), hip, width: 9)
+                    limb(CGPoint(x: cx + 10, y: fl - jump), hip, width: 9)
+                    limb(hip, sh, color: gold, width: 12)
+                    limb(sh, CGPoint(x: cx - 18, y: sh.y - 24 - jump * 0.25), color: gold, width: 7.5)
+                    limb(sh, CGPoint(x: cx + 18, y: sh.y - 24 - jump * 0.25), color: gold, width: 7.5)
+                    head(CGPoint(x: cx, y: sh.y - 16))
+                    joint(hip)
+
+                case .mobility:
+                    let fl = h * 0.84
+                    floor(fl)
+                    let open = CGFloat(phase)
+                    let hip = CGPoint(x: cx, y: fl - 54 + open * 12)
+                    let sh = CGPoint(x: cx, y: hip.y - 36)
+                    let armSpread = 16 + open * 24
+                    let armY = sh.y - 10 - open * 20
+                    limb(CGPoint(x: cx - 22 - open * 12, y: fl), hip, color: gold, width: 9)
+                    limb(CGPoint(x: cx + 22 + open * 12, y: fl), hip, color: gold, width: 9)
+                    limb(hip, sh, width: 12)
+                    limb(sh, CGPoint(x: cx - armSpread, y: armY), color: gold, width: 7.5)
+                    limb(sh, CGPoint(x: cx + armSpread, y: armY), color: gold, width: 7.5)
+                    head(CGPoint(x: cx, y: sh.y - 16))
+                    joint(sh); joint(hip)
 
                 case .curl:
                     let fl = h * 0.86

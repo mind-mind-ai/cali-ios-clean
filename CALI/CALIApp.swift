@@ -117,6 +117,12 @@ struct RootContainerView: View {
             timer.mode = .guided
             selectTab(.timer)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenMusclesTab"))) { _ in
+            selectTab(.media)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                NotificationCenter.default.post(name: Notification.Name("caliSelectMusclesSubTab"), object: nil)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .caliOpenTodayEditor)) { _ in
             selectTab(.calendar)
             externalEditDateKey = CaliDate.iso(Date())
