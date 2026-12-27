@@ -363,6 +363,8 @@ enum AtlasMode: String, CaseIterable {
 }
 
 struct MuscleAtlasView: View {
+    @EnvironmentObject var guided: GuidedWorkoutController
+    @EnvironmentObject var timer: TimerController
     @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isRegular: Bool { sizeClass == .regular }
@@ -624,12 +626,70 @@ struct MuscleAtlasView: View {
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                 }
+
+                Button {
+                    startGuidedFromAtlas(title: "\(selectedPackage.rawValue) · Ohjattu", exercises: filtered)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill")
+                            .font(.caption.weight(.bold))
+                        Text(lang.t("Aloita ohjattu treeni"))
+                            .font(.subheadline.weight(.bold))
+                        Spacer()
+                        Text("\(filtered.count) \(lang.t("liikettä"))")
+                            .font(.caption)
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+                    .foregroundStyle(CaliTheme.gold)
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(CaliTheme.gold.opacity(0.14))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(CaliTheme.gold.opacity(0.45), lineWidth: 0.9))
+                }
+                .buttonStyle(.plain)
+
                 ForEach(filtered) { ex in
                     exerciseRow(ex)
                 }
             }
             .caliGlassCard()
         }
+    }
+
+    private func startGuidedFromAtlas(title: String, exercises: [AtlasExercise]) {
+        guard !exercises.isEmpty else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        let workoutExercises = exercises.prefix(8).map { ex in
+            WorkoutExercise(
+                id: "atlas_\(ex.id)",
+                name: ex.name,
+                muscles: ex.primary.map(\.rawValue).joined(separator: ", "),
+                phase: "main",
+                sets: 3,
+                target: ex.name.lowercased().contains("pito") || ex.name.lowercased().contains("plank") || ex.name.lowercased().contains("lankku") ? "30–45 s" : "8–12",
+                holdSeconds: ex.name.lowercased().contains("pito") || ex.name.lowercased().contains("plank") || ex.name.lowercased().contains("lankku") ? 35 : 0,
+                restSeconds: 75,
+                cue: ex.cues.first ?? ex.summary
+            )
+        }
+        let program = WorkoutProgram(
+            id: "atlas_prog_\(UUID().uuidString.prefix(8))",
+            title: title,
+            category: "full",
+            level: "Kaikki tasot",
+            summary: title,
+            exercises: workoutExercises
+        )
+        guided.start(
+            program: program,
+            dateKey: CaliDate.iso(Date()),
+            isFreestyle: false,
+            customTitle: title,
+            sound: timer.sound,
+            volume: timer.volume,
+            ticks: timer.countdownTicks
+        )
+        NotificationCenter.default.post(name: Notification.Name("caliOpenGuidedTab"), object: nil)
     }
 
     private func exerciseRow(_ ex: AtlasExercise) -> some View {
@@ -760,22 +820,22 @@ struct ExerciseDetailSheet: View {
                         VStack(spacing: 14) {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(CaliTheme.card2)
-                                    .frame(height: 220)
+                                    .fill(Color.black)
+                                    .frame(height: 240)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 18, style: .continuous)
                                             .strokeBorder(CaliTheme.glassRim(accent: CaliTheme.gold, strong: false), lineWidth: 0.9)
                                     )
-                                VStack(spacing: 12) {
-                                    Image(systemName: exercise.icon)
-                                        .font(.system(size: 64, weight: .light))
-                                        .foregroundStyle(CaliTheme.gold)
+                                VStack(spacing: 8) {
+                                    ExerciseMotionView(exercise: exercise)
+                                        .frame(height: 165)
                                     Text(exercise.summary)
                                         .font(.caption)
                                         .foregroundStyle(CaliTheme.fgDim)
                                         .multilineTextAlignment(.center)
-                                        .padding(.horizontal, 20)
+                                        .padding(.horizontal, 18)
                                 }
+                                .padding(.vertical, 10)
                             }
                             HStack(spacing: 8) {
                                 ForEach(exercise.packages) { pkg in
@@ -890,10 +950,19 @@ struct CaliBodySilhouetteView: View {
 
     private func poly(_ pts: [(CGFloat, CGFloat)], in s: CGSize) -> Path {
         var p = Path()
-        guard let first = pts.first else { return p }
-        p.move(to: pt(first.0, first.1, s))
-        for item in pts.dropFirst() {
-            p.addLine(to: pt(item.0, item.1, s))
+        guard pts.count >= 3 else { return p }
+        let cgPts = pts.map { pt($0.0, $0.1, s) }
+        let count = cgPts.count
+        let firstMid = CGPoint(
+            x: (cgPts[count - 1].x + cgPts[0].x) * 0.5,
+            y: (cgPts[count - 1].y + cgPts[0].y) * 0.5
+        )
+        p.move(to: firstMid)
+        for i in 0..<count {
+            let cur = cgPts[i]
+            let next = cgPts[(i + 1) % count]
+            let mid = CGPoint(x: (cur.x + next.x) * 0.5, y: (cur.y + next.y) * 0.5)
+            p.addQuadCurve(to: mid, control: cur)
         }
         p.closeSubpath()
         return p
@@ -1076,6 +1145,266 @@ struct CaliBodySilhouetteView: View {
                             return
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Animated Exercise Motion Demo (60fps Canvas)
+
+struct ExerciseMotionView: View {
+    let exercise: AtlasExercise
+
+    private enum MotionKind {
+        case pullUp, dip, pushUp, pike, row, squat, lunge, calf, legRaise, plank, crunch, bridge, curl
+    }
+
+    private var kind: MotionKind {
+        let n = exercise.name.lowercased()
+        if n.contains("leuanveto") || n.contains("pull") || n.contains("chin") || n.contains("muscle-up") { return .pullUp }
+        if n.contains("dippi") || n.contains("dip") { return .dip }
+        if n.contains("pike") || n.contains("hspu") || n.contains("käsilläseisonta") || n.contains("pystypunnerrus") { return .pike }
+        if n.contains("punnerrus") || n.contains("push") { return .pushUp }
+        if n.contains("soutu") || n.contains("row") { return .row }
+        if n.contains("kyykky") || n.contains("squat") || n.contains("pistooli") { return .squat }
+        if n.contains("askelkyykky") || n.contains("bulgar") || n.contains("lunge") { return .lunge }
+        if n.contains("pohje") || n.contains("calf") || n.contains("sääri") || n.contains("tibialis") { return .calf }
+        if n.contains("jalannosto") || n.contains("l-sit") || n.contains("polvennosto") || n.contains("dragon") { return .legRaise }
+        if n.contains("lankku") || n.contains("plank") || n.contains("hollow") || n.contains("pito") { return .plank }
+        if n.contains("rutistus") || n.contains("vatsa") || n.contains("kierto") || n.contains("oblique") { return .crunch }
+        if n.contains("silta") || n.contains("lantio") || n.contains("selän ojennus") || n.contains("superman") || n.contains("maastaveto") { return .bridge }
+        return .curl
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let phase = (sin(t * 2.4) + 1.0) * 0.5 // 0...1 smooth rep cycle
+
+            Canvas { ctx, size in
+                let w = size.width
+                let h = size.height
+                let cx = w * 0.5
+                let gold = CaliTheme.gold
+                let bone = Color.white.opacity(0.86)
+                let bar = Color.white.opacity(0.28)
+
+                func limb(_ a: CGPoint, _ b: CGPoint, color: Color = bone, width: CGFloat = 5) {
+                    var p = Path()
+                    p.move(to: a)
+                    p.addLine(to: b)
+                    ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
+                }
+                func joint(_ pt: CGPoint, r: CGFloat = 3.5, color: Color = gold) {
+                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)), with: .color(color))
+                }
+                func head(_ pt: CGPoint, r: CGFloat = 11) {
+                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)), with: .color(gold))
+                }
+                func floor(_ y: CGFloat) {
+                    var p = Path()
+                    p.move(to: CGPoint(x: w * 0.14, y: y))
+                    p.addLine(to: CGPoint(x: w * 0.86, y: y))
+                    ctx.stroke(p, with: .color(bar), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                }
+
+                switch kind {
+                case .pullUp:
+                    let barY = h * 0.16
+                    floor(barY)
+                    let lift = CGFloat(phase) * h * 0.24
+                    let headPt = CGPoint(x: cx, y: h * 0.44 - lift)
+                    let shL = CGPoint(x: cx - 18, y: headPt.y + 16)
+                    let shR = CGPoint(x: cx + 18, y: headPt.y + 16)
+                    let hip = CGPoint(x: cx, y: headPt.y + 52)
+                    let handL = CGPoint(x: cx - 26, y: barY)
+                    let handR = CGPoint(x: cx + 26, y: barY)
+                    let elbL = CGPoint(x: cx - 32 - CGFloat(phase) * 8, y: (handL.y + shL.y) * 0.5 + 4)
+                    let elbR = CGPoint(x: cx + 32 + CGFloat(phase) * 8, y: (handR.y + shR.y) * 0.5 + 4)
+                    limb(handL, elbL, color: gold); limb(elbL, shL, color: gold)
+                    limb(handR, elbR, color: gold); limb(elbR, shR, color: gold)
+                    limb(shL, shR, color: gold, width: 6)
+                    limb(CGPoint(x: cx, y: shL.y), hip, width: 6)
+                    limb(hip, CGPoint(x: cx - 10, y: hip.y + 38))
+                    limb(hip, CGPoint(x: cx + 10, y: hip.y + 38))
+                    head(headPt)
+                    joint(shL); joint(shR)
+
+                case .dip:
+                    let barY = h * 0.56
+                    limb(CGPoint(x: cx - 44, y: barY), CGPoint(x: cx + 44, y: barY), color: bar, width: 3)
+                    let drop = CGFloat(phase) * h * 0.18
+                    let headPt = CGPoint(x: cx, y: h * 0.24 + drop)
+                    let shL = CGPoint(x: cx - 18, y: headPt.y + 16)
+                    let shR = CGPoint(x: cx + 18, y: headPt.y + 16)
+                    let hip = CGPoint(x: cx, y: headPt.y + 52)
+                    let handL = CGPoint(x: cx - 26, y: barY)
+                    let handR = CGPoint(x: cx + 26, y: barY)
+                    let elbL = CGPoint(x: cx - 32, y: shL.y + 16 - drop * 0.4)
+                    let elbR = CGPoint(x: cx + 32, y: shR.y + 16 - drop * 0.4)
+                    limb(shL, elbL, color: gold); limb(elbL, handL, color: gold)
+                    limb(shR, elbR, color: gold); limb(elbR, handR, color: gold)
+                    limb(shL, shR, color: gold, width: 6)
+                    limb(CGPoint(x: cx, y: shL.y), hip, width: 6)
+                    limb(hip, CGPoint(x: cx - 10, y: hip.y + 34))
+                    limb(hip, CGPoint(x: cx + 10, y: hip.y + 34))
+                    head(headPt)
+
+                case .pushUp:
+                    let fl = h * 0.80
+                    floor(fl)
+                    let drop = CGFloat(phase) * 24
+                    let hand = CGPoint(x: cx + 36, y: fl)
+                    let foot = CGPoint(x: cx - 54, y: fl)
+                    let sh = CGPoint(x: cx + 32, y: fl - 42 + drop)
+                    let hip = CGPoint(x: cx - 12, y: fl - 26 + drop * 0.55)
+                    let elb = CGPoint(x: cx + 18, y: fl - 20 + drop * 0.6)
+                    limb(foot, hip); limb(hip, sh, color: gold, width: 6)
+                    limb(sh, elb, color: gold); limb(elb, hand, color: gold)
+                    head(CGPoint(x: sh.x + 18, y: sh.y - 6))
+                    joint(sh)
+
+                case .pike:
+                    let fl = h * 0.84
+                    floor(fl)
+                    let drop = CGFloat(phase) * 24
+                    let hand = CGPoint(x: cx + 34, y: fl)
+                    let foot = CGPoint(x: cx - 44, y: fl)
+                    let hip = CGPoint(x: cx - 6, y: fl - 74)
+                    let sh = CGPoint(x: cx + 24, y: fl - 42 + drop)
+                    let elb = CGPoint(x: cx + 40, y: fl - 20 + drop * 0.5)
+                    limb(foot, hip); limb(hip, sh, color: gold, width: 6)
+                    limb(sh, elb, color: gold); limb(elb, hand, color: gold)
+                    head(CGPoint(x: sh.x + 8, y: sh.y + 14))
+                    joint(sh)
+
+                case .row:
+                    let barY = h * 0.34
+                    floor(barY)
+                    let pull = CGFloat(phase) * 26
+                    let foot = CGPoint(x: cx - 54, y: h * 0.82)
+                    let hand = CGPoint(x: cx + 26, y: barY)
+                    let sh = CGPoint(x: cx + 24, y: h * 0.66 - pull)
+                    let hip = CGPoint(x: cx - 16, y: h * 0.74 - pull * 0.5)
+                    let elb = CGPoint(x: cx + 38, y: (hand.y + sh.y) * 0.5)
+                    limb(foot, hip); limb(hip, sh, color: gold, width: 6)
+                    limb(sh, elb, color: gold); limb(elb, hand, color: gold)
+                    head(CGPoint(x: sh.x + 18, y: sh.y - 4))
+                    joint(sh)
+
+                case .squat:
+                    let fl = h * 0.86
+                    floor(fl)
+                    let drop = CGFloat(phase) * 34
+                    let foot = CGPoint(x: cx - 6, y: fl)
+                    let knee = CGPoint(x: cx + 12 + CGFloat(phase) * 16, y: fl - 34 + drop * 0.25)
+                    let hip = CGPoint(x: cx - 12 - CGFloat(phase) * 14, y: fl - 64 + drop)
+                    let sh = CGPoint(x: cx + 2, y: hip.y - 36)
+                    limb(foot, knee, color: gold); limb(knee, hip, color: gold, width: 6)
+                    limb(hip, sh, width: 6)
+                    limb(sh, CGPoint(x: sh.x + 28, y: sh.y + 4))
+                    head(CGPoint(x: sh.x + 2, y: sh.y - 16))
+                    joint(knee); joint(hip)
+
+                case .lunge:
+                    let fl = h * 0.86
+                    floor(fl)
+                    let drop = CGFloat(phase) * 26
+                    let fFoot = CGPoint(x: cx + 32, y: fl)
+                    let bFoot = CGPoint(x: cx - 38, y: fl)
+                    let hip = CGPoint(x: cx, y: fl - 56 + drop)
+                    let fKnee = CGPoint(x: cx + 30, y: fl - 30 + drop * 0.3)
+                    let bKnee = CGPoint(x: cx - 18, y: fl - 28 + drop * 0.85)
+                    let sh = CGPoint(x: cx + 2, y: hip.y - 36)
+                    limb(fFoot, fKnee, color: gold); limb(fKnee, hip, color: gold, width: 6)
+                    limb(bFoot, bKnee); limb(bKnee, hip)
+                    limb(hip, sh, width: 6)
+                    head(CGPoint(x: sh.x, y: sh.y - 16))
+                    joint(fKnee)
+
+                case .calf:
+                    let fl = h * 0.86
+                    floor(fl)
+                    let rise = CGFloat(phase) * 16
+                    let toe = CGPoint(x: cx + 8, y: fl)
+                    let ankle = CGPoint(x: cx - 4, y: fl - 6 - rise)
+                    let knee = CGPoint(x: cx, y: fl - 42 - rise)
+                    let hip = CGPoint(x: cx, y: fl - 78 - rise)
+                    let sh = CGPoint(x: cx, y: hip.y - 36)
+                    limb(toe, ankle, color: gold, width: 5)
+                    limb(ankle, knee, color: gold, width: 6)
+                    limb(knee, hip); limb(hip, sh, width: 6)
+                    head(CGPoint(x: sh.x, y: sh.y - 15))
+                    joint(ankle)
+
+                case .legRaise:
+                    let barY = h * 0.14
+                    floor(barY)
+                    let hand = CGPoint(x: cx - 6, y: barY)
+                    let sh = CGPoint(x: cx - 6, y: barY + 34)
+                    let hip = CGPoint(x: cx - 6, y: sh.y + 38)
+                    let angle = CGFloat(phase) * (.pi * 0.48)
+                    let foot = CGPoint(x: hip.x + sin(angle) * 48, y: hip.y + cos(angle) * 48)
+                    limb(hand, sh); limb(sh, hip, width: 6)
+                    limb(hip, foot, color: gold, width: 6)
+                    head(CGPoint(x: sh.x + 4, y: sh.y - 12))
+                    joint(hip)
+
+                case .plank:
+                    let fl = h * 0.78
+                    floor(fl)
+                    let breath = CGFloat(phase) * 3
+                    let foot = CGPoint(x: cx - 54, y: fl)
+                    let hip = CGPoint(x: cx - 6, y: fl - 26 - breath)
+                    let sh = CGPoint(x: cx + 38, y: fl - 30 - breath)
+                    let elb = CGPoint(x: cx + 36, y: fl)
+                    let hand = CGPoint(x: cx + 52, y: fl)
+                    limb(foot, hip, color: gold, width: 6)
+                    limb(hip, sh, color: gold, width: 6)
+                    limb(sh, elb); limb(elb, hand)
+                    head(CGPoint(x: sh.x + 16, y: sh.y - 6))
+                    joint(hip)
+
+                case .crunch:
+                    let fl = h * 0.82
+                    floor(fl)
+                    let curl = CGFloat(phase) * 28
+                    let foot = CGPoint(x: cx + 46, y: fl)
+                    let knee = CGPoint(x: cx + 26, y: fl - 28)
+                    let hip = CGPoint(x: cx - 2, y: fl - 4)
+                    let sh = CGPoint(x: cx - 36 + curl * 0.45, y: fl - 12 - curl)
+                    limb(foot, knee); limb(knee, hip)
+                    limb(hip, sh, color: gold, width: 6)
+                    head(CGPoint(x: sh.x - 10, y: sh.y - 10))
+                    joint(hip)
+
+                case .bridge:
+                    let fl = h * 0.82
+                    floor(fl)
+                    let lift = CGFloat(phase) * 26
+                    let foot = CGPoint(x: cx + 44, y: fl)
+                    let knee = CGPoint(x: cx + 28, y: fl - 34)
+                    let hip = CGPoint(x: cx - 2, y: fl - 6 - lift)
+                    let sh = CGPoint(x: cx - 40, y: fl - 6)
+                    limb(foot, knee); limb(knee, hip, color: gold, width: 6)
+                    limb(hip, sh, color: gold, width: 6)
+                    head(CGPoint(x: sh.x - 14, y: sh.y - 4))
+                    joint(hip)
+
+                case .curl:
+                    let fl = h * 0.86
+                    floor(fl)
+                    let sh = CGPoint(x: cx - 8, y: h * 0.34)
+                    let hip = CGPoint(x: cx - 8, y: h * 0.58)
+                    let elb = CGPoint(x: cx - 6, y: h * 0.54)
+                    let angle = CGFloat(phase) * (.pi * 0.72)
+                    let hand = CGPoint(x: elb.x + sin(angle) * 26, y: elb.y + cos(angle) * 26)
+                    limb(CGPoint(x: cx - 8, y: fl), hip); limb(hip, sh, width: 6)
+                    limb(sh, elb, color: gold, width: 5)
+                    limb(elb, hand, color: gold, width: 5)
+                    head(CGPoint(x: sh.x, y: sh.y - 16))
+                    joint(elb); joint(hand, r: 4.5, color: gold)
                 }
             }
         }

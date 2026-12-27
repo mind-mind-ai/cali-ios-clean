@@ -113,6 +113,10 @@ struct RootContainerView: View {
         .onOpenURL { url in
             handleDeepLink(url)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenGuidedTab"))) { _ in
+            timer.mode = .guided
+            selectTab(.timer)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .caliOpenTodayEditor)) { _ in
             selectTab(.calendar)
             externalEditDateKey = CaliDate.iso(Date())

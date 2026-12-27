@@ -192,18 +192,30 @@ struct CalendarView: View {
             .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .caliGlassTile(radius: 16)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(lang.t("MATKA 🎂")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
-                Text(journeyLabel())
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(CaliTheme.fgStrong)
-                Text(store.state.settings.startNote.isEmpty ? "Aloitettu \(CaliDate.formatFi(store.state.settings.startDate))" : store.state.settings.startNote)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(CaliTheme.fgDim)
-                    .lineLimit(1)
+            Button {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                onStartGuidedWorkout(next, todayKey)
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(lang.t("OHJATTU TREENI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
+                    HStack(spacing: 6) {
+                        Image(systemName: "figure.strengthtraining.traditional")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(CaliTheme.gold)
+                        Text(lang.t("Aloita treeni"))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .lineLimit(1)
+                    }
+                    Text("\(lang.workoutLabel(next)) · \(lang.t("sarjat & tauot"))")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(CaliTheme.fgDim)
+                        .lineLimit(1)
+                }
+                .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .caliGlassTile(radius: 16, accent: CaliTheme.gold)
             }
-            .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .caliGlassTile(radius: 16)
+            .buttonStyle(.plain)
         }
     }
 

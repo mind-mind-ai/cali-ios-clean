@@ -78,6 +78,29 @@ struct StatsView: View {
                     }
                     .caliGlassCard(strong: true)
 
+                    // Matka / Journey milestone card (moved from Calendar)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(lang.t("MATKA 🎂"))
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(CaliTheme.fgDim)
+                            Text(journeyDurationLabel())
+                                .font(.title3.weight(.bold).monospacedDigit())
+                                .foregroundStyle(CaliTheme.fgStrong)
+                            Text(store.state.settings.startNote.isEmpty
+                                 ? "\(lang.t("Aloitettu")) \(CaliDate.formatFi(store.state.settings.startDate))"
+                                 : store.state.settings.startNote)
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.fgDim)
+                        }
+                        Spacer()
+                        Image(systemName: "flame.fill")
+                            .font(.system(size: 24))
+                            .foregroundStyle(CaliTheme.gold)
+                    }
+                    .padding(14)
+                    .caliGlassTile(radius: 16, accent: CaliTheme.gold)
+
                     // Most actionable metrics first: split balance & weight progress
                     if isRegular {
                         HStack(alignment: .top, spacing: 14) {
@@ -683,6 +706,18 @@ struct StatsView: View {
         var weightDelta = "Lisää painomerkintä"
         var typeCounts: [WorkoutType: Int] = [:]
         var months: [(label: String, count: Int)] = []
+    }
+
+    private func journeyDurationLabel() -> String {
+        guard let start = CaliDate.parse(store.state.settings.startDate) else { return "–" }
+        let comps = Calendar.current.dateComponents([.year, .month, .day], from: start, to: Date())
+        let y = comps.year ?? 0
+        let m = comps.month ?? 0
+        let d = comps.day ?? 0
+        if y > 0 && m > 0 { return "\(y) v \(m) kk" }
+        if y > 0 { return "\(y) v" }
+        if m > 0 { return "\(m) kk \(d) pv" }
+        return "\(max(1, d)) pv"
     }
 
     private func computeStats() -> StatsSummary {
