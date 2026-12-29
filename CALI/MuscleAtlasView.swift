@@ -2241,8 +2241,7 @@ struct ExerciseMotionView: View {
 
                     // Draw dumbbells in neutral hammer grip
                     func dumbbell(_ pt: CGPoint) {
-                        var db = Path()
-                        db.addRoundedRect(in: CGRect(x: pt.x - 5.5, y: pt.y - 8, width: 11, height: 16), cornerRadius: 2.5)
+                        let db = Path(roundedRect: CGRect(x: pt.x - 5.5, y: pt.y - 8, width: 11, height: 16), cornerRadius: 2.5)
                         ctx.fill(db, with: .color(goldAccent.opacity(0.85)))
                         ctx.stroke(db, with: .color(outline), lineWidth: 1.0)
                     }
