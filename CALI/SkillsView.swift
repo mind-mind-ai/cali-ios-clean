@@ -151,13 +151,13 @@ struct SkillsView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(skill.name).font(.headline).foregroundStyle(CaliTheme.fgStrong)
+                    Text(lang.t(skill.name)).font(.headline).foregroundStyle(CaliTheme.fgStrong)
                     if !skill.summary.isEmpty {
-                        Text(skill.summary).font(.caption).foregroundStyle(CaliTheme.fgDim)
+                        Text(lang.t(skill.summary)).font(.caption).foregroundStyle(CaliTheme.fgDim)
                     }
                 }
                 Spacer()
-                Text(CaliTheme.categoryLabel(skill.category))
+                Text(lang.categoryLabel(skill.category))
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(catCol)
                     .padding(.horizontal, 7).padding(.vertical, 3)
@@ -166,7 +166,7 @@ struct SkillsView: View {
             }
 
             HStack(spacing: 6) {
-                Text("Edistyminen: \(doneCount) / \(skill.steps.count) (\(pct) %)")
+                Text("\(lang.t("Edistyminen")): \(doneCount) / \(skill.steps.count) (\(pct) %)")
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
@@ -183,9 +183,9 @@ struct SkillsView: View {
                         .font(.caption2.weight(.semibold))
                 }
                 .buttonStyle(CaliPillButtonStyle())
-                .accessibilityLabel("Piilota taito")
+                .accessibilityLabel(lang.t("Piilota taito"))
 
-                Button(isPinned ? "🎯 Etusivulla" : "Kiinnitä") {
+                Button(isPinned ? "🎯 \(lang.t("Etusivulla"))" : lang.t("Kiinnitä")) {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     store.mutate { $0.settings.activeSkillId = skill.id }
                 }
@@ -212,6 +212,7 @@ struct SkillsView: View {
 
 private struct SkillStepRow: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     let skillId: String
     let index: Int
     let step: SkillStep
@@ -223,29 +224,29 @@ private struct SkillStepRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("\(index + 1). \(step.title)")
+                Text("\(index + 1). \(lang.t(step.title))")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(CaliTheme.fgStrong)
                 Spacer()
                 if !step.target.isEmpty {
-                    Text(step.target)
+                    Text(lang.t(step.target))
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(CaliTheme.fgDim)
                 }
             }
 
             if !step.tip.isEmpty {
-                Text(step.tip).font(.caption).foregroundStyle(CaliTheme.fgDim)
+                Text(lang.t(step.tip)).font(.caption).foregroundStyle(CaliTheme.fgDim)
             }
 
             if step.done && !step.doneAt.isEmpty {
-                Text("Saavutettu \(CaliDate.formatFi(step.doneAt))" + (step.best.isEmpty ? "" : " · \(step.best)"))
+                Text("\(lang.t("Saavutettu")) \(lang.formatDate(step.doneAt))" + (step.best.isEmpty ? "" : " · \(step.best)"))
                     .font(.caption2)
                     .foregroundStyle(CaliTheme.doneCircle)
             }
 
             HStack(spacing: 8) {
-                TextField("Oma paras (esim. 3×6)", text: $bestDraft)
+                TextField(lang.t("Oma paras (esim. 3×6)"), text: $bestDraft)
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgStrong)
                     .padding(.horizontal, 8).padding(.vertical, 6)
@@ -258,7 +259,7 @@ private struct SkillStepRow: View {
                         if !focused { commitBest() }
                     }
 
-                Button(step.done ? "Suoritettu ✓" : "Merkitse tehdyksi") {
+                Button(step.done ? lang.t("Suoritettu ✓") : lang.t("Merkitse tehdyksi")) {
                     commitBest()
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     store.mutate { s in

@@ -312,6 +312,38 @@ final class CaliStore: ObservableObject {
         }
     }
 
+    func localAccountUsernames() -> [String] {
+        LocalAuthKeychain.loadVault().users.map(\.username)
+    }
+
+    func signInAfterDeviceAuth(identifier: String) -> Bool {
+        authError = ""
+        let needle = identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var vault = LocalAuthKeychain.loadVault()
+        let idx: Int?
+        if needle.isEmpty {
+            idx = vault.users.count == 1 ? 0 : nil
+        } else {
+            idx = vault.users.firstIndex(where: {
+                $0.username.lowercased() == needle || (!$0.email.isEmpty && $0.email.lowercased() == needle)
+            })
+        }
+        guard let targetIdx = idx else {
+            authError = L("Tiliä ei löytynyt tältä laitteelta.")
+            return false
+        }
+        vault.activeUserId = vault.users[targetIdx].id
+        vault.lastUserId = vault.users[targetIdx].id
+        guard LocalAuthKeychain.saveVault(vault) else {
+            authError = L("Tallennus Keychainiin epäonnistui.")
+            return false
+        }
+        failedLoginAttempts = 0
+        lockoutUntil = nil
+        completeSignIn(user: vault.users[targetIdx])
+        return true
+    }
+
     func resetPasswordAfterDeviceAuth(identifier: String, newPassword: String) -> Bool {
         authError = ""
         guard newPassword.count >= 6 else {
@@ -431,9 +463,31 @@ final class CaliStore: ObservableObject {
 
     private func loadLocalState() {
         if let data = try? Data(contentsOf: localStateURL),
-           let decoded = try? JSONDecoder().decode(CaliState.self, from: data) {
+           var decoded = try? JSONDecoder().decode(CaliState.self, from: data) {
+            // Strip legacy personal meal/start defaults in CALI Clean while preserving user edits
+            var cleaned = false
+            if let meals = decoded.customPlan?.meals,
+               !meals.isEmpty,
+               meals.allSatisfy({ $0.desc.contains("proteiinijuoma + 2–3") || $0.desc.contains("riisiä + 1 rkl") || $0.desc.contains("rahka + 🍞") }) {
+                decoded.customPlan?.meals = nil
+                cleaned = true
+            }
+            if let tips = decoded.customPlan?.tips,
+               !tips.isEmpty,
+               tips.allSatisfy({ $0.contains("Proteiini ~1,8–2,0") || $0.contains("Vesi 2,5–3 L") || $0.contains("Sarjatauko 2–3 min") || $0.contains("Uni 7,5–9 h") }) {
+                decoded.customPlan?.tips = nil
+                cleaned = true
+            }
+            if decoded.settings.startNote == "1v 🎂 (jatkuvasti maaliskuusta)" {
+                decoded.settings.startNote = ""
+                cleaned = true
+            }
             state = decoded
-            syncWidgetSharedState(data: data)
+            if cleaned {
+                persistLocalState()
+            } else {
+                syncWidgetSharedState(data: data)
+            }
         } else {
             state = CaliState.freshDefault()
             persistLocalState()

@@ -446,18 +446,9 @@ struct CustomPlan: Codable, Equatable {
 }
 
 enum CaliDefaults {
-    static let meals: [MealPlanItem] = [
-        MealPlanItem(id: "morning", title: "🍳 Aamu", desc: "🥛 proteiinijuoma + 2–3 🥚 + iso 🥣 + 1 rkl 🥜/🫒 + 🍌"),
-        MealPlanItem(id: "warm", title: "🍗 Lämmin", desc: "2✋ proteiinia + 🍚 3✊ riisiä + 1 rkl 🫒 + 2✊ 🥗"),
-        MealPlanItem(id: "evening", title: "🌙 Ilta", desc: "2 🥚 tai 🥛 rahka + 🍞 1–2 + (🥑 / 🧀 / 🫒)")
-    ]
+    static let meals: [MealPlanItem] = []
 
-    static let nutriTips: [String] = [
-        "🥩 Proteiini ~1,8–2,0 g / kg",
-        "💧 Vesi 2,5–3 L / pv",
-        "⏱️ Sarjatauko 2–3 min voimaliikkeissä",
-        "😴 Uni 7,5–9 h"
-    ]
+    static let nutriTips: [String] = []
 
     static let weeklyPlan: [WeeklyPlanDay] = [
         WeeklyPlanDay(code: "MA", title: "Upper Body Push · Voima", detail: "Wall HSPU / Pike-punnerrukset, renkailla dipit & liukupunnerrus, erillinen keskiolkapää kumilla + puolikkaat loppuun.", intensity: 3),

@@ -791,6 +791,7 @@ struct MuscleAtlasView: View {
     @ObservedObject private var jrTimer = JumpRopeTimerController.shared
     @ObservedObject private var lang = LanguageManager.shared
     @ObservedObject private var personal = PersonalizationManager.shared
+    @ObservedObject private var navBridge = CaliNavigationBridge.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isRegular: Bool { sizeClass == .regular }
 
@@ -813,31 +814,102 @@ struct MuscleAtlasView: View {
         visibleExercises.filter(\.isJumpRope)
     }
 
+    private func atlasModeMeta(_ m: AtlasMode) -> (icon: String, subtitle: String, accent: Color) {
+        switch m {
+        case .map:
+            return ("figure.strengthtraining.traditional", lang.t("Kartta"), CaliTheme.todayBlue)
+        case .groups:
+            return ("square.grid.2x2.fill", lang.t("Lihasryhmät"), CaliTheme.fg)
+        case .jumpRope:
+            return ("figure.jumprope", lang.t("Ajastin & tekniikat"), CaliTheme.doneCircle)
+        case .packages:
+            return ("list.bullet.rectangle.portrait", lang.t("Ulko · Koti · Sali"), CaliTheme.gold)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Picker(L("Näkymä"), selection: $mode) {
+            VStack(spacing: 8) {
+                HStack {
+                    Text(lang.t("VALITSE HARJOITUSNÄKYMÄ"))
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Spacer()
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        showCreateExercise = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 10.5, weight: .bold))
+                            Text(lang.t("Lisää oma liike"))
+                                .font(.caption2.weight(.bold))
+                        }
+                        .foregroundStyle(CaliTheme.gold)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(CaliTheme.gold.opacity(0.14))
+                        .clipShape(Capsule())
+                        .overlay(Capsule().strokeBorder(CaliTheme.gold.opacity(0.45), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                     ForEach(AtlasMode.allCases, id: \.self) { m in
-                        Text(lang.t(m.rawValue)).tag(m)
+                        let meta = atlasModeMeta(m)
+                        let active = mode == m
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                mode = m
+                            }
+                        } label: {
+                            HStack(spacing: 9) {
+                                Image(systemName: meta.icon)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(active ? meta.accent : meta.accent.opacity(0.75))
+                                    .frame(width: 28, height: 28)
+                                    .background(meta.accent.opacity(active ? 0.22 : 0.10))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                                VStack(alignment: .leading, spacing: 1.5) {
+                                    Text(lang.t(m.rawValue))
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(active ? CaliTheme.fgStrong : CaliTheme.fg)
+                                        .lineLimit(1)
+                                    Text(meta.subtitle)
+                                        .font(.system(size: 9.5))
+                                        .foregroundStyle(CaliTheme.fgDim)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, 9)
+                            .background(active ? meta.accent.opacity(0.14) : CaliTheme.card2)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(active ? meta.accent.opacity(0.65) : CaliTheme.border, lineWidth: active ? 1.2 : 0.85)
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 400)
-
-                Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    showCreateExercise = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(CaliTheme.gold)
-                        .frame(width: 32, height: 32)
-                        .background(CaliTheme.gold.opacity(0.16))
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(CaliTheme.gold.opacity(0.5), lineWidth: 0.9))
+            }
+            .onAppear {
+                if let target = navBridge.pendingAtlasMode {
+                    mode = target
+                    navBridge.pendingAtlasMode = nil
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Lisää oma liike")
+            }
+            .onChange(of: navBridge.pendingAtlasMode) { _, target in
+                if let target {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        mode = target
+                    }
+                    navBridge.pendingAtlasMode = nil
+                }
             }
 
             switch mode {
@@ -860,7 +932,7 @@ struct MuscleAtlasView: View {
                             Image(systemName: "eye.slash")
                                 .font(.caption)
                                 .foregroundStyle(CaliTheme.fgDim)
-                            Text("Piilotetut liikkeet (\(personal.prefs.hiddenExerciseIds.count))")
+                            Text("\(lang.t("Piilotetut liikkeet")) (\(personal.prefs.hiddenExerciseIds.count))")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(CaliTheme.fgDim)
                             Spacer()
@@ -902,7 +974,12 @@ struct MuscleAtlasView: View {
                 exercise: ex,
                 onOpenJumpRopeTimer: {
                     activeExercise = nil
-                    mode = .jumpRope
+                    timer.applyIntervalPreset(work: jrTimer.workSec, rest: max(5, jrTimer.restSec), rounds: jrTimer.rounds)
+                    CaliNavigationBridge.shared.allowHiddenTimerModeOnce = .interval
+                    timer.mode = .interval
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        NotificationCenter.default.post(name: Notification.Name("caliOpenIntervalTab"), object: nil)
+                    }
                 },
                 onEdit: {
                     activeExercise = nil
@@ -1028,7 +1105,7 @@ struct MuscleAtlasView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
-                    Text("\(matched.count) kpl")
+                    Text("\(matched.count) \(lang.t("kpl"))")
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                 }
@@ -1110,7 +1187,7 @@ struct MuscleAtlasView: View {
                              : (jrTimer.isWorkPhase ? "HYPPY · Erä \(jrTimer.currentRound) / \(jrTimer.rounds)" : "LEPO · Seuraava erä \(jrTimer.currentRound + 1) / \(jrTimer.rounds)"))
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(jrTimer.finishedBanner ? CaliTheme.gold : phaseAccent)
-                        Text("Arvio: ~\(jrTimer.estimatedJumps) hyppyä · työ \(TimerController.fmtSecShort(jrTimer.completedWorkSec))")
+                        Text("\(lang.t("Arvio")): ~\(jrTimer.estimatedJumps) \(lang.t("hyppyä")) · \(lang.t("työ")) \(TimerController.fmtSecShort(jrTimer.completedWorkSec))")
                             .font(.caption2)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
@@ -1209,6 +1286,7 @@ struct MuscleAtlasView: View {
 
                     Button {
                         timer.applyIntervalPreset(work: jrTimer.workSec, rest: max(5, jrTimer.restSec), rounds: jrTimer.rounds)
+                        CaliNavigationBridge.shared.allowHiddenTimerModeOnce = .interval
                         timer.mode = .interval
                         NotificationCenter.default.post(name: Notification.Name("caliOpenIntervalTab"), object: nil)
                     } label: {
@@ -1238,7 +1316,7 @@ struct MuscleAtlasView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
-                    Text("\(visibleJumpRopeExercises.count) kpl")
+                    Text("\(visibleJumpRopeExercises.count) \(lang.t("kpl"))")
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                 }
@@ -1251,7 +1329,7 @@ struct MuscleAtlasView: View {
                         Text(L("Aloita ohjattu hyppynarutreeni"))
                             .font(.subheadline.weight(.bold))
                         Spacer()
-                        Text("\(visibleJumpRopeExercises.count) liikettä")
+                        Text("\(visibleJumpRopeExercises.count) \(lang.t("liikettä"))")
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
@@ -1407,7 +1485,7 @@ struct MuscleAtlasView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
-                    Text("\(filtered.count) kpl")
+                    Text("\(filtered.count) \(lang.t("kpl"))")
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                 }
@@ -1475,6 +1553,7 @@ struct MuscleAtlasView: View {
             volume: timer.volume,
             ticks: timer.countdownTicks
         )
+        CaliNavigationBridge.shared.allowHiddenTimerModeOnce = .guided
         NotificationCenter.default.post(name: Notification.Name("caliOpenGuidedTab"), object: nil)
     }
 
@@ -1908,7 +1987,7 @@ struct AtlasExerciseEditorSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(CaliTheme.bg)
-            .navigationTitle(existing == nil ? "Uusi oma liike" : "Muokkaa liikettä")
+            .navigationTitle(existing == nil ? L("Uusi oma liike") : L("Muokkaa liikettä"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

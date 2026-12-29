@@ -115,7 +115,7 @@ struct CalendarView: View {
                 Text(lang.t("Treenimuistutukset & ajastimen hälytykset"))
                     .font(.caption.weight(.bold))
                     .foregroundStyle(CaliTheme.fgStrong)
-                Text("Saat muistutuksia (esim. \"Älä anna periksi! 💪\") ja ajastimen soiton taustalla.")
+                Text(lang.t("Saat muistutuksia (esim. \"Älä anna periksi! 💪\") ja ajastimen soiton taustalla."))
                     .font(.caption2)
                     .foregroundStyle(CaliTheme.fgDim)
             }
@@ -179,11 +179,11 @@ struct CalendarView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(lang.t("VIIKKO & KUUKAUSI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                 HStack(spacing: 4) {
-                    Text("\(wkCount)/\(goal) vko" + (wkCount >= goal ? " 🔥" : ""))
+                    Text("\(wkCount)/\(goal) \(lang.t("vko"))" + (wkCount >= goal ? " 🔥" : ""))
                         .font(.subheadline.weight(.bold).monospacedDigit())
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer(minLength: 2)
-                    Text("\(mStats.done) kk")
+                    Text("\(mStats.done) \(lang.t("kk"))")
                         .font(.caption.weight(.bold).monospacedDigit())
                         .foregroundStyle(CaliTheme.doneCircle)
                 }
@@ -252,6 +252,63 @@ struct CalendarView: View {
                 .padding(.horizontal, 12).padding(.vertical, 10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .caliGlassTile(radius: 16, accent: CaliTheme.gold)
+            }
+            .buttonStyle(.plain)
+            Button {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                NotificationCenter.default.post(name: Notification.Name("caliOpenJumpRopeTab"), object: nil)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "figure.jumprope")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(CaliTheme.doneCircle)
+                        .frame(width: 30, height: 30)
+                        .background(CaliTheme.doneCircle.opacity(0.16))
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lang.t("Hyppynaru"))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .lineLimit(1)
+                        Text(lang.t("Ajastin & tekniikat"))
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(CaliTheme.fgDim)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .caliGlassTile(radius: 14, accent: CaliTheme.doneCircle)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                NotificationCenter.default.post(name: Notification.Name("caliOpenProgramsTab"), object: nil)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "list.bullet.rectangle.portrait")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(CaliTheme.gold)
+                        .frame(width: 30, height: 30)
+                        .background(CaliTheme.gold.opacity(0.16))
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lang.t("Ohjelmat"))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .lineLimit(1)
+                        Text(lang.t("Ulko · Koti · Sali"))
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(CaliTheme.fgDim)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .caliGlassTile(radius: 14, accent: CaliTheme.gold)
             }
             .buttonStyle(.plain)
         }
@@ -539,7 +596,7 @@ struct CalendarView: View {
                     let st = sk.steps[idx]
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(idx + 1). \(st.title)")
+                            Text("\(idx + 1). \(lang.t(st.title))")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(CaliTheme.fgStrong)
                                 .lineLimit(1)
@@ -603,7 +660,7 @@ struct CalendarView: View {
                                         Circle().fill(CaliTheme.restCircle).frame(width: 7, height: 7)
                                     }
                                     VStack(alignment: .leading, spacing: 1) {
-                                        Text("\(idx + 1). \(st.title)")
+                                        Text("\(idx + 1). \(lang.t(st.title))")
                                             .font(.system(size: 11, weight: .semibold))
                                             .foregroundStyle(CaliTheme.fgStrong)
                                             .lineLimit(1)
@@ -707,11 +764,11 @@ struct CalendarView: View {
             HStack(spacing: 6) {
                 Menu {
                     ForEach(focusCategories, id: \.0) { item in
-                        Button(item.1) { newFocusCat = item.0 }
+                        Button(lang.t(item.1)) { newFocusCat = item.0 }
                     }
                 } label: {
                     HStack(spacing: 3) {
-                        Text(CaliTheme.categoryLabel(newFocusCat))
+                        Text(lang.categoryLabel(newFocusCat))
                         Image(systemName: "chevron.down").font(.system(size: 9))
                     }
                     .font(.caption.weight(.semibold))
@@ -722,7 +779,7 @@ struct CalendarView: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(CaliTheme.border, lineWidth: 1))
                 }
 
-                TextField("Lisää muistutus (esim. sivuolkapäät…)", text: $newFocusText)
+                TextField(lang.t("Lisää muistutus (esim. sivuolkapäät…)"), text: $newFocusText)
                     .font(.subheadline)
                     .foregroundStyle(CaliTheme.fgStrong)
                     .padding(8)

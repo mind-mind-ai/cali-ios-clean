@@ -2,6 +2,17 @@ import Foundation
 import SwiftUI
 import UIKit
 
+// MARK: - Cross-Tab Navigation Bridge (Zero-Race Deep Jumps)
+
+@MainActor
+final class CaliNavigationBridge: ObservableObject {
+    static let shared = CaliNavigationBridge()
+    @Published var pendingMediaSubTab: MediaSubTab? = nil
+    @Published var pendingAtlasMode: AtlasMode? = nil
+    @Published var allowHiddenTimerModeOnce: TimerMode? = nil
+    private init() {}
+}
+
 // MARK: - Personalization Preferences (Hide / Edit Anything for Personal Use)
 
 struct CustomAtlasExercise: Codable, Identifiable, Hashable {
@@ -302,6 +313,35 @@ final class PersonalizationManager: ObservableObject {
         prefs.hiddenSkillIds = []
         prefs.hiddenProgramIds = []
     }
+
+    // MARK: - Quick Presets ("Cali Lite" vs "Täysi CALI")
+
+    var isCaliLiteActive: Bool {
+        Set(prefs.hiddenTabs) == Set([MainTab.skills.rawValue, MainTab.stats.rawValue]) &&
+        Set(prefs.hiddenTimerModes) == Set([TimerMode.guided.rawValue]) &&
+        Set(prefs.hiddenMediaSubTabs) == Set([MediaSubTab.photos.rawValue, MediaSubTab.guide.rawValue])
+    }
+
+    var isFullModeActive: Bool {
+        prefs.hiddenTabs.isEmpty &&
+        prefs.hiddenTimerModes.isEmpty &&
+        prefs.hiddenMediaSubTabs.isEmpty &&
+        prefs.hiddenSections.isEmpty
+    }
+
+    func applyCaliLitePreset() {
+        prefs.hiddenTabs = [MainTab.skills.rawValue, MainTab.stats.rawValue]
+        prefs.hiddenTimerModes = [TimerMode.guided.rawValue]
+        prefs.hiddenMediaSubTabs = [MediaSubTab.photos.rawValue, MediaSubTab.guide.rawValue]
+        prefs.hiddenSections = []
+    }
+
+    func applyFullPreset() {
+        prefs.hiddenTabs = []
+        prefs.hiddenTimerModes = []
+        prefs.hiddenMediaSubTabs = []
+        prefs.hiddenSections = []
+    }
 }
 
 // MARK: - Central Personalization Sheet ("Muokkaa näkymää")
@@ -316,6 +356,92 @@ struct PersonalizationSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    // Quick Mode Preset ("Cali Lite" vs "Täysi CALI")
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L("PIKAVALINTA · TILA"))
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(CaliTheme.fgDim)
+
+                        HStack(spacing: 10) {
+                            Button {
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    personal.applyCaliLitePreset()
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "bolt.fill")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(personal.isCaliLiteActive ? CaliTheme.gold : CaliTheme.fg)
+                                        Text("Cali Lite")
+                                            .font(.subheadline.weight(.bold))
+                                            .foregroundStyle(CaliTheme.fgStrong)
+                                        Spacer()
+                                        if personal.isCaliLiteActive {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.caption)
+                                                .foregroundStyle(CaliTheme.gold)
+                                        }
+                                    }
+                                    Text(L("Kalenteri · Ajastin · Lihakset"))
+                                        .font(.caption2)
+                                        .foregroundStyle(CaliTheme.fgDim)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
+                                }
+                                .padding(11)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(personal.isCaliLiteActive ? CaliTheme.gold.opacity(0.14) : CaliTheme.card2)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(personal.isCaliLiteActive ? CaliTheme.gold.opacity(0.65) : CaliTheme.border, lineWidth: personal.isCaliLiteActive ? 1.2 : 0.9)
+                                )
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    personal.applyFullPreset()
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "sparkles")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(personal.isFullModeActive ? CaliTheme.doneCircle : CaliTheme.fg)
+                                        Text(L("Täysi CALI"))
+                                            .font(.subheadline.weight(.bold))
+                                            .foregroundStyle(CaliTheme.fgStrong)
+                                        Spacer()
+                                        if personal.isFullModeActive {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .font(.caption)
+                                                .foregroundStyle(CaliTheme.doneCircle)
+                                        }
+                                    }
+                                    Text(L("Kaikki välilehdet & tilat"))
+                                        .font(.caption2)
+                                        .foregroundStyle(CaliTheme.fgDim)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
+                                }
+                                .padding(11)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(personal.isFullModeActive ? CaliTheme.doneCircle.opacity(0.14) : CaliTheme.card2)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(personal.isFullModeActive ? CaliTheme.doneCircle.opacity(0.65) : CaliTheme.border, lineWidth: personal.isFullModeActive ? 1.2 : 0.9)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .caliGlassCard(accent: personal.isCaliLiteActive ? CaliTheme.gold : nil, strong: true)
+
                     // Quick Edit/Hide Mode Switch
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(isOn: $personal.prefs.quickHideControls) {
@@ -387,7 +513,10 @@ struct PersonalizationSheet: View {
                                 get: { personal.isMediaSubTabVisible(sub) },
                                 set: { personal.setMediaSubTabVisible(sub, $0) }
                             )) {
-                                Text(sub.rawValue)
+                                Text(
+                                    sub == .photos ? "📷 \(lang.t("Kuvat"))" :
+                                    (sub == .muscles ? "💪 \(lang.t("Lihakset"))" : "🍽️ \(lang.t("Ohje"))")
+                                )
                                     .font(.subheadline)
                                     .foregroundStyle(CaliTheme.fgStrong)
                             }
@@ -461,7 +590,7 @@ struct PersonalizationSheet: View {
                         } label: {
                             HStack {
                                 Image(systemName: "eye")
-                                Text("Näytä kaikki piilotetut kohteet (\(personal.totalHiddenCount))")
+                                Text("\(lang.t("Näytä kaikki piilotetut kohteet")) (\(personal.totalHiddenCount))")
                             }
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CaliTheme.gold)

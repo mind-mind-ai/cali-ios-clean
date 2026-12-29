@@ -502,6 +502,7 @@ struct LocalAuthView: View {
 
 struct LocalForgotPasswordSheet: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
 
     var prefillIdentifier: String = ""
@@ -510,7 +511,9 @@ struct LocalForgotPasswordSheet: View {
     @State private var recoveryCode = ""
     @State private var newPassword = ""
     @State private var confirmPassword = ""
+    @State private var showNewPassword = false
     @State private var verifiedByDevice = false
+    @State private var deviceAccounts: [String] = []
     @State private var useCodeMode = false
     @State private var statusMsg = ""
     @State private var isError = false
@@ -523,12 +526,14 @@ struct LocalForgotPasswordSheet: View {
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
 
-                    TextField("", text: $identifier, prompt: Text(L("Käyttäjätunnus tai sähköposti")).foregroundColor(CaliTheme.fgDim))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .foregroundStyle(CaliTheme.fgStrong)
-                        .padding(12)
-                        .caliGlassTile(radius: 12)
+                    if !verifiedByDevice {
+                        TextField("", text: $identifier, prompt: Text(L("Käyttäjätunnus tai sähköposti")).foregroundColor(CaliTheme.fgDim))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .padding(12)
+                            .caliGlassTile(radius: 12)
+                    }
 
                     if !verifiedByDevice && !useCodeMode {
                         Button {
@@ -547,7 +552,6 @@ struct LocalForgotPasswordSheet: View {
                             .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.gold, strong: true), lineWidth: 1.1))
                         }
                         .buttonStyle(.plain)
-                        .disabled(identifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                         Button {
                             withAnimation { useCodeMode = true }
@@ -560,6 +564,76 @@ struct LocalForgotPasswordSheet: View {
                         .buttonStyle(.plain)
                     }
 
+                    if verifiedByDevice {
+                        if deviceAccounts.count > 1 {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(L("Valitse tili tältä laitteelta"))
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(CaliTheme.fgDim)
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(deviceAccounts, id: \.self) { uname in
+                                            let selected = identifier.lowercased() == uname.lowercased()
+                                            Button {
+                                                identifier = uname
+                                                statusMsg = ""
+                                            } label: {
+                                                Text(uname)
+                                                    .font(.caption.weight(.bold))
+                                                    .foregroundStyle(selected ? CaliTheme.fgStrong : CaliTheme.fg)
+                                                    .padding(.horizontal, 12).padding(.vertical, 7)
+                                                    .background(selected ? CaliTheme.gold.opacity(0.22) : CaliTheme.card2)
+                                                    .clipShape(Capsule())
+                                                    .overlay(Capsule().strokeBorder(selected ? CaliTheme.gold : CaliTheme.border, lineWidth: 1))
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                }
+                            }
+                        } else if !identifier.isEmpty {
+                            HStack(spacing: 8) {
+                                Image(systemName: "person.crop.circle.badge.checkmark")
+                                    .foregroundStyle(CaliTheme.doneCircle)
+                                Text(identifier)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(CaliTheme.fgStrong)
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .caliGlassTile(radius: 10)
+                        }
+
+                        // Instant 1-tap sign-in right after Face ID / device passcode!
+                        Button {
+                            if store.signInAfterDeviceAuth(identifier: identifier) {
+                                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                                dismiss()
+                            } else {
+                                statusMsg = store.authError.isEmpty ? L("Tiliä ei löytynyt tältä laitteelta.") : store.authError
+                                isError = true
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "lock.open.fill")
+                                Text(L("Kirjaudu suoraan sisään"))
+                                    .font(.subheadline.weight(.bold))
+                            }
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(CaliTheme.doneCircle.opacity(0.28))
+                            .clipShape(Capsule(style: .continuous))
+                            .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.doneCircle, strong: true), lineWidth: 1.2))
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().overlay(CaliTheme.border).padding(.vertical, 4)
+
+                        Text(L("Tai aseta uusi salasana:"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+
                     if useCodeMode && !verifiedByDevice {
                         TextField("", text: $recoveryCode, prompt: Text("CALI-XXXX-XXXX").foregroundColor(CaliTheme.fgDim))
                             .textInputAutocapitalization(.characters)
@@ -570,17 +644,44 @@ struct LocalForgotPasswordSheet: View {
                     }
 
                     if verifiedByDevice || useCodeMode {
-                        SecureField("", text: $newPassword, prompt: Text(L("Uusi salasana (väh. 6 merkkiä)")).foregroundColor(CaliTheme.fgDim))
-                            .textContentType(.newPassword)
+                        HStack(spacing: 8) {
+                            Group {
+                                if showNewPassword {
+                                    TextField("", text: $newPassword, prompt: Text(L("Uusi salasana (väh. 6 merkkiä)")).foregroundColor(CaliTheme.fgDim))
+                                } else {
+                                    SecureField("", text: $newPassword, prompt: Text(L("Uusi salasana (väh. 6 merkkiä)")).foregroundColor(CaliTheme.fgDim))
+                                }
+                            }
+                            .textContentType(.oneTimeCode)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
                             .foregroundStyle(CaliTheme.fgStrong)
-                            .padding(12)
-                            .caliGlassTile(radius: 12)
 
-                        SecureField("", text: $confirmPassword, prompt: Text(L("Vahvista uusi salasana")).foregroundColor(CaliTheme.fgDim))
-                            .textContentType(.newPassword)
-                            .foregroundStyle(CaliTheme.fgStrong)
-                            .padding(12)
-                            .caliGlassTile(radius: 12)
+                            Button {
+                                showNewPassword.toggle()
+                            } label: {
+                                Image(systemName: showNewPassword ? "eye.slash" : "eye")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(CaliTheme.fgDim)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(12)
+                        .caliGlassTile(radius: 12)
+
+                        Group {
+                            if showNewPassword {
+                                TextField("", text: $confirmPassword, prompt: Text(L("Vahvista uusi salasana")).foregroundColor(CaliTheme.fgDim))
+                            } else {
+                                SecureField("", text: $confirmPassword, prompt: Text(L("Vahvista uusi salasana")).foregroundColor(CaliTheme.fgDim))
+                            }
+                        }
+                        .textContentType(.oneTimeCode)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .foregroundStyle(CaliTheme.fgStrong)
+                        .padding(12)
+                        .caliGlassTile(radius: 12)
 
                         Button {
                             submitReset()
@@ -590,12 +691,11 @@ struct LocalForgotPasswordSheet: View {
                                 .foregroundStyle(CaliTheme.fgStrong)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(CaliTheme.doneCircle.opacity(0.24))
+                                .background(CaliTheme.gold.opacity(0.22))
                                 .clipShape(Capsule(style: .continuous))
-                                .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.doneCircle, strong: true), lineWidth: 1.1))
+                                .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.gold, strong: true), lineWidth: 1.1))
                         }
                         .buttonStyle(.plain)
-                        .disabled(newPassword.count < 6 || confirmPassword.isEmpty)
                     }
 
                     if !statusMsg.isEmpty {
@@ -626,13 +726,18 @@ struct LocalForgotPasswordSheet: View {
     private func verifyWithDevice() async {
         statusMsg = ""
         isError = false
-        guard store.accountExists(identifier: identifier) else {
-            statusMsg = L("Tiliä ei löytynyt tältä laitteelta.")
+        let accounts = store.localAccountUsernames()
+        guard !accounts.isEmpty else {
+            statusMsg = L("Tällä laitteella ei ole vielä tiliä — valitse 'Luo tili'.")
             isError = true
             return
         }
         let ok = await BiometricAuth.evaluateDeviceOwner(reason: L("Vahvista henkilöllisyytesi salasanan palauttamiseksi"))
         if ok {
+            deviceAccounts = accounts
+            if !store.accountExists(identifier: identifier) {
+                identifier = accounts[0]
+            }
             verifiedByDevice = true
             statusMsg = L("Vahvistettu ✓ Aseta uusi salasana.")
             isError = false
@@ -643,6 +748,13 @@ struct LocalForgotPasswordSheet: View {
     }
 
     private func submitReset() {
+        statusMsg = ""
+        isError = false
+        guard newPassword.count >= 6 else {
+            statusMsg = L("Salasanan tulee olla vähintään 6 merkkiä.")
+            isError = true
+            return
+        }
         guard newPassword == confirmPassword else {
             statusMsg = L("Salasanat eivät täsmää.")
             isError = true

@@ -17,6 +17,7 @@ struct MediaGuideView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var lang = LanguageManager.shared
     @ObservedObject private var personal = PersonalizationManager.shared
+    @ObservedObject private var navBridge = CaliNavigationBridge.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var subTab: MediaSubTab = .photos
 
@@ -66,8 +67,17 @@ struct MediaGuideView: View {
         }
         .background(CaliTheme.bg)
         .onAppear {
-            if !personal.isMediaSubTabVisible(subTab), let first = personal.visibleMediaSubTabs.first {
+            if let pending = navBridge.pendingMediaSubTab {
+                subTab = pending
+                navBridge.pendingMediaSubTab = nil
+            } else if !personal.isMediaSubTabVisible(subTab), let first = personal.visibleMediaSubTabs.first {
                 subTab = first
+            }
+        }
+        .onChange(of: navBridge.pendingMediaSubTab) { _, pending in
+            if let pending {
+                subTab = pending
+                navBridge.pendingMediaSubTab = nil
             }
         }
         .onChange(of: personal.prefs.hiddenMediaSubTabs) { _, _ in
@@ -103,7 +113,7 @@ struct MediaGuideView: View {
             }
             Button(L("Peruuta"), role: .cancel) { deletingPhoto = nil }
         } message: {
-            Text("Kuva poistetaan pysyvästi tästä laitteesta.")
+            Text(L("Kuva poistetaan pysyvästi laitteeltasi."))
         }
         .onChange(of: selectedPickerItem) { _, item in
             guard let item else { return }
@@ -149,7 +159,7 @@ struct MediaGuideView: View {
                 Text(lang.t("LISÄÄ KEHITYS- TAI TREENIKUVA"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
-                Text(L("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti tälle laitteelle."))
+                Text(L("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti laitteellesi."))
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
 
@@ -162,7 +172,7 @@ struct MediaGuideView: View {
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                    TextField("Kuvateksti (valinnainen…)", text: $photoNote)
+                    TextField("Kuvateksti (esim. 70 kg…)", text: $photoNote)
                         .font(.subheadline)
                         .foregroundStyle(CaliTheme.fgStrong)
                         .padding(8)
@@ -213,7 +223,7 @@ struct MediaGuideView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10)], spacing: 10) {
                     ForEach(store.state.photos) { p in
                         VStack(alignment: .leading, spacing: 6) {
-                            LocalPhotoView(id: p.id) { img in zoomImage = img }
+                            RemotePhotoView(id: p.id) { img in zoomImage = img }
                                 .frame(height: 200)
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                             HStack(spacing: 4) {
@@ -277,7 +287,7 @@ struct MediaGuideView: View {
             }
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    LocalPhotoView(id: leftPhoto?.id ?? "") { zoomImage = $0 }
+                    RemotePhotoView(id: leftPhoto?.id ?? "") { zoomImage = $0 }
                         .frame(height: 210)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     if let lp = leftPhoto {
@@ -288,7 +298,7 @@ struct MediaGuideView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    LocalPhotoView(id: rightPhoto?.id ?? "") { zoomImage = $0 }
+                    RemotePhotoView(id: rightPhoto?.id ?? "") { zoomImage = $0 }
                         .frame(height: 210)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     if let rp = rightPhoto {
@@ -322,7 +332,7 @@ struct MediaGuideView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(lang.t("PÄIVÄN RAVINTO-OHJE")) · \(CaliDate.formatFi(todayKey))")
+                        Text("\(lang.t("PÄIVÄN RAVINTO-OHJE")) · \(lang.formatDate(todayKey))")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
                         Text(lang.t("Polttoaine kehitykselle & palautumiselle"))
@@ -364,7 +374,7 @@ struct MediaGuideView: View {
 
                     ForEach(meals) { meal in
                         let isOn = log[meal.id] == true
-                        mealToggle(meal.title, meal.desc, isOn: isOn) { v in
+                        mealToggle(lang.t(meal.title), lang.t(meal.desc), isOn: isOn) { v in
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
                             store.mutate { s in
                                 var dayLog = s.nutritionLog[todayKey] ?? [:]
@@ -378,7 +388,7 @@ struct MediaGuideView: View {
                 if !tips.isEmpty {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 6)], spacing: 6) {
                         ForEach(tips, id: \.self) { tip in
-                            Text(tip)
+                            Text(lang.t(tip))
                                 .font(.caption2)
                                 .foregroundStyle(CaliTheme.fg)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -426,7 +436,7 @@ struct MediaGuideView: View {
             }
 
             ForEach(store.state.activeWeeklyPlan) { day in
-                planRow(day.code, day.title, day.detail, day.intensity)
+                planRow(lang.weekdayCode(day.code), lang.t(day.title), lang.t(day.detail), day.intensity)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -453,7 +463,7 @@ struct MediaGuideView: View {
             }
 
             ForEach(Array(store.state.activePillars.enumerated()), id: \.offset) { idx, p in
-                pillarCard(p.head, p.body, CaliTheme.pillarAccent(for: p.cls, index: idx))
+                pillarCard(lang.t(p.head), lang.t(p.body), CaliTheme.pillarAccent(for: p.cls, index: idx))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -538,7 +548,7 @@ struct MediaGuideView: View {
             photoNote = ""
             uploadStatus = "Kuva tallennettu ✓ (\(jpeg.count / 1024) KB)"
         } else {
-            uploadStatus = "Kuvan tallennus epäonnistui."
+            uploadStatus = "Tallennus epäonnistui (tarkista yhteys)."
         }
     }
 
@@ -830,12 +840,11 @@ struct PlanEditorSheet: View {
     }
 }
 
-struct LocalPhotoView: View {
+struct RemotePhotoView: View {
     @EnvironmentObject var store: CaliStore
     let id: String
     var onTap: (UIImage) -> Void
     @State private var image: UIImage?
-    @State private var didLoad = false
 
     var body: some View {
         Group {
@@ -844,13 +853,6 @@ struct LocalPhotoView: View {
                     .resizable()
                     .scaledToFill()
                     .onTapGesture { onTap(img) }
-            } else if didLoad {
-                ZStack {
-                    CaliTheme.card2
-                    Image(systemName: "photo")
-                        .font(.title3)
-                        .foregroundStyle(CaliTheme.fgDim)
-                }
             } else {
                 ZStack {
                     CaliTheme.card2
@@ -859,13 +861,8 @@ struct LocalPhotoView: View {
             }
         }
         .task(id: id) {
-            didLoad = false
-            guard !id.isEmpty else {
-                didLoad = true
-                return
-            }
-            image = store.loadPhotoImage(id: id)
-            didLoad = true
+            guard !id.isEmpty else { return }
+            image = await store.fetchPhotoImage(id: id)
         }
     }
 }

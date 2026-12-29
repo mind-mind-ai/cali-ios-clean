@@ -593,8 +593,10 @@ final class TimerController: ObservableObject {
 
 struct TimerView: View {
     @ObservedObject var timer: TimerController
+    @EnvironmentObject var guided: GuidedWorkoutController
     @ObservedObject private var lang = LanguageManager.shared
     @ObservedObject private var personal = PersonalizationManager.shared
+    @ObservedObject private var navBridge = CaliNavigationBridge.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let presets: [(String, TimeInterval)] = [
@@ -646,7 +648,13 @@ struct TimerView: View {
         .background(CaliTheme.bg)
         .onAppear {
             syncInputsFromController()
-            if !personal.isTimerModeVisible(timer.mode), let first = personal.visibleTimerModes.first {
+            let explicitlyAllowed = (navBridge.allowHiddenTimerModeOnce == timer.mode)
+                || (timer.mode == .guided && guided.isSessionActive)
+                || (timer.mode == .interval && timer.intRunning)
+            if navBridge.allowHiddenTimerModeOnce == timer.mode {
+                navBridge.allowHiddenTimerModeOnce = nil
+            }
+            if !explicitlyAllowed && !personal.isTimerModeVisible(timer.mode), let first = personal.visibleTimerModes.first {
                 timer.mode = first
             }
         }
@@ -836,7 +844,7 @@ struct TimerView: View {
             .caliGlassCard(padding: 13)
 
             HStack(spacing: 10) {
-                Text("Valmiita sarjoja tänään ajastimella: \(timer.completedSets)")
+                Text("\(lang.t("Valmiita sarjoja tänään ajastimella")): \(timer.completedSets)")
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()

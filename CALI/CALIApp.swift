@@ -139,18 +139,31 @@ struct RootContainerView: View {
             handleDeepLink(url)
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenGuidedTab"))) { _ in
+            CaliNavigationBridge.shared.allowHiddenTimerModeOnce = .guided
             timer.mode = .guided
             selectTab(.timer)
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenIntervalTab"))) { _ in
+            CaliNavigationBridge.shared.allowHiddenTimerModeOnce = .interval
             timer.mode = .interval
             selectTab(.timer)
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenMusclesTab"))) { _ in
+            CaliNavigationBridge.shared.pendingMediaSubTab = .muscles
             selectTab(.media)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-                NotificationCenter.default.post(name: Notification.Name("caliSelectMusclesSubTab"), object: nil)
-            }
+            NotificationCenter.default.post(name: Notification.Name("caliSelectMusclesSubTab"), object: nil)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenJumpRopeTab"))) { _ in
+            CaliNavigationBridge.shared.pendingMediaSubTab = .muscles
+            CaliNavigationBridge.shared.pendingAtlasMode = .jumpRope
+            selectTab(.media)
+            NotificationCenter.default.post(name: Notification.Name("caliSelectMusclesSubTab"), object: nil)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenProgramsTab"))) { _ in
+            CaliNavigationBridge.shared.pendingMediaSubTab = .muscles
+            CaliNavigationBridge.shared.pendingAtlasMode = .packages
+            selectTab(.media)
+            NotificationCenter.default.post(name: Notification.Name("caliSelectMusclesSubTab"), object: nil)
         }
         .onReceive(NotificationCenter.default.publisher(for: .caliOpenTodayEditor)) { _ in
             guard store.isAuthenticated else { return }
@@ -168,6 +181,7 @@ struct RootContainerView: View {
 
     private func openGuidedWorkout(for type: WorkoutType, dateKey: String) {
         guided.prepareForCalendar(type: type, state: store.state, dateKey: dateKey)
+        CaliNavigationBridge.shared.allowHiddenTimerModeOnce = .guided
         timer.mode = .guided
         selectTab(.timer)
     }
