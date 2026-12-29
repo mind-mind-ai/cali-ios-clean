@@ -135,17 +135,17 @@ struct StatsView: View {
                         HStack(alignment: .top, spacing: 14) {
                             VStack(spacing: 14) {
                                 personalizationCard
-                                LocalAccountCard().environmentObject(store)
                                 settingsCard
+                                AccountManagementCard().environmentObject(store)
                                 backupSessionCard
                             }
                             NotificationSettingsCard().environmentObject(store)
                         }
                     } else {
                         personalizationCard
-                        LocalAccountCard().environmentObject(store)
                         settingsCard
                         NotificationSettingsCard().environmentObject(store)
+                        AccountManagementCard().environmentObject(store)
                         backupSessionCard
                     }
                 }

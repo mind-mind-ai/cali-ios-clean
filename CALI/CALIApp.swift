@@ -69,9 +69,6 @@ struct RootContainerView: View {
         ZStack {
             CaliTheme.bg.ignoresSafeArea()
 
-            if !store.isAuthenticated {
-                LocalAuthView()
-            } else {
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
                     topBar
@@ -104,7 +101,7 @@ struct RootContainerView: View {
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
             }
-            }
+        
         }
         .sheet(isPresented: $showNotificationsSheet) {
             NotificationSettingsSheet()
