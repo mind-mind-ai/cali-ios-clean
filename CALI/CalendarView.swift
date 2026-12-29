@@ -403,14 +403,15 @@ struct CalendarView: View {
                 }
 
                 if let wt {
-                    let pillText: String
-                    if let custom = entry?.customTitle, !custom.isEmpty {
-                        pillText = custom
-                    } else if entry?.isFreestyle == true {
-                        pillText = "\(lang.workoutCellLabel(wt))*"
-                    } else {
-                        pillText = lang.workoutCellLabel(wt)
-                    }
+                    let pillText: String = {
+                        if let custom = entry?.customTitle, !custom.isEmpty {
+                            return custom
+                        } else if entry?.isFreestyle == true {
+                            return "\(lang.workoutCellLabel(wt))*"
+                        } else {
+                            return lang.workoutCellLabel(wt)
+                        }
+                    }()
                     Text(pillText)
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(CaliTheme.color(for: wt))
