@@ -816,7 +816,7 @@ struct MuscleAtlasView: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
-                Picker("Näkymä", selection: $mode) {
+                Picker(L("Näkymä"), selection: $mode) {
                     ForEach(AtlasMode.allCases, id: \.self) { m in
                         Text(lang.t(m.rawValue)).tag(m)
                     }
@@ -880,7 +880,7 @@ struct MuscleAtlasView: View {
                                     .font(.caption)
                                     .foregroundStyle(CaliTheme.fg)
                                 Spacer()
-                                Button("Näytä") {
+                                Button(L("Näytä")) {
                                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                     personal.unhideExercise(exId)
                                 }
@@ -1024,7 +1024,7 @@ struct MuscleAtlasView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Harjoitukset · \(selectedMuscle.rawValue)")
+                    Text("\(lang.t("Harjoitukset")) · \(lang.t(selectedMuscle.rawValue))")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
@@ -1034,7 +1034,7 @@ struct MuscleAtlasView: View {
                 }
 
                 if matched.isEmpty {
-                    Text("Ei vielä suoria harjoituksia tälle lihakselle.")
+                    Text(L("Ei vielä suoria harjoituksia tälle lihakselle."))
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                         .padding(.vertical, 8)
@@ -1069,7 +1069,7 @@ struct MuscleAtlasView: View {
                                     .resizable()
                                     .scaledToFit()
                                     .frame(width: 18, height: 18)
-                                Text(g.rawValue)
+                                Text(lang.t(g.rawValue))
                                     .font(.caption.weight(isSel ? .bold : .medium))
                             }
                             .foregroundStyle(isSel ? .black : CaliTheme.fg)
@@ -1102,7 +1102,7 @@ struct MuscleAtlasView: View {
             VStack(spacing: 14) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("HYPPYNARU · AJASTIN")
+                        Text(L("HYPPYNARU · AJASTIN"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
                         Text(jrTimer.finishedBanner
@@ -1200,7 +1200,7 @@ struct MuscleAtlasView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "calendar.badge.plus")
                                 .font(.caption.weight(.bold))
-                            Text("Kirjaa kalenteriin")
+                            Text(L("Kirjaa kalenteriin"))
                                 .font(.caption.weight(.bold))
                         }
                         .frame(maxWidth: .infinity)
@@ -1215,7 +1215,7 @@ struct MuscleAtlasView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "timer")
                                 .font(.caption.weight(.semibold))
-                            Text("Iso ajastin")
+                            Text(L("Iso ajastin"))
                                 .font(.caption.weight(.semibold))
                         }
                         .frame(maxWidth: .infinity)
@@ -1234,7 +1234,7 @@ struct MuscleAtlasView: View {
             // Jump Rope Movements List
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Hyppynaruliikkeet & tekniikat")
+                    Text(L("Hyppynaruliikkeet & tekniikat"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
@@ -1248,7 +1248,7 @@ struct MuscleAtlasView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "play.fill").font(.caption.weight(.bold))
-                        Text("Aloita ohjattu hyppynarutreeni")
+                        Text(L("Aloita ohjattu hyppynarutreeni"))
                             .font(.subheadline.weight(.bold))
                         Spacer()
                         Text("\(visibleJumpRopeExercises.count) liikettä")
@@ -1369,7 +1369,7 @@ struct MuscleAtlasView: View {
                         HStack(alignment: .center, spacing: 8) {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 5) {
-                                    Text(pkg.rawValue)
+                                    Text(lang.t(pkg.rawValue))
                                         .font(.subheadline.weight(.bold))
                                         .foregroundStyle(CaliTheme.fgStrong)
                                     if isSel {
@@ -1403,7 +1403,7 @@ struct MuscleAtlasView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("\(selectedPackage.rawValue) · Harjoitukset")
+                    Text("\(lang.t(selectedPackage.rawValue)) · \(lang.t("Harjoitukset"))")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
@@ -1498,12 +1498,12 @@ struct MuscleAtlasView: View {
                         Text(ex.name)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CaliTheme.fgStrong)
-                        Text(ex.primary.map(\.rawValue).joined(separator: " · "))
+                        Text(ex.primary.map { lang.t($0.rawValue) }.joined(separator: " · "))
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
                     Spacer()
-                    Text(ex.level)
+                    Text(lang.t(ex.level))
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(CaliTheme.fgDim)
                         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -1551,12 +1551,12 @@ struct MuscleAtlasView: View {
             Button {
                 editingExercise = ex
             } label: {
-                Label("Muokkaa liikettä", systemImage: "pencil")
+                Label(L("Muokkaa liikettä"), systemImage: "pencil")
             }
             Button(role: .destructive) {
                 withAnimation { personal.hideExercise(ex.id) }
             } label: {
-                Label("Piilota liike", systemImage: "eye.slash")
+                Label(L("Piilota liike"), systemImage: "eye.slash")
             }
         }
     }
@@ -1587,14 +1587,14 @@ struct ExerciseDetailSheet: View {
                             .font(.title3.weight(.bold))
                             .foregroundStyle(CaliTheme.fgStrong)
                             .multilineTextAlignment(.center)
-                        Text("\(exercise.group.rawValue) · \(exercise.level)")
+                        Text("\(L(exercise.group.rawValue)) · \(L(exercise.level))")
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
 
-                    Picker("Osio", selection: $tab) {
+                    Picker(L("Osio"), selection: $tab) {
                         ForEach(ExerciseDetailTab.allCases, id: \.self) { t in
-                            Text(t.rawValue).tag(t)
+                            Text(L(t.rawValue)).tag(t)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -1626,7 +1626,7 @@ struct ExerciseDetailSheet: View {
                                 ForEach(exercise.packages) { pkg in
                                     HStack(spacing: 4) {
                                         Image(systemName: pkg.icon).font(.caption2)
-                                        Text(pkg.rawValue).font(.caption2.weight(.semibold))
+                                        Text(L(pkg.rawValue)).font(.caption2.weight(.semibold))
                                     }
                                     .foregroundStyle(pkg.accent)
                                     .padding(.horizontal, 10).padding(.vertical, 5)
@@ -1638,7 +1638,7 @@ struct ExerciseDetailSheet: View {
                                     Button {
                                         onOpen()
                                     } label: {
-                                        Label("Ajastin", systemImage: "timer")
+                                        Label(L("Ajastin"), systemImage: "timer")
                                             .font(.caption2.weight(.bold))
                                     }
                                     .buttonStyle(CaliPillButtonStyle(primary: true))
@@ -1651,7 +1651,7 @@ struct ExerciseDetailSheet: View {
                         VStack(spacing: 12) {
                             HStack(spacing: 14) {
                                 VStack(spacing: 6) {
-                                    Text("Edestä")
+                                    Text(L("Edestä"))
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(CaliTheme.fgDim)
                                     CaliBodySilhouetteView(
@@ -1663,7 +1663,7 @@ struct ExerciseDetailSheet: View {
                                     .frame(width: 138, height: 260)
                                 }
                                 VStack(spacing: 6) {
-                                    Text("Takaa")
+                                    Text(L("Takaa"))
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(CaliTheme.fgDim)
                                     CaliBodySilhouetteView(
@@ -1680,7 +1680,7 @@ struct ExerciseDetailSheet: View {
                             HStack(spacing: 16) {
                                 HStack(spacing: 6) {
                                     Circle().fill(CaliTheme.gold).frame(width: 8, height: 8)
-                                    Text("Päälihas: \(exercise.primary.map(\.rawValue).joined(separator: ", "))")
+                                    Text("\(L("Päälihas")): \(exercise.primary.map { L($0.rawValue) }.joined(separator: ", "))")
                                         .font(.caption)
                                         .foregroundStyle(CaliTheme.fgStrong)
                                 }
@@ -1688,7 +1688,7 @@ struct ExerciseDetailSheet: View {
                             if !exercise.secondary.isEmpty {
                                 HStack(spacing: 6) {
                                     Circle().fill(CaliTheme.todayBlue).frame(width: 8, height: 8)
-                                    Text("Tukilihakset: \(exercise.secondary.map(\.rawValue).joined(separator: ", "))")
+                                    Text("\(L("Tukilihakset")): \(exercise.secondary.map { L($0.rawValue) }.joined(separator: ", "))")
                                         .font(.caption)
                                         .foregroundStyle(CaliTheme.fgDim)
                                 }
@@ -1709,7 +1709,7 @@ struct ExerciseDetailSheet: View {
                             }
 
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("Suoritus")
+                                Text(L("Suoritus"))
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(CaliTheme.gold)
                                 ForEach(Array(exercise.steps.enumerated()), id: \.offset) { idx, step in
@@ -1749,7 +1749,7 @@ struct ExerciseDetailSheet: View {
                         Button {
                             onEdit()
                         } label: {
-                            Label("Muokkaa", systemImage: "pencil")
+                            Label(L("Muokkaa"), systemImage: "pencil")
                                 .font(.caption.weight(.semibold))
                         }
                         .foregroundStyle(CaliTheme.fgStrong)
@@ -1758,14 +1758,14 @@ struct ExerciseDetailSheet: View {
                         Button {
                             onHide()
                         } label: {
-                            Label("Piilota", systemImage: "eye.slash")
+                            Label(L("Piilota"), systemImage: "eye.slash")
                                 .font(.caption.weight(.semibold))
                         }
                         .foregroundStyle(CaliTheme.fgDim)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Valmis") { dismiss() }
+                    Button(L("Valmis")) { dismiss() }
                         .foregroundStyle(CaliTheme.gold)
                 }
             }
@@ -1821,32 +1821,32 @@ struct AtlasExerciseEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Perustiedot") {
-                    TextField("Liikkeen nimi", text: $name)
-                    Picker("Lihasryhmä", selection: $group) {
+                Section(L("Perustiedot")) {
+                    TextField(L("Liikkeen nimi"), text: $name)
+                    Picker(L("Lihasryhmä"), selection: $group) {
                         ForEach(MuscleGroup.allCases.filter { $0 != .all }) { g in
                             Text(g.rawValue).tag(g)
                         }
                     }
-                    Picker("Päälihas", selection: $primaryZone) {
+                    Picker(L("Päälihas"), selection: $primaryZone) {
                         ForEach(MuscleZone.allCases) { z in
                             Text(z.rawValue).tag(z)
                         }
                     }
                     TextField("Taso (esim. Perus / Oma)", text: $level)
-                    Toggle("Hyppynaru-osioon", isOn: $isJumpRope)
+                    Toggle(L("Hyppynaru-osioon"), isOn: $isJumpRope)
                         .tint(CaliTheme.gold)
                 }
 
-                Section("Kivimies-animaatio") {
-                    Picker("Animaation malli", selection: $motionPresetId) {
+                Section(L("Kivimies-animaatio")) {
+                    Picker(L("Animaation malli"), selection: $motionPresetId) {
                         ForEach(motionPresets, id: \.0) { item in
                             Text(item.1).tag(item.0)
                         }
                     }
                 }
 
-                Section("Treenipaikat") {
+                Section(L("Treenipaikat")) {
                     HStack(spacing: 8) {
                         ForEach(WorkoutPackageKind.allCases) { pkg in
                             let on = selectedPackages.contains(pkg)
@@ -1863,36 +1863,36 @@ struct AtlasExerciseEditorSheet: View {
                     }
                 }
 
-                Section("Kuvaus & suoritusohjeet") {
-                    TextField("Lyhyt kuvaus", text: $summary, axis: .vertical)
+                Section(L("Kuvaus & suoritusohjeet")) {
+                    TextField(L("Lyhyt kuvaus"), text: $summary, axis: .vertical)
                         .lineLimit(2...4)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Suoritusvaiheet (yksi per rivi)")
+                        Text(L("Suoritusvaiheet (yksi per rivi)"))
                             .font(.caption2)
                             .foregroundStyle(CaliTheme.fgDim)
                         TextEditor(text: $stepsText)
                             .frame(minHeight: 86)
                     }
-                    TextField("Tekniikkavinkki", text: $tip, axis: .vertical)
+                    TextField(L("Tekniikkavinkki"), text: $tip, axis: .vertical)
                         .lineLimit(2...4)
                 }
 
                 if let ex = existing {
                     Section {
                         if isBuiltIn && personal.isOverriddenBuiltIn(ex.id) {
-                            Button("Palauta alkuperäiseksi") {
+                            Button(L("Palauta alkuperäiseksi")) {
                                 personal.resetBuiltInExercise(ex.id)
                                 dismiss()
                             }
                             .foregroundStyle(CaliTheme.todayBlue)
                         }
                         if isBuiltIn {
-                            Button("Piilota liike", role: .destructive) {
+                            Button(L("Piilota liike"), role: .destructive) {
                                 personal.hideExercise(ex.id)
                                 dismiss()
                             }
                         } else {
-                            Button("Poista oma liike", role: .destructive) {
+                            Button(L("Poista oma liike"), role: .destructive) {
                                 personal.deleteCustomExercise(ex.id)
                                 dismiss()
                             }
@@ -1906,11 +1906,11 @@ struct AtlasExerciseEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Peruuta") { dismiss() }
+                    Button(L("Peruuta")) { dismiss() }
                         .foregroundStyle(CaliTheme.fgDim)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Tallenna") { save() }
+                    Button(L("Tallenna")) { save() }
                         .fontWeight(.bold)
                         .foregroundStyle(CaliTheme.gold)
                         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -2271,6 +2271,11 @@ struct ExerciseMotionView: View {
         CGPoint(x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t))
     }
 
+    private func smoothstep(_ u: CGFloat) -> CGFloat {
+        let c = max(0, min(1, u))
+        return c * c * (3 - 2 * c)
+    }
+
     private func solveIK(root: CGPoint, target: CGPoint, l1: CGFloat, l2: CGFloat, bendSign: CGFloat) -> CGPoint {
         let dx = target.x - root.x
         let dy = target.y - root.y
@@ -2280,6 +2285,15 @@ struct ExerciseMotionView: View {
         let cosA = max(-1.0, min(1.0, (l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist)))
         let angle = baseAngle + bendSign * acos(cosA)
         return CGPoint(x: root.x + cos(angle) * l1, y: root.y + sin(angle) * l1)
+    }
+
+    private func spineHead(sh: CGPoint, hip: CGPoint, dist: CGFloat = 15.0) -> (CGPoint, CGFloat) {
+        let dx = sh.x - hip.x
+        let dy = sh.y - hip.y
+        let len = max(1.0, hypot(dx, dy))
+        let pt = CGPoint(x: sh.x + (dx / len) * dist, y: sh.y + (dy / len) * dist)
+        let angDeg = atan2(dy, dx) * 180.0 / .pi + 90.0
+        return (pt, angDeg)
     }
 
     var body: some View {
@@ -2387,7 +2401,7 @@ struct ExerciseMotionView: View {
 
                     let pL = pt(handL.x, handL.y)
                     let pR = pt(handR.x, handR.y)
-                    let topY = pL.y - 84 * sc
+                    let topY = pL.y - 80 * sc
                     let apexY = lerp(topY, (floorY + 3) * sc, (s + 1.0) * 0.5)
                     let midX = (pL.x + pR.x) * 0.5
                     let spread: CGFloat = (crossed ? 26 : 44) * sc
@@ -2403,24 +2417,24 @@ struct ExerciseMotionView: View {
                     ctx.stroke(rope, with: .color(goldAccent.opacity(ropeAlpha)), style: StrokeStyle(lineWidth: behindPass ? 1.8 : 2.5, lineCap: .round))
                 }
 
-                // MARK: - 17 Authentic Kivimies Exercise Animations
+                // MARK: - 17 Authentic Natural Kivimies Exercise Animations
 
                 switch kind {
                 case .pullUp:
-                    let barY: CGFloat = 25
+                    let barY: CGFloat = 24
                     horizontalLine(barY, from: 0.14, to: 0.86, color: equipColor, width: 4.0)
-                    let lift = smooth * 47
-                    let headPt = CGPoint(x: 0, y: 82 - lift)
-                    let shC = CGPoint(x: 0, y: headPt.y + 17)
-                    let hipC = CGPoint(x: 0, y: headPt.y + 61)
+                    let lift = smooth * 38
+                    let headPt = CGPoint(x: 0, y: 66 - lift)
+                    let shC = CGPoint(x: 0, y: headPt.y + 16)
+                    let hipC = CGPoint(x: 0, y: headPt.y + 60)
                     let shL = CGPoint(x: -17, y: shC.y)
                     let shR = CGPoint(x: 17, y: shC.y)
                     let hipL = CGPoint(x: -9, y: hipC.y)
                     let hipR = CGPoint(x: 9, y: hipC.y)
-                    let handL = CGPoint(x: -30, y: barY + 2)
-                    let handR = CGPoint(x: 30, y: barY + 2)
-                    let elbL = solveIK(root: shL, target: handL, l1: 26, l2: 26, bendSign: -1)
-                    let elbR = solveIK(root: shR, target: handR, l1: 26, l2: 26, bendSign: 1)
+                    let handL = CGPoint(x: -28, y: barY + 2)
+                    let handR = CGPoint(x: 28, y: barY + 2)
+                    let elbL = solveIK(root: shL, target: handL, l1: 29, l2: 29, bendSign: -1)
+                    let elbR = solveIK(root: shR, target: handR, l1: 29, l2: 29, bendSign: 1)
                     let kneeL = CGPoint(x: -11, y: hipC.y + 28)
                     let kneeR = CGPoint(x: 11, y: hipC.y + 28)
                     let footL = CGPoint(x: -5, y: kneeL.y + 24)
@@ -2435,11 +2449,11 @@ struct ExerciseMotionView: View {
                     drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm)
                     drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm, flipX: true)
                     drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm, flipX: true)
-                    drawHead(spHeadF, at: pt(headPt.x, headPt.y + 2), height: 26 * sc)
+                    drawHead(spHeadF, at: pt(headPt.x, headPt.y + 2), height: 25 * sc)
 
                 case .dip:
-                    let barY: CGFloat = 100
-                    let fl: CGFloat = 178
+                    let barY: CGFloat = 96
+                    let fl: CGFloat = 180
                     horizontalLine(fl)
                     var bars = Path()
                     bars.move(to: pt(-48, barY)); bars.addLine(to: pt(48, barY))
@@ -2447,65 +2461,68 @@ struct ExerciseMotionView: View {
                     bars.move(to: pt(42, barY)); bars.addLine(to: pt(42, fl))
                     ctx.stroke(bars, with: .color(equipColor), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
 
-                    let drop = smooth * 24
+                    let drop = smooth * 22
                     let lean = smooth * 9
                     let hand = CGPoint(x: 4, y: barY)
-                    let sh = CGPoint(x: 10 + lean, y: barY - 38 + drop)
-                    let hip = CGPoint(x: -2, y: sh.y + 44)
-                    let knee = CGPoint(x: hip.x + 13, y: hip.y + 24)
+                    let sh = CGPoint(x: 8 + lean, y: barY - 38 + drop)
+                    let hip = CGPoint(x: -2, y: sh.y + 42)
+                    let knee = CGPoint(x: hip.x + 12, y: hip.y + 22)
                     let foot = CGPoint(x: knee.x - 18, y: knee.y + 18)
-                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 24, bendSign: 1)
+                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 23, bendSign: 1)
+                    let (headPos, headAng) = spineHead(sh: sh, hip: hip, dist: 15)
 
-                    // Far arm & far leg (dimmed for 3D depth)
-                    drawBone(spUArm, from: pt(sh.x - 5, sh.y), to: pt(elb.x - 6, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.92, far: true)
-                    drawBone(spFArm, from: pt(elb.x - 6, elb.y), to: pt(hand.x - 6, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.92, far: true)
-                    drawBone(spThigh, from: pt(hip.x - 4, hip.y), to: pt(knee.x - 4, knee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.92, far: true)
-                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.92, far: true)
-                    // Near leg, torso, head, near arm
+                    drawBone(spUArm, from: pt(sh.x - 5, sh.y), to: pt(elb.x - 6, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.90, far: true)
+                    drawBone(spFArm, from: pt(elb.x - 6, elb.y), to: pt(hand.x - 6, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.90, far: true)
+                    drawBone(spThigh, from: pt(hip.x - 4, hip.y), to: pt(knee.x - 4, knee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
                     drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
                     drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
                     drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
-                    drawHead(spHeadS, at: pt(sh.x + 8, sh.y - 14), height: 26 * sc, angleDeg: 12)
+                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 25 * sc, angleDeg: headAng * 0.7)
                     drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
                     drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm)
 
                 case .pikePushUp:
                     let fl: CGFloat = 168
                     horizontalLine(fl)
-                    let drop = smooth * 25
+                    let drop = smooth * 24
                     let hand = CGPoint(x: 36, y: fl - 4)
-                    let foot = CGPoint(x: -50, y: fl - 6)
-                    let hip = CGPoint(x: -8 + smooth * 4, y: fl - 80 + drop * 0.18)
-                    let sh = CGPoint(x: 26 + smooth * 8, y: fl - 44 + drop)
+                    let foot = CGPoint(x: -48, y: fl - 6)
+                    let hip = CGPoint(x: -8 + smooth * 4, y: fl - 82 + drop * 0.15)
+                    let sh = CGPoint(x: 26 + smooth * 7, y: fl - 44 + drop)
                     let knee = lerpPt(hip, foot, 0.52)
                     let elb = solveIK(root: sh, target: hand, l1: 24, l2: 24, bendSign: 1)
+                    let (headPos, headAng) = spineHead(sh: sh, hip: hip, dist: 15)
 
-                    drawBone(spThigh, from: pt(hip.x - 4, hip.y), to: pt(knee.x - 4, knee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.92, far: true)
-                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.92, far: true)
+                    drawBone(spThigh, from: pt(hip.x - 4, hip.y), to: pt(knee.x - 4, knee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
                     drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
                     drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
-                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: true)
-                    drawHead(spHeadS, at: pt(sh.x + 11, sh.y + 12), height: 24 * sc, angleDeg: 118)
+                    // Prone pike: flipX=false aligns chest toward floor & knees!
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: false)
+                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 24 * sc, angleDeg: headAng)
                     drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
                     drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm)
 
                 case .pushUp:
                     let fl: CGFloat = 160
                     horizontalLine(fl)
-                    let drop = smooth * 25
-                    let foot = CGPoint(x: -62, y: fl - 6)
-                    let hand = CGPoint(x: 42, y: fl - 3)
-                    let sh = CGPoint(x: 38, y: fl - 44 + drop)
+                    let drop = smooth * 24
+                    let foot = CGPoint(x: -60, y: fl - 6)
+                    let hand = CGPoint(x: 40, y: fl - 4)
+                    let sh = CGPoint(x: 36, y: fl - 44 + drop)
                     let hip = lerpPt(foot, sh, 0.54)
                     let knee = lerpPt(foot, hip, 0.50)
                     let elb = solveIK(root: sh, target: hand, l1: 23, l2: 24, bendSign: 1)
+                    let (headPos, headAng) = spineHead(sh: sh, hip: hip, dist: 16)
 
                     drawBone(spThigh, from: pt(hip.x, hip.y - 2), to: pt(knee.x, knee.y - 3), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
                     drawBone(spCalfS, from: pt(knee.x, knee.y - 3), to: pt(foot.x + 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
                     drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
                     drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
-                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: true)
-                    drawHead(spHeadS, at: pt(sh.x + 17, sh.y - 3), height: 25 * sc, angleDeg: 72)
+                    // Prone plank: flipX=false aligns chest cleanly toward floor!
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: false)
+                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 24 * sc, angleDeg: headAng * 0.85)
                     drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
                     drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm)
 
@@ -2534,8 +2551,11 @@ struct ExerciseMotionView: View {
 
                     let elbL = CGPoint(x: shL.x - 5, y: shL.y + 25)
                     let elbR = CGPoint(x: shR.x + 5, y: shR.y + 25)
-                    let handL = CGPoint(x: elbL.x - 3, y: lerp(elbL.y + 24, shL.y + 6, curlL))
-                    let handR = CGPoint(x: elbR.x + 3, y: lerp(elbR.y + 24, shR.y + 6, curlR))
+                    // Constant-length smooth forearm arc (never collapses at 90 degrees!)
+                    let angL = curlL * .pi * 0.78
+                    let angR = curlR * .pi * 0.78
+                    let handL = CGPoint(x: elbL.x - sin(angL) * 11 - 2, y: elbL.y + cos(angL) * 23)
+                    let handR = CGPoint(x: elbR.x + sin(angR) * 11 + 2, y: elbR.y + cos(angR) * 23)
 
                     func dumbbell(_ pos: CGPoint) {
                         let p = pt(pos.x, pos.y)
@@ -2544,12 +2564,12 @@ struct ExerciseMotionView: View {
                         ctx.stroke(db, with: .color(Color.black.opacity(0.85)), lineWidth: 1.0)
                     }
 
-                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.96)
-                    drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm * 0.96)
+                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.95)
+                    drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm * 0.95)
                     dumbbell(handL)
 
-                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.96, flipX: true)
-                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm * 0.96, flipX: true)
+                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.95, flipX: true)
+                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm * 0.95, flipX: true)
                     dumbbell(handR)
 
                     drawHead(spHeadF, at: pt(headPt.x, headPt.y + 2), height: 26 * sc)
@@ -2557,7 +2577,7 @@ struct ExerciseMotionView: View {
                 case .ringRow:
                     let fl: CGFloat = 168
                     horizontalLine(fl)
-                    let pull = smooth * 30
+                    let pull = smooth * 28
                     let ringPos = CGPoint(x: 22, y: 82)
                     var strap = Path()
                     strap.move(to: pt(ringPos.x, 8))
@@ -2567,17 +2587,19 @@ struct ExerciseMotionView: View {
                     ctx.stroke(Path(ellipseIn: CGRect(x: rp.x - 6 * sc, y: rp.y - 6 * sc, width: 12 * sc, height: 12 * sc)), with: .color(goldAccent.opacity(0.85)), lineWidth: 2.2)
 
                     let foot = CGPoint(x: -58, y: fl - 6)
-                    let sh = CGPoint(x: 20, y: fl - 36 - pull)
+                    let sh = CGPoint(x: 20, y: fl - 38 - pull)
                     let hip = lerpPt(foot, sh, 0.54)
                     let knee = lerpPt(foot, hip, 0.50)
-                    let elb = solveIK(root: sh, target: ringPos, l1: 23, l2: 24, bendSign: 1)
+                    let elb = solveIK(root: sh, target: ringPos, l1: 24, l2: 24, bendSign: -1)
+                    let (headPos, _) = spineHead(sh: sh, hip: hip, dist: 15)
 
                     drawBone(spThigh, from: pt(hip.x, hip.y - 3), to: pt(knee.x, knee.y - 3), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
                     drawBone(spCalfS, from: pt(knee.x, knee.y - 3), to: pt(foot.x + 3, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, flipX: true, far: true)
                     drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
                     drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS, flipX: true)
-                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
-                    drawHead(spHeadS, at: pt(sh.x + 17, sh.y + 1), height: 24 * sc, angleDeg: -58)
+                    // Supine ring row: flipX=true puts chest facing UP toward rings!
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: true)
+                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 24 * sc, angleDeg: -55, flipX: true)
                     drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
                     drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(ringPos.x, ringPos.y), anchorA: faA, anchorB: faB, width: wFArm)
 
@@ -2615,8 +2637,8 @@ struct ExerciseMotionView: View {
                     horizontalLine(barY, from: 0.18, to: 0.82, color: equipColor, width: 4.0)
                     let hand = CGPoint(x: -14, y: barY + 2)
                     let sh = CGPoint(x: -14, y: barY + 42)
-                    let hip = CGPoint(x: -12 - smooth * 4, y: sh.y + 44)
-                    let angle = smooth * (.pi * 0.64)
+                    let hip = CGPoint(x: -12 - smooth * 3, y: sh.y + 44)
+                    let angle = smooth * (.pi * 0.56)
                     let legLen: CGFloat = 58
                     let knee = CGPoint(x: hip.x + sin(angle) * (legLen * 0.52), y: hip.y + cos(angle) * (legLen * 0.52))
                     let foot = CGPoint(x: hip.x + sin(angle) * legLen, y: hip.y + cos(angle) * legLen)
@@ -2627,7 +2649,7 @@ struct ExerciseMotionView: View {
                     drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
                     drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
                     drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
-                    drawHead(spHeadS, at: pt(sh.x + 6, sh.y - 11), height: 24 * sc)
+                    drawHead(spHeadS, at: pt(sh.x + 5, sh.y - 12), height: 24 * sc)
                     drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
                     drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
 
@@ -2674,48 +2696,55 @@ struct ExerciseMotionView: View {
                     drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.90)
 
                 case .burpee:
-                    let fl: CGFloat = 170
+                    let fl: CGFloat = 172
                     horizontalLine(fl)
                     let cycle = CGFloat((t / 2.8).truncatingRemainder(dividingBy: 1.0))
 
-                    let sFoot = CGPoint(x: 0, y: fl - 6), sKnee = CGPoint(x: 4, y: fl - 36), sHip = CGPoint(x: 0, y: fl - 68), sSh = CGPoint(x: 2, y: fl - 110), sHand = CGPoint(x: 4, y: fl - 148)
-                    let cFoot = CGPoint(x: -10, y: fl - 6), cKnee = CGPoint(x: 10, y: fl - 26), cHip = CGPoint(x: -18, y: fl - 34), cSh = CGPoint(x: 16, y: fl - 42), cHand = CGPoint(x: 24, y: fl - 4)
-                    let pFoot = CGPoint(x: -60, y: fl - 6), pKnee = CGPoint(x: -32, y: fl - 10), pHip = CGPoint(x: -4, y: fl - 16), pSh = CGPoint(x: 36, y: fl - 24), pHand = CGPoint(x: 40, y: fl - 4)
-                    let jOff: CGFloat = 22
-                    let jFoot = CGPoint(x: 0, y: fl - 6 - jOff), jKnee = CGPoint(x: 2, y: fl - 36 - jOff), jHip = CGPoint(x: 0, y: fl - 68 - jOff), jSh = CGPoint(x: 2, y: fl - 110 - jOff), jHand = CGPoint(x: 4, y: fl - 150 - jOff)
+                    // Consistent right-facing keyframes with natural segment lengths & zero flip pops
+                    let sFoot = CGPoint(x: -4, y: fl - 6),  sHip = CGPoint(x: -4, y: fl - 66),  sSh = CGPoint(x: 0, y: fl - 108),  sHand = CGPoint(x: 6, y: fl - 66)
+                    let cFoot = CGPoint(x: -12, y: fl - 6), cHip = CGPoint(x: -26, y: fl - 34), cSh = CGPoint(x: 10, y: fl - 54),  cHand = CGPoint(x: 24, y: fl - 8)
+                    let pFoot = CGPoint(x: -60, y: fl - 6), pHip = CGPoint(x: -8, y: fl - 26),  pSh = CGPoint(x: 34, y: fl - 34),  pHand = CGPoint(x: 38, y: fl - 6)
+                    let jOff: CGFloat = 18
+                    let jFoot = CGPoint(x: -4, y: fl - 6 - jOff), jHip = CGPoint(x: -4, y: fl - 66 - jOff), jSh = CGPoint(x: 0, y: fl - 108 - jOff), jHand = CGPoint(x: 6, y: fl - 148 - jOff)
 
-                    let foot, knee, hip, sh, hand: CGPoint
-                    if cycle < 0.22 {
-                        let u = cycle / 0.22
-                        foot = lerpPt(sFoot, cFoot, u); knee = lerpPt(sKnee, cKnee, u)
-                        hip = lerpPt(sHip, cHip, u); sh = lerpPt(sSh, cSh, u); hand = lerpPt(sHand, cHand, u)
+                    let foot, hip, sh, hand: CGPoint
+                    let plankBlend: CGFloat
+                    if cycle < 0.20 {
+                        let u = smoothstep(cycle / 0.20)
+                        foot = lerpPt(sFoot, cFoot, u); hip = lerpPt(sHip, cHip, u); sh = lerpPt(sSh, cSh, u); hand = lerpPt(sHand, cHand, u)
+                        plankBlend = 0
                     } else if cycle < 0.48 {
-                        let u = (cycle - 0.22) / 0.26
-                        foot = lerpPt(cFoot, pFoot, u); knee = lerpPt(cKnee, pKnee, u)
-                        hip = lerpPt(cHip, pHip, u); sh = lerpPt(cSh, pSh, u); hand = lerpPt(cHand, pHand, u)
+                        let u = smoothstep((cycle - 0.20) / 0.28)
+                        foot = lerpPt(cFoot, pFoot, u); hip = lerpPt(cHip, pHip, u); sh = lerpPt(cSh, pSh, u); hand = lerpPt(cHand, pHand, u)
+                        plankBlend = u
                     } else if cycle < 0.72 {
-                        let u = (cycle - 0.48) / 0.24
-                        foot = lerpPt(pFoot, cFoot, u); knee = lerpPt(pKnee, cKnee, u)
-                        hip = lerpPt(pHip, cHip, u); sh = lerpPt(pSh, cSh, u); hand = lerpPt(pHand, cHand, u)
+                        let u = smoothstep((cycle - 0.48) / 0.24)
+                        foot = lerpPt(pFoot, cFoot, u); hip = lerpPt(pHip, cHip, u); sh = lerpPt(pSh, cSh, u); hand = lerpPt(pHand, cHand, u)
+                        plankBlend = 1 - u
                     } else if cycle < 0.88 {
-                        let u = (cycle - 0.72) / 0.16
-                        foot = lerpPt(cFoot, jFoot, u); knee = lerpPt(cKnee, jKnee, u)
-                        hip = lerpPt(cHip, jHip, u); sh = lerpPt(cSh, jSh, u); hand = lerpPt(cHand, jHand, u)
+                        let u = smoothstep((cycle - 0.72) / 0.16)
+                        foot = lerpPt(cFoot, jFoot, u); hip = lerpPt(cHip, jHip, u); sh = lerpPt(cSh, jSh, u); hand = lerpPt(cHand, jHand, u)
+                        plankBlend = 0
                     } else {
-                        let u = (cycle - 0.88) / 0.12
-                        foot = lerpPt(jFoot, sFoot, u); knee = lerpPt(jKnee, sKnee, u)
-                        hip = lerpPt(jHip, sHip, u); sh = lerpPt(jSh, sSh, u); hand = lerpPt(jHand, sHand, u)
+                        let u = smoothstep((cycle - 0.88) / 0.12)
+                        foot = lerpPt(jFoot, sFoot, u); hip = lerpPt(jHip, sHip, u); sh = lerpPt(jSh, sSh, u); hand = lerpPt(jHand, sHand, u)
+                        plankBlend = 0
                     }
-                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 24, bendSign: 1)
-                    let isProne = cycle >= 0.22 && cycle < 0.72
 
+                    let ikKnee = solveIK(root: hip, target: foot, l1: 31, l2: 31, bendSign: -1)
+                    let straightKnee = lerpPt(hip, foot, 0.50)
+                    let knee = lerpPt(ikKnee, straightKnee, plankBlend)
+                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 23, bendSign: cycle < 0.74 ? 1 : -1)
+                    let (headPos, headAng) = spineHead(sh: sh, hip: hip, dist: 15)
+
+                    drawBone(spThigh, from: pt(hip.x - 3, hip.y - 2), to: pt(knee.x - 3, knee.y - 2), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 3, knee.y - 2), to: pt(foot.x - 3, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
                     drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
                     drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
-                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: isProne)
-                    let headPos = isProne ? CGPoint(x: sh.x + 15, y: sh.y - 5) : CGPoint(x: sh.x + 2, y: sh.y - 15)
-                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 24 * sc, angleDeg: isProne ? 68 : 0)
-                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
-                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: false)
+                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 24 * sc, angleDeg: headAng * 0.82)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.92)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.92)
 
                 case .mobility:
                     let fl: CGFloat = 174
@@ -2734,9 +2763,9 @@ struct ExerciseMotionView: View {
                     let kneeL = solveIK(root: hipL, target: footL, l1: 31, l2: 31, bendSign: 1)
                     let kneeR = solveIK(root: hipR, target: footR, l1: 31, l2: 31, bendSign: -1)
 
-                    let reach = (1.0 - depth * 0.25)
-                    let handL = CGPoint(x: shL.x - 14 - depth * 8, y: shL.y - 36 * reach)
-                    let handR = CGPoint(x: shR.x + 14 + depth * 8, y: shR.y - 36 * reach)
+                    let reach = (1.0 - depth * 0.22)
+                    let handL = CGPoint(x: shL.x - 14 - depth * 6, y: shL.y - 34 * reach)
+                    let handR = CGPoint(x: shR.x + 14 + depth * 6, y: shR.y - 34 * reach)
                     let elbL = lerpPt(shL, handL, 0.5)
                     let elbR = lerpPt(shR, handR, 0.5)
 
@@ -2760,7 +2789,7 @@ struct ExerciseMotionView: View {
                     let hopPhase: CGFloat = (kind == .jumpRopeDouble)
                         ? max(0, CGFloat(sin(t * speed * 0.5)))
                         : max(0, CGFloat(sin(ropeAngle)))
-                    let hopHeight: CGFloat = (kind == .jumpRopeDouble) ? 24 : (kind == .jumpRopeHighKnees ? 15 : 13)
+                    let hopHeight: CGFloat = (kind == .jumpRopeDouble) ? 22 : (kind == .jumpRopeHighKnees ? 14 : 12)
                     let lift = hopPhase * hopHeight
 
                     let boxerShift: CGFloat = (kind == .jumpRopeBoxer) ? CGFloat(sin(t * speed * 0.5)) * 7 : 0
@@ -2780,11 +2809,11 @@ struct ExerciseMotionView: View {
                     let elbL = CGPoint(x: shL.x - 7, y: shL.y + 23)
                     let elbR = CGPoint(x: shR.x + 7, y: shR.y + 23)
                     let handL = CGPoint(
-                        x: lerp(shL.x - 22, shR.x + 6, crossAmt) + wristSpinX,
+                        x: lerp(shL.x - 21, shR.x + 6, crossAmt) + wristSpinX,
                         y: shL.y + 35 + wristSpinY
                     )
                     let handR = CGPoint(
-                        x: lerp(shR.x + 22, shL.x - 6, crossAmt) - wristSpinX,
+                        x: lerp(shR.x + 21, shL.x - 6, crossAmt) - wristSpinX,
                         y: shR.y + 35 + wristSpinY
                     )
 
@@ -2793,8 +2822,8 @@ struct ExerciseMotionView: View {
                     let kneeL, kneeR, footL, footR: CGPoint
                     if kind == .jumpRopeHighKnees {
                         let hk = CGFloat(sin(t * speed * 0.5))
-                        let liftL = max(0, hk) * 30
-                        let liftR = max(0, -hk) * 30
+                        let liftL = max(0, hk) * 28
+                        let liftR = max(0, -hk) * 28
                         kneeL = CGPoint(x: hipL.x - 2, y: hipL.y + 28 - liftL)
                         kneeR = CGPoint(x: hipR.x + 2, y: hipR.y + 28 - liftR)
                         footL = CGPoint(x: hipL.x - 2, y: min(fl - 6, kneeL.y + 28 - liftL * 0.25))

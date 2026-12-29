@@ -615,7 +615,7 @@ struct TimerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Picker("Tila", selection: $timer.mode) {
+                Picker(L("Tila"), selection: $timer.mode) {
                     ForEach(personal.visibleTimerModes, id: \.self) { m in
                         Text(lang.t(m.rawValue)).tag(m)
                     }
@@ -822,11 +822,11 @@ struct TimerView: View {
                     Text("s").font(.caption2).foregroundStyle(CaliTheme.fgDim)
                 }
                 HStack(spacing: 8) {
-                    Button("Aseta") {
+                    Button(L("Aseta")) {
                         timer.selectPreset(TimeInterval(readCustomSeconds()))
                     }
                     .buttonStyle(CaliPillButtonStyle(primary: true))
-                    Button("+ Pikavalinta") {
+                    Button(L("+ Pikavalinta")) {
                         timer.saveCustomPreset(readCustomSeconds())
                     }
                     .buttonStyle(CaliPillButtonStyle())
@@ -841,7 +841,7 @@ struct TimerView: View {
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
                 if timer.completedSets > 0 {
-                    Button("Nollaa") { timer.resetCompletedSets() }
+                    Button(L("Nollaa")) { timer.resetCompletedSets() }
                         .buttonStyle(CaliPillButtonStyle())
                 }
             }
@@ -854,7 +854,7 @@ struct TimerView: View {
     private var holdControls: some View {
         VStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 9) {
-                Text("TAVOITEAIKA / HÄLYTYS PIDOSSA (VALINNAINEN)")
+                Text(L("TAVOITEAIKA / HÄLYTYS PIDOSSA (VALINNAINEN)"))
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
 
@@ -883,7 +883,7 @@ struct TimerView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     Text("s").font(.caption2).foregroundStyle(CaliTheme.fgDim)
 
-                    Button("Aseta") {
+                    Button(L("Aseta")) {
                         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                         applyHoldTargetFromInputs()
                     }
@@ -900,7 +900,7 @@ struct TimerView: View {
                         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                         timer.setHoldTarget(60)
                     }.buttonStyle(CaliPillButtonStyle())
-                    Button("Pois") {
+                    Button(L("Pois")) {
                         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                         timer.setHoldTarget(0)
                     }.buttonStyle(CaliPillButtonStyle())
@@ -915,7 +915,7 @@ struct TimerView: View {
             }
             .caliGlassCard(padding: 13)
 
-            Button("+ Kirjaa kierros / pito") { timer.recordLap() }
+            Button(L("+ Kirjaa kierros / pito")) { timer.recordLap() }
                 .buttonStyle(CaliPillButtonStyle(primary: true))
 
             if !timer.holdLaps.isEmpty {
@@ -951,7 +951,7 @@ struct TimerView: View {
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Työ (mm:ss)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                    Text(L("Työ (mm:ss)")).font(.caption2).foregroundStyle(CaliTheme.fgDim)
                     CaliKeypadTextField(
                         text: $intWorkText,
                         placeholder: "00:40",
@@ -965,7 +965,7 @@ struct TimerView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Lepo (mm:ss)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                    Text(L("Lepo (mm:ss)")).font(.caption2).foregroundStyle(CaliTheme.fgDim)
                     CaliKeypadTextField(
                         text: $intRestText,
                         placeholder: "00:20",
@@ -979,7 +979,7 @@ struct TimerView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Kierrokset").font(.caption2).foregroundStyle(CaliTheme.fgDim)
+                    Text(L("Kierrokset")).font(.caption2).foregroundStyle(CaliTheme.fgDim)
                     CaliKeypadTextField(
                         text: $intRoundsText,
                         placeholder: "6",
@@ -995,7 +995,7 @@ struct TimerView: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                Button("Aseta arvot") {
+                Button(L("Aseta arvot")) {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     applyIntervalFromInputs()
                 }

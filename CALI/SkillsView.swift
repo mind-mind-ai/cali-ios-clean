@@ -22,7 +22,7 @@ struct SkillsView: View {
             VStack(spacing: 12) {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("CALISTHENICS SKILL TREE")
+                        Text(L("CALISTHENICS SKILL TREE"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
                         Text(lang.t("Askel askeleelta kohti vaativimpia liikkeitä"))
@@ -59,7 +59,7 @@ struct SkillsView: View {
                 }
 
                 if filteredSkills.isEmpty {
-                    Text("Ei taitotavoitteita tässä kategoriassa. Lisää oma tavoite yltä!")
+                    Text(L("Ei taitotavoitteita tässä kategoriassa. Lisää oma tavoite yltä!"))
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                         .padding(.top, 16)
@@ -101,7 +101,7 @@ struct SkillsView: View {
                                 HStack {
                                     Text(label).font(.caption).foregroundStyle(CaliTheme.fg)
                                     Spacer()
-                                    Button("Näytä") {
+                                    Button(L("Näytä")) {
                                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                         personal.unhideSkill(skId)
                                     }
@@ -170,7 +170,7 @@ struct SkillsView: View {
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
-                Button("Muokkaa") {
+                Button(L("Muokkaa")) {
                     editingSkill = skill
                 }
                 .buttonStyle(CaliPillButtonStyle())
@@ -321,14 +321,14 @@ struct SkillEditorSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("TAITOTAVOITE")
+                        Text(L("TAITOTAVOITE"))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(CaliTheme.fgDim)
 
                         TextField("Liikkeen nimi (esim. Dragon Flag)", text: $name)
                             .padding(10).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
 
-                        Picker("Kategoria", selection: $category) {
+                        Picker(L("Kategoria"), selection: $category) {
                             Text("Push").tag("push")
                             Text("Pull").tag("pull")
                             Text("Leg").tag("leg")
@@ -346,7 +346,7 @@ struct SkillEditorSheet: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("PORTAAT (JÄRJESTYS, TAVOITE & VINKKI)")
+                            Text(L("PORTAAT (JÄRJESTYS, TAVOITE & VINKKI)"))
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(CaliTheme.fgDim)
                             Spacer()
@@ -360,7 +360,7 @@ struct SkillEditorSheet: View {
                                 Label("Valitse liike", systemImage: "list.bullet")
                             }
                             .buttonStyle(CaliPillButtonStyle())
-                            Button("+ Lisää porras") {
+                            Button(L("+ Lisää porras")) {
                                 guard steps.count < 20 else { return }
                                 steps.append(DraftSkillStep(title: "", target: "3 × 8", tip: "", done: false, best: "", doneAt: ""))
                             }
@@ -380,7 +380,7 @@ struct SkillEditorSheet: View {
                                         .font(.subheadline)
                                         .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
 
-                                    TextField("Tavoite", text: $step.target)
+                                    TextField(L("Tavoite"), text: $step.target)
                                         .font(.caption)
                                         .frame(width: 82)
                                         .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
@@ -429,7 +429,7 @@ struct SkillEditorSheet: View {
                         Button(role: .destructive) {
                             confirmDelete = true
                         } label: {
-                            Text("Poista tavoite")
+                            Text(L("Poista tavoite"))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                         }
@@ -442,7 +442,7 @@ struct SkillEditorSheet: View {
             .navigationTitle(existingSkill == nil ? "Uusi taitotavoite" : "Muokkaa taitotavoitetta")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existingSkill == nil ? "Luo" : "Tallenna") { saveSkill() }
                         .fontWeight(.semibold)
@@ -450,8 +450,8 @@ struct SkillEditorSheet: View {
                 }
             }
             .alert("Poistetaanko taitotavoite?", isPresented: $confirmDelete) {
-                Button("Poista", role: .destructive) { deleteSkill() }
-                Button("Peruuta", role: .cancel) {}
+                Button(L("Poista"), role: .destructive) { deleteSkill() }
+                Button(L("Peruuta"), role: .cancel) {}
             } message: {
                 Text("Tavoite ja kaikki sen portaat poistetaan pysyvästi.")
             }

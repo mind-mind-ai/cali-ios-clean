@@ -39,26 +39,11 @@ struct MediaGuideView: View {
     @State private var cmpRightId: String = ""
 
     private let tags = ["Kunto", "Rinta", "Selkä", "Jalka", "Skill", "Muu"]
-    private let poseItems: [(String, String)] = [
-        ("pose-hero", "Asenne & Fokus"),
-        ("pose-atlas", "Anatomia & Lihakset"),
-        ("pose-workout", "Voima & Treeni"),
-        ("pose-push", "Työntö & Push"),
-        ("pose-legs", "Jalat & Kyykky"),
-        ("pose-lsit", "Renkaat · L-Sit"),
-        ("pose-handstand", "Käsilläseisonta"),
-        ("pose-skills", "Taitotreeni"),
-        ("pose-flex", "Kädet & Veto"),
-        ("pose-power", "Huipputeho & PR"),
-        ("pose-fire", "Kasvu & Analytiikka"),
-        ("pose-stretch", "Liikkuvuus"),
-        ("pose-recovery", "Palautuminen")
-    ]
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                Picker("Osio", selection: $subTab) {
+                Picker(L("Osio"), selection: $subTab) {
                     ForEach(personal.visibleMediaSubTabs, id: \.self) { t in
                         Text(
                             t == .photos ? "📷 \(lang.t("Kuvat"))" :
@@ -106,17 +91,17 @@ struct MediaGuideView: View {
             PlanEditorSheet(section: sec)
                 .environmentObject(store)
         }
-        .alert("Poistetaanko kuva pysyvästi?", isPresented: Binding(
+        .alert(L("Poistetaanko kuva pysyvästi?"), isPresented: Binding(
             get: { deletingPhoto != nil },
             set: { if !$0 { deletingPhoto = nil } }
         )) {
-            Button("Poista", role: .destructive) {
+            Button(L("Poista"), role: .destructive) {
                 if let target = deletingPhoto {
                     store.deletePhoto(id: target.id)
                 }
                 deletingPhoto = nil
             }
-            Button("Peruuta", role: .cancel) { deletingPhoto = nil }
+            Button(L("Peruuta"), role: .cancel) { deletingPhoto = nil }
         } message: {
             Text("Kuva poistetaan pysyvästi tästä laitteesta.")
         }
@@ -164,12 +149,12 @@ struct MediaGuideView: View {
                 Text(lang.t("LISÄÄ KEHITYS- TAI TREENIKUVA"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
-                Text("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti tälle laitteelle.")
+                Text(L("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti tälle laitteelle."))
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
 
                 HStack(spacing: 8) {
-                    Picker("Kategoria", selection: $photoTag) {
+                    Picker(L("Kategoria"), selection: $photoTag) {
                         ForEach(tags, id: \.self) { Text($0).tag($0) }
                     }
                     .pickerStyle(.menu)
@@ -220,7 +205,7 @@ struct MediaGuideView: View {
             }
 
             if store.state.photos.isEmpty {
-                Text("Ei vielä kuvia. Ota ensimmäinen kehityskuva yltä!")
+                Text(L("Ei vielä kuvia. Ota ensimmäinen kehityskuva yltä!"))
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
                     .padding(.top, 14)
@@ -239,7 +224,7 @@ struct MediaGuideView: View {
                                     .background(CaliTheme.color(for: .skill).opacity(0.15))
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
                                 Spacer()
-                                Button("Muokkaa") { editingPhoto = p }
+                                Button(L("Muokkaa")) { editingPhoto = p }
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(CaliTheme.fg)
                                     .padding(.horizontal, 6).padding(.vertical, 3)
@@ -265,7 +250,7 @@ struct MediaGuideView: View {
                 }
             }
             } else {
-                Text("Kehityskuvat on piilotettu Oma näkymä -asetuksista.")
+                Text(L("Kehityskuvat on piilotettu Oma näkymä -asetuksista."))
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
                     .padding(.top, 14)
@@ -282,11 +267,11 @@ struct MediaGuideView: View {
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
             HStack(spacing: 8) {
-                Picker("Vasen", selection: $cmpLeftId) {
+                Picker(L("Vasen"), selection: $cmpLeftId) {
                     ForEach(store.state.photos) { p in Text("\(CaliDate.formatFi(p.date)) · \(p.tag)").tag(p.id) }
                 }.pickerStyle(.menu)
                 Spacer()
-                Picker("Oikea", selection: $cmpRightId) {
+                Picker(L("Oikea"), selection: $cmpRightId) {
                     ForEach(store.state.photos) { p in Text("\(CaliDate.formatFi(p.date)) · \(p.tag)").tag(p.id) }
                 }.pickerStyle(.menu)
             }
@@ -337,37 +322,55 @@ struct MediaGuideView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("PÄIVÄN RAVINTO-OHJE · \(CaliDate.formatFi(todayKey))")
+                        Text("\(lang.t("PÄIVÄN RAVINTO-OHJE")) · \(CaliDate.formatFi(todayKey))")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
-                        Text("Polttoaine kehitykselle & palautumiselle")
+                        Text(lang.t("Polttoaine kehitykselle & palautumiselle"))
                             .font(.headline)
                             .foregroundStyle(CaliTheme.fgStrong)
-                        Text("\(doneMeals) / \(meals.count) ateriaa")
-                            .font(.caption)
-                            .foregroundStyle(CaliTheme.fgDim)
+                        if !meals.isEmpty {
+                            Text("\(doneMeals) / \(meals.count) \(lang.t("ateriaa"))")
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.fgDim)
+                        }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 6) {
-                        Button("Muokkaa") { editingPlanSection = .meals }
+                        Button(lang.t("Muokkaa")) { editingPlanSection = .meals }
                             .buttonStyle(CaliPillButtonStyle())
-                        Image("pose-flex")
+                        Image("pose-recovery")
                             .resizable().scaledToFit()
                             .frame(width: 52, height: 52)
                     }
                 }
 
-                ProgressView(value: Double(doneMeals), total: Double(max(1, meals.count)))
-                    .tint(CaliTheme.doneCircle)
+                if meals.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(lang.t("Ei vielä omia aterioita. Lisää ja muokkaa oma ruokavaliosi napauttamalla alta."))
+                            .font(.caption)
+                            .foregroundStyle(CaliTheme.fgDim)
+                        Button {
+                            editingPlanSection = .meals
+                        } label: {
+                            Label(lang.t("+ Lisää ateria"), systemImage: "plus")
+                                .font(.caption.weight(.bold))
+                        }
+                        .buttonStyle(CaliPillButtonStyle(primary: true))
+                    }
+                    .padding(.top, 2)
+                } else {
+                    ProgressView(value: Double(doneMeals), total: Double(max(1, meals.count)))
+                        .tint(CaliTheme.doneCircle)
 
-                ForEach(meals) { meal in
-                    let isOn = log[meal.id] == true
-                    mealToggle(meal.title, meal.desc, isOn: isOn) { v in
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        store.mutate { s in
-                            var dayLog = s.nutritionLog[todayKey] ?? [:]
-                            dayLog[meal.id] = v
-                            s.nutritionLog[todayKey] = dayLog
+                    ForEach(meals) { meal in
+                        let isOn = log[meal.id] == true
+                        mealToggle(meal.title, meal.desc, isOn: isOn) { v in
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            store.mutate { s in
+                                var dayLog = s.nutritionLog[todayKey] ?? [:]
+                                dayLog[meal.id] = v
+                                s.nutritionLog[todayKey] = dayLog
+                            }
                         }
                     }
                 }
@@ -400,53 +403,27 @@ struct MediaGuideView: View {
                 if personal.isSectionVisible(.mediaGuideWeekly) { weeklySplitCard }
                 if personal.isSectionVisible(.mediaGuidePillars) { pillarsOverviewCard }
             }
-
-            // Pose Inspiration Strip (matches web!)
-            if personal.isSectionVisible(.mediaPoseGallery) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("TREENIMOTIVAATIO & MALLIPOSEERAUKSET")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(CaliTheme.fgDim)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(poseItems, id: \.0) { item in
-                            VStack(spacing: 6) {
-                                Image(item.0)
-                                    .resizable().scaledToFit()
-                                    .frame(width: 74, height: 84)
-                                Text(item.1)
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(CaliTheme.fg)
-                            }
-                            .padding(10)
-                            .background(CaliTheme.card2)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(CaliTheme.border, lineWidth: 1))
-                            .onTapGesture { zoomAssetName = item.0 }
-                        }
-                    }
-                }
-            }
-            .caliGlassCard()
-            }
         }
     }
 
     private var weeklySplitCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(lang.t("VIIKKO-OHJELMA & INTENSITEETTI (MA–SU)"))
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(CaliTheme.fgDim)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(lang.t("VIIKKO-OHJELMA & INTENSITEETTI (MA–SU)"))
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Text(lang.t("Rakenna oma viikkorytmisi"))
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.fg)
+                }
                 Spacer()
-                Button("Muokkaa") { editingPlanSection = .weekly }
+                Image("pose-workout")
+                    .resizable().scaledToFit()
+                    .frame(width: 52, height: 56)
+                Button(lang.t("Muokkaa")) { editingPlanSection = .weekly }
                     .buttonStyle(CaliPillButtonStyle())
             }
-            Image("weekly-plan")
-                .resizable().scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .opacity(0.88)
-                .onTapGesture { zoomAssetName = "weekly-plan" }
 
             ForEach(store.state.activeWeeklyPlan) { day in
                 planRow(day.code, day.title, day.detail, day.intensity)
@@ -457,20 +434,23 @@ struct MediaGuideView: View {
     }
 
     private var pillarsOverviewCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(lang.t("HARJOITTELUN 3 PILARIA & PERIAATTEET"))
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(CaliTheme.fgDim)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(lang.t("HARJOITTELUN 3 PILARIA & PERIAATTEET"))
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Text(lang.t("Voima, liikkuvuus & palautuminen"))
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.fg)
+                }
                 Spacer()
-                Button("Muokkaa") { editingPlanSection = .pillars }
+                Image("pose-power")
+                    .resizable().scaledToFit()
+                    .frame(width: 54, height: 54)
+                Button(lang.t("Muokkaa")) { editingPlanSection = .pillars }
                     .buttonStyle(CaliPillButtonStyle())
             }
-            Image("triad-plan")
-                .resizable().scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .opacity(0.88)
-                .onTapGesture { zoomAssetName = "triad-plan" }
 
             ForEach(Array(store.state.activePillars.enumerated()), id: \.offset) { idx, p in
                 pillarCard(p.head, p.body, CaliTheme.pillarAccent(for: p.cls, index: idx))
@@ -588,9 +568,9 @@ struct PhotoMetadataEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Tiedot") {
+                Section(L("Tiedot")) {
                     DatePicker("Päivämäärä", selection: $date, displayedComponents: .date)
-                    Picker("Kategoria", selection: $tag) {
+                    Picker(L("Kategoria"), selection: $tag) {
                         ForEach(tags, id: \.self) { Text($0).tag($0) }
                     }
                 }
@@ -600,12 +580,12 @@ struct PhotoMetadataEditorSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(CaliTheme.bg)
-            .navigationTitle("Muokkaa kuvan tietoja")
+            .navigationTitle(L("Muokkaa kuvan tietoja"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tallenna") {
+                    Button(L("Tallenna")) {
                         store.mutate { s in
                             if let idx = s.photos.firstIndex(where: { $0.id == photo.id }) {
                                 s.photos[idx].date = CaliDate.iso(date)
@@ -661,7 +641,7 @@ struct PlanEditorSheet: View {
                         pillarsEditor
                     }
 
-                    Button("Palauta oletus") {
+                    Button(L("Palauta oletus")) {
                         resetSection()
                         dismiss()
                     }
@@ -674,9 +654,9 @@ struct PlanEditorSheet: View {
             .navigationTitle(sheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tallenna") { saveSection(); dismiss() }.fontWeight(.semibold)
+                    Button(L("Tallenna")) { saveSection(); dismiss() }.fontWeight(.semibold)
                 }
             }
             .onAppear { loadDraft() }
@@ -687,9 +667,9 @@ struct PlanEditorSheet: View {
     private var mealsEditor: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("ATERIAT").font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
+                Text(L("ATERIAT")).font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                 Spacer()
-                Button("+ Lisää ateria") {
+                Button(L("+ Lisää ateria")) {
                     guard draftMeals.count < 10 else { return }
                     draftMeals.append(MealPlanItem(id: "meal-\(Int(Date().timeIntervalSince1970))", title: "🥗 Välipala", desc: ""))
                 }
@@ -699,17 +679,15 @@ struct PlanEditorSheet: View {
             ForEach($draftMeals) { $meal in
                 VStack(spacing: 6) {
                     HStack {
-                        TextField("Ateria", text: $meal.title)
+                        TextField(L("Ateria"), text: $meal.title)
                             .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
                         Button("×") {
-                            guard draftMeals.count > 1,
-                                  let cur = draftMeals.firstIndex(where: { $0.id == meal.id }) else { return }
+                            guard let cur = draftMeals.firstIndex(where: { $0.id == meal.id }) else { return }
                             draftMeals.remove(at: cur)
                         }
                         .buttonStyle(CaliPillButtonStyle())
-                        .disabled(draftMeals.count <= 1)
                     }
-                    TextField("Sisältö / ohje", text: $meal.desc)
+                    TextField(L("Sisältö / ohje"), text: $meal.desc)
                         .font(.caption)
                         .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
                 }
@@ -718,7 +696,7 @@ struct PlanEditorSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9))
             }
 
-            Text("RAVINTOVINKIT (YKSI PER RIVI)")
+            Text(L("RAVINTOVINKIT (YKSI PER RIVI)"))
                 .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                 .padding(.top, 4)
             TextEditor(text: $draftTipsText)
@@ -764,7 +742,7 @@ struct PlanEditorSheet: View {
         VStack(spacing: 10) {
             ForEach(Array(draftPillars.enumerated()), id: \.offset) { idx, _ in
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("Otsikko", text: $draftPillars[idx].head)
+                    TextField(L("Otsikko"), text: $draftPillars[idx].head)
                         .font(.subheadline.weight(.semibold))
                         .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
                     TextField("Kuvaus…", text: $draftPillars[idx].body, axis: .vertical)
@@ -802,12 +780,12 @@ struct PlanEditorSheet: View {
                     if t.isEmpty && d.isEmpty { return nil }
                     return MealPlanItem(id: m.id, title: String((t.isEmpty ? "Ateria" : t).prefix(40)), desc: String(d.prefix(220)))
                 }
-                if !cleanMeals.isEmpty { plan.meals = Array(cleanMeals.prefix(10)) }
+                plan.meals = Array(cleanMeals.prefix(10))
                 let tips = draftTipsText
                     .split(separator: "\n")
                     .map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100)) }
                     .filter { !$0.isEmpty }
-                plan.tips = tips.isEmpty ? CaliDefaults.nutriTips : Array(tips.prefix(12))
+                plan.tips = Array(tips.prefix(12))
             case .weekly:
                 plan.weekly = draftWeekly.enumerated().map { idx, d in
                     let fallback = CaliDefaults.weeklyPlan[min(idx, CaliDefaults.weeklyPlan.count - 1)]

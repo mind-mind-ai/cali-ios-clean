@@ -440,7 +440,7 @@ struct CalendarView: View {
             Button {
                 onStartGuidedWorkout(targetType, key)
             } label: {
-                Label("Avaa päivän treeni ajastimessa", systemImage: "play.circle")
+                Label(L("Avaa päivän treeni ajastimessa"), systemImage: "play.circle")
             }
             Button {
                 quickLog(key: key, type: rec)
@@ -450,7 +450,7 @@ struct CalendarView: View {
             Button {
                 quickLog(key: key, type: .rest)
             } label: {
-                Label("Merkitse Lepo", systemImage: "moon.zzz")
+                Label(L("Merkitse Lepo"), systemImage: "moon.zzz")
             }
             Button {
                 editingDateKey = key
@@ -461,7 +461,7 @@ struct CalendarView: View {
                 Button(role: .destructive) {
                     store.mutate { $0.days.removeValue(forKey: key) }
                 } label: {
-                    Label("Poista merkintä", systemImage: "trash")
+                    Label(L("Poista merkintä"), systemImage: "trash")
                 }
             }
         }
@@ -724,7 +724,7 @@ struct CalendarView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .onSubmit { addFocusNote() }
 
-                Button("Lisää") { addFocusNote() }
+                Button(L("Lisää")) { addFocusNote() }
                     .buttonStyle(CaliPillButtonStyle(primary: true))
             }
         }
@@ -904,7 +904,7 @@ struct MonthQuickJumpSheet: View {
 
                     // Quick jumps
                     HStack(spacing: 8) {
-                        Button("Tämä kuukausi") {
+                        Button(L("Tämä kuukausi")) {
                             let d = Date()
                             selectedYear = CaliDate.cal.component(.year, from: d)
                             selectedMonth = CaliDate.cal.component(.month, from: d)
@@ -926,11 +926,11 @@ struct MonthQuickJumpSheet: View {
                 .padding(16)
             }
             .background(CaliTheme.bg)
-            .navigationTitle("Siirry kuukauteen")
+            .navigationTitle(L("Siirry kuukauteen"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Sulje") { dismiss() }
+                    Button(L("Sulje")) { dismiss() }
                 }
             }
             .onAppear { pickerYear = selectedYear }
@@ -957,9 +957,9 @@ struct FocusNoteEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Kategoria") {
-                    Picker("Kategoria", selection: $category) {
-                        Text("Kaikki").tag("all")
+                Section(L("Kategoria")) {
+                    Picker(L("Kategoria"), selection: $category) {
+                        Text(L("Kaikki")).tag("all")
                         Text("Push").tag("push")
                         Text("Pull").tag("pull")
                         Text("Leg").tag("leg")
@@ -967,7 +967,7 @@ struct FocusNoteEditorSheet: View {
                         Text("Skill").tag("skill")
                     }
                 }
-                Section("Teksti") {
+                Section(L("Teksti")) {
                     TextEditor(text: $text)
                         .frame(minHeight: 90)
                 }
@@ -983,9 +983,9 @@ struct FocusNoteEditorSheet: View {
             .navigationTitle("Muokkaa muistilappua")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tallenna") {
+                    Button(L("Tallenna")) {
                         let clean = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
                         guard !clean.isEmpty else { return }
                         store.mutate { s in
@@ -1117,10 +1117,10 @@ struct DayEditorSheet: View {
                         VStack(alignment: .leading, spacing: 7) {
                             Text(lang.t("TREENIN TOTEUTUS"))
                                 .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
-                            Picker("Toteutus", selection: $workoutStyle) {
-                                Text("Ohjelman mukaan").tag(0)
-                                Text("Oma / Vapaa").tag(1)
-                                Text("Muu treeni").tag(2)
+                            Picker(L("Toteutus"), selection: $workoutStyle) {
+                                Text(L("Ohjelman mukaan")).tag(0)
+                                Text(L("Oma / Vapaa")).tag(1)
+                                Text(L("Muu treeni")).tag(2)
                             }
                             .pickerStyle(.segmented)
 
@@ -1216,7 +1216,7 @@ struct DayEditorSheet: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(lang.t("TAITOHARJOITUS (VALINNAINEN)"))
                             .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
-                        Picker("Taito", selection: $selectedSkillId) {
+                        Picker(L("Taito"), selection: $selectedSkillId) {
                             Text(lang.t("— Ei erillistä taitoa —")).tag("")
                             ForEach(store.state.skills) { sk in
                                 Text(sk.name).tag(sk.id)
@@ -1239,7 +1239,7 @@ struct DayEditorSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ERIKOISLIIKKEET (VALINNAINEN)")
+                        Text(L("ERIKOISLIIKKEET (VALINNAINEN)"))
                             .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 6)], spacing: 6) {
                             ForEach(bonusPresets, id: \.self) { move in
@@ -1287,7 +1287,7 @@ struct DayEditorSheet: View {
                                     .padding(8)
                                     .background(CaliTheme.card2)
                                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                                Button("Lisää") {
+                                Button(L("Lisää")) {
                                     let t = customBonusText.trimmingCharacters(in: .whitespacesAndNewlines)
                                     if !t.isEmpty && !selectedBonusMoves.contains(t) {
                                         selectedBonusMoves.append(t)

@@ -57,7 +57,6 @@ enum AppSectionKey: String, CaseIterable, Identifiable {
     case statsMonthly = "stats.monthly"
     case statsHeatmap = "stats.heatmap"
     // Media & Guide
-    case mediaPoseGallery = "media.poseGallery"
     case mediaProgressPhotos = "media.progressPhotos"
     case mediaGuideMeals = "media.guideMeals"
     case mediaGuideWeekly = "media.guideWeekly"
@@ -69,7 +68,7 @@ enum AppSectionKey: String, CaseIterable, Identifiable {
         switch self {
         case .calSummary, .calActiveGoal, .calFocusNotes, .calMonthNote: return "Kalenteri"
         case .statsKPI, .statsJourney, .statsBalance, .statsWeight, .statsMonthly, .statsHeatmap: return "Tilastot"
-        case .mediaPoseGallery, .mediaProgressPhotos, .mediaGuideMeals, .mediaGuideWeekly, .mediaGuidePillars: return "Kuvat & Ohje"
+        case .mediaProgressPhotos, .mediaGuideMeals, .mediaGuideWeekly, .mediaGuidePillars: return "Kuvat & Ohje"
         }
     }
 
@@ -85,7 +84,6 @@ enum AppSectionKey: String, CaseIterable, Identifiable {
         case .statsWeight: return "Painokäyrä & loki"
         case .statsMonthly: return "Kuukausitrendi"
         case .statsHeatmap: return "Lämpökartta"
-        case .mediaPoseGallery: return "Kivimies-kuvagalleria"
         case .mediaProgressPhotos: return "Omat kehityskuvat"
         case .mediaGuideMeals: return "Ruokasuunnitelma"
         case .mediaGuideWeekly: return "Viikkosuunnitelma"
@@ -322,10 +320,10 @@ struct PersonalizationSheet: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(isOn: $personal.prefs.quickHideControls) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Pikamuokkaus & piilotus korteissa")
+                                Text(L("Pikamuokkaus & piilotus korteissa"))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(CaliTheme.fgStrong)
-                                Text("Näytä silmä- ja muokkauspainikkeet suoraan korteissa ja liikkeissä.")
+                                Text(L("Näytä silmä- ja muokkauspainikkeet suoraan korteissa ja liikkeissä."))
                                     .font(.caption2)
                                     .foregroundStyle(CaliTheme.fgDim)
                             }
@@ -336,7 +334,7 @@ struct PersonalizationSheet: View {
 
                     // Bottom Navigation Tabs
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("ALAPALKIN VÄLILEHDET")
+                        Text(L("ALAPALKIN VÄLILEHDET"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
 
@@ -362,7 +360,7 @@ struct PersonalizationSheet: View {
 
                     // Timer Modes & Media Subtabs
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("AJASTIN-TILAT")
+                        Text(L("AJASTIN-TILAT"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
 
@@ -380,7 +378,7 @@ struct PersonalizationSheet: View {
 
                         Divider().overlay(CaliTheme.border)
 
-                        Text("KUVAT & LIHAKSET -OSIOT")
+                        Text(L("KUVAT & LIHAKSET -OSIOT"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
 
@@ -402,7 +400,7 @@ struct PersonalizationSheet: View {
                     ForEach(["Kalenteri", "Tilastot", "Kuvat & Ohje"], id: \.self) { group in
                         let keys = AppSectionKey.allCases.filter { $0.groupTitle == group }
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("\(group.uppercased()) · KORTIT")
+                            Text("\(lang.t(group).uppercased()) · \(lang.t("KORTIT"))")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(CaliTheme.fgDim)
 
@@ -411,7 +409,7 @@ struct PersonalizationSheet: View {
                                     get: { personal.isSectionVisible(key) },
                                     set: { personal.setSectionVisible(key, $0) }
                                 )) {
-                                    Text(key.title)
+                                    Text(lang.t(key.title))
                                         .font(.subheadline)
                                         .foregroundStyle(CaliTheme.fgStrong)
                                 }
@@ -426,7 +424,7 @@ struct PersonalizationSheet: View {
                        !personal.prefs.hiddenSkillIds.isEmpty ||
                        !personal.prefs.hiddenProgramIds.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("PIILOTETUT LIIKKEET, TAIDOT & OHJELMAT")
+                            Text(L("PIILOTETUT LIIKKEET, TAIDOT & OHJELMAT"))
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(CaliTheme.fgDim)
 
@@ -479,7 +477,7 @@ struct PersonalizationSheet: View {
                 .padding(14)
             }
             .background(CaliTheme.bg)
-            .navigationTitle("Oma näkymä & piilotus")
+            .navigationTitle(L("Oma näkymä & piilotus"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -493,7 +491,7 @@ struct PersonalizationSheet: View {
 
     private func hiddenRestoreRow(kind: String, title: String, onRestore: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
-            Text(kind)
+            Text(lang.t(kind))
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
                 .padding(.horizontal, 7).padding(.vertical, 3)
@@ -504,7 +502,7 @@ struct PersonalizationSheet: View {
                 .foregroundStyle(CaliTheme.fgStrong)
                 .lineLimit(1)
             Spacer()
-            Button("Näytä") {
+            Button(L("Näytä")) {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 onRestore()
             }

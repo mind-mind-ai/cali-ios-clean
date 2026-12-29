@@ -36,13 +36,13 @@ struct StatsView: View {
     @State private var exportDoc: CaliBackupDocument?
     @State private var showImporter = false
     @State private var backupMessage = ""
-    @State private var confirmReset = false
+    @State private var confirmLogout = false
 
     var body: some View {
         let summary = computeStats()
         ScrollView {
             VStack(spacing: 12) {
-                Picker("Osio", selection: $subTab) {
+                Picker(L("Osio"), selection: $subTab) {
                     ForEach(StatsSubTab.allCases, id: \.self) { tab in
                         Text(lang.t(tab.rawValue)).tag(tab)
                     }
@@ -73,10 +73,10 @@ struct StatsView: View {
                                 ? Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
                                 : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
                             LazyVGrid(columns: kpiCols, spacing: isRegular ? 10 : 8) {
-                                kpiBox("Treenit yhteensä", "\(summary.totalDone)", "Keskim. \(String(format: "%.1f", summary.avgPerWeek)) / vko", CaliTheme.doneCircle)
-                                kpiBox("Aktiivisuus (30 pv)", "\(summary.pct30) %", "\(summary.done30)/30 pv · 90 pv: \(summary.pct90) %", CaliTheme.fgStrong)
-                                kpiBox("Paras viikkoputki", "\(summary.bestStreak) vko", "Tavoite ≥ \(store.state.settings.weeklyGoal)/vko · nyt \(summary.curStreak) vko", CaliTheme.gold)
-                                kpiBox("Huippupäivät ★", "\(summary.totalPr)", summary.weightDelta, CaliTheme.fgStrong)
+                                kpiBox(lang.t("Treenit yhteensä"), "\(summary.totalDone)", "Keskim. \(String(format: "%.1f", summary.avgPerWeek)) / vko", CaliTheme.doneCircle)
+                                kpiBox(lang.t("Aktiivisuus (30 pv)"), "\(summary.pct30) %", "\(summary.done30)/30 · 90: \(summary.pct90) %", CaliTheme.fgStrong)
+                                kpiBox(lang.t("Paras viikkoputki"), "\(summary.bestStreak)", "≥ \(store.state.settings.weeklyGoal)/vko · \(summary.curStreak)", CaliTheme.gold)
+                                kpiBox(lang.t("Huippupäivät ★"), "\(summary.totalPr)", summary.weightDelta, CaliTheme.fgStrong)
                             }
                         }
                         .caliGlassCard(strong: true)
@@ -136,7 +136,7 @@ struct StatsView: View {
                             VStack(spacing: 14) {
                                 personalizationCard
                                 settingsCard
-                                AccountManagementCard().environmentObject(store)
+                                LocalAccountCard().environmentObject(store)
                                 backupSessionCard
                             }
                             NotificationSettingsCard().environmentObject(store)
@@ -145,7 +145,7 @@ struct StatsView: View {
                         personalizationCard
                         settingsCard
                         NotificationSettingsCard().environmentObject(store)
-                        AccountManagementCard().environmentObject(store)
+                        LocalAccountCard().environmentObject(store)
                         backupSessionCard
                     }
                 }
@@ -207,14 +207,11 @@ struct StatsView: View {
                 backupMessage = "Tuonti peruutettiin."
             }
         }
-        .alert("Nollataanko kaikki tiedot?", isPresented: $confirmReset) {
-            Button("Nollaa kaikki", role: .destructive) {
-                store.resetAllData()
-                backupMessage = "Kaikki tiedot nollattu ✓"
-            }
-            Button("Peruuta", role: .cancel) {}
+        .alert(L("Kirjaudutaanko ulos?"), isPresented: $confirmLogout) {
+            Button(L("Kirjaudu ulos"), role: .destructive) { store.logout() }
+            Button(L("Peruuta"), role: .cancel) {}
         } message: {
-            Text("Kaikki treenimerkinnät, painot, muistiinpanot ja kuvat poistetaan tältä laitteelta. Oletustaitopohjat palautetaan.")
+            Text("Paikallinen välimuisti tyhjennetään. Tietosi säilyvät MB-palvelimella.")
         }
     }
 
@@ -459,7 +456,7 @@ struct StatsView: View {
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
-                Button("+ Laaja merkintä") { showAddWeightSheet = true }
+                Button(L("+ Laaja merkintä")) { showAddWeightSheet = true }
                     .buttonStyle(CaliPillButtonStyle())
             }
 
@@ -467,13 +464,13 @@ struct StatsView: View {
                 WeightTrendChart(entries: chronological)
                     .frame(height: 132)
             } else {
-                Text("Lisää vähintään 2 painomittausta kaaviota varten.")
+                Text(L("Lisää vähintään 2 painomittausta kaaviota varten."))
                     .font(.caption2)
                     .foregroundStyle(CaliTheme.fgDim)
             }
 
             if newestFirst.isEmpty {
-                Text("Ei vielä painomerkintöjä. Lisää ensimmäinen alta!")
+                Text(L("Ei vielä painomerkintöjä. Lisää ensimmäinen alta!"))
                     .font(.caption2)
                     .foregroundStyle(CaliTheme.fgDim)
             } else {
@@ -487,7 +484,7 @@ struct StatsView: View {
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(CaliTheme.fgDim)
                             Spacer()
-                            Button("Muokkaa") { editingWeightIndex = item.id }
+                            Button(L("Muokkaa")) { editingWeightIndex = item.id }
                                 .buttonStyle(CaliPillButtonStyle())
                         }
                         if !item.w.note.isEmpty {
@@ -518,7 +515,7 @@ struct StatsView: View {
                         .frame(width: 68)
                         .padding(7).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 7))
                     Spacer()
-                    Button("+ Lisää") { addQuickWeight() }
+                    Button(L("+ Lisää")) { addQuickWeight() }
                         .buttonStyle(CaliPillButtonStyle(primary: true))
                 }
                 TextField("Huomio / fyysinen kunto (valinnainen)", text: $newWeightNote)
@@ -552,21 +549,21 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("OMA NÄKYMÄ & PIILOTUS")
+                    Text(L("OMA NÄKYMÄ & PIILOTUS"))
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(CaliTheme.fgDim)
-                    Text("Piilota tarpeettomat kortit, välilehdet, liikkeet tai ohjelmat henkilökohtaiseen käyttöön.")
+                    Text(L("Piilota tarpeettomat kortit, välilehdet, liikkeet tai ohjelmat henkilökohtaiseen käyttöön."))
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                 }
                 Spacer()
-                Button("Muokkaa") {
+                Button(L("Muokkaa")) {
                     showPersonalizationSheet = true
                 }
                 .buttonStyle(CaliPillButtonStyle(primary: true))
             }
 
-            Toggle("Näytä pikamuokkaus & silmä-napit korteissa", isOn: $personal.prefs.quickHideControls)
+            Toggle(L("Näytä pikamuokkaus & silmä-napit korteissa"), isOn: $personal.prefs.quickHideControls)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(CaliTheme.fgStrong)
                 .tint(CaliTheme.gold)
@@ -592,7 +589,7 @@ struct StatsView: View {
                     .foregroundStyle(CaliTheme.fgDim)
                 Spacer()
                 if settingsSavedFlash {
-                    Text("Tallennettu ✓").font(.caption2.weight(.semibold)).foregroundStyle(CaliTheme.doneCircle)
+                    Text(L("Tallennettu ✓")).font(.caption2.weight(.semibold)).foregroundStyle(CaliTheme.doneCircle)
                 }
             }
 
@@ -608,9 +605,9 @@ struct StatsView: View {
                 .foregroundStyle(CaliTheme.fgStrong)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Motivaatioteksti")
+                Text(L("Motivaatioteksti"))
                     .font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                TextField("esim. Oma tavoite tai aloitusmuistiinpano", text: $startNoteDraft)
+                TextField("esim. 1v 🎂 (jatkuvasti maaliskuusta)", text: $startNoteDraft)
                     .font(.subheadline)
                     .foregroundStyle(CaliTheme.fgStrong)
                     .padding(8)
@@ -637,7 +634,7 @@ struct StatsView: View {
             Divider().overlay(CaliTheme.border)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("TREENIKIERTO (SEURAAVA TREENI -EHDOTUS)")
+                Text(L("TREENIKIERTO (SEURAAVA TREENI -EHDOTUS)"))
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
 
@@ -675,7 +672,7 @@ struct StatsView: View {
                 }
 
                 HStack(spacing: 6) {
-                    Picker("Lisää", selection: $rotAddType) {
+                    Picker(L("Lisää"), selection: $rotAddType) {
                         ForEach(WorkoutType.workoutCases) { wt in
                             Text(wt.label).tag(wt)
                         }
@@ -685,7 +682,7 @@ struct StatsView: View {
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                    Button("+ Lisää kiertoon") {
+                    Button(L("+ Lisää kiertoon")) {
                         store.mutate { s in
                             if s.settings.rotation.count < 14 {
                                 s.settings.rotation.append(rotAddType.rawValue)
@@ -694,7 +691,7 @@ struct StatsView: View {
                     }
                     .buttonStyle(CaliPillButtonStyle())
 
-                    Button("Oletus") {
+                    Button(L("Oletus")) {
                         store.mutate { $0.settings.rotation = ["push", "pull", "leg"] }
                     }
                     .buttonStyle(CaliPillButtonStyle())
@@ -955,9 +952,9 @@ struct WeightEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Mittaus") {
+                Section(L("Mittaus")) {
                     DatePicker("Päivämäärä", selection: $date, displayedComponents: .date)
-                    TextField("Paino (kg, esim. 75.0)", text: $kgText)
+                    TextField("Paino (kg, esim. 72.0)", text: $kgText)
                         .keyboardType(.decimalPad)
                 }
                 Section("Muistiinpano (paino & fyysinen lähtötilanne)") {
@@ -972,7 +969,7 @@ struct WeightEditorSheet: View {
                 }
                 if existingIndex != nil {
                     Section {
-                        Button("Poista merkintä", role: .destructive) { confirmDelete = true }
+                        Button(L("Poista merkintä"), role: .destructive) { confirmDelete = true }
                     }
                 }
             }
@@ -981,21 +978,21 @@ struct WeightEditorSheet: View {
             .navigationTitle(existingIndex == nil ? "Lisää painomerkintä" : "Muokkaa painomerkintää")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tallenna") { save() }
+                    Button(L("Tallenna")) { save() }
                         .fontWeight(.semibold)
                         .disabled(!isValid)
                 }
             }
             .alert("Poistetaanko tämä painomerkintä?", isPresented: $confirmDelete) {
-                Button("Poista", role: .destructive) {
+                Button(L("Poista"), role: .destructive) {
                     if let idx = existingIndex, idx < store.state.weights.count {
                         store.mutate { $0.weights.remove(at: idx) }
                     }
                     dismiss()
                 }
-                Button("Peruuta", role: .cancel) {}
+                Button(L("Peruuta"), role: .cancel) {}
             }
             .onAppear {
                 if let idx = existingIndex, idx < store.state.weights.count {
@@ -1055,15 +1052,15 @@ struct NotificationSettingsCard: View {
 
             if notif.authStatus == .denied {
                 HStack {
-                    Text("Ilmoitukset on estetty iOS-asetuksista.")
+                    Text(L("Ilmoitukset on estetty iOS-asetuksista."))
                         .font(.caption)
                         .foregroundStyle(CaliTheme.missCircle)
                     Spacer()
-                    Button("Avaa Asetukset") { notif.openSystemSettings() }
+                    Button(L("Avaa Asetukset")) { notif.openSystemSettings() }
                         .buttonStyle(CaliPillButtonStyle(primary: true))
                 }
             } else if notif.authStatus == .notDetermined {
-                Button("Salli ilmoitukset") {
+                Button(L("Salli ilmoitukset")) {
                     Task {
                         let ok = await notif.requestAuthorization()
                         if ok { await notif.rescheduleAll(for: store.state) }
@@ -1677,13 +1674,13 @@ struct BodyMetricsPane: View {
                     .frame(maxWidth: 220)
 
                     HStack(spacing: 10) {
-                        Button("Tyhjennä", role: .destructive) {
+                        Button(L("Tyhjennä"), role: .destructive) {
                             saveField(field, value: nil)
                             editingField = nil
                         }
                         .buttonStyle(CaliPillButtonStyle(primary: false))
 
-                        Button("Tallenna") {
+                        Button(L("Tallenna")) {
                             let parsed = Double(draftText.replacingOccurrences(of: ",", with: "."))
                             saveField(field, value: parsed)
                             editingField = nil
@@ -1696,7 +1693,7 @@ struct BodyMetricsPane: View {
                 .background(CaliTheme.bg)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Sulje") { editingField = nil }
+                        Button(L("Sulje")) { editingField = nil }
                             .foregroundStyle(CaliTheme.fgDim)
                     }
                 }

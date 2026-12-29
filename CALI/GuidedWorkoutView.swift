@@ -523,18 +523,18 @@ struct GuidedWorkoutPane: View {
             )
         }
         .alert("Palauta oletusohjelmat?", isPresented: $showResetAlert) {
-            Button("Palauta", role: .destructive) {
+            Button(L("Palauta"), role: .destructive) {
                 store.mutate { $0.workoutPrograms = nil }
             }
             Button(lang.t("Peruuta"), role: .cancel) {}
         } message: {
             Text("Kaikki omat muokkaukset korvataan oletusohjelmilla.")
         }
-        .alert("Lopeta treeni tallentamatta?", isPresented: $showStopAlert) {
-            Button("Lopeta", role: .destructive) { guided.cancelSession() }
+        .alert(L("Lopeta treeni tallentamatta?"), isPresented: $showStopAlert) {
+            Button(L("Lopeta"), role: .destructive) { guided.cancelSession() }
             Button(lang.t("Peruuta"), role: .cancel) {}
         } message: {
-            Text("Nykyisen treenin eteneminen tyhjennetään.")
+            Text(L("Nykyisen treenin eteneminen tyhjennetään."))
         }
     }
 
@@ -558,7 +558,7 @@ struct GuidedWorkoutPane: View {
                             .foregroundStyle(CaliTheme.fgDim)
                     }
                     Spacer()
-                    Button("Lopeta") { showStopAlert = true }
+                    Button(L("Lopeta")) { showStopAlert = true }
                         .buttonStyle(CaliPillButtonStyle())
                 }
 
@@ -577,7 +577,7 @@ struct GuidedWorkoutPane: View {
             if guided.restRunning {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("SARJATAUKO")
+                        Text(L("SARJATAUKO"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CaliTheme.todayBlue)
                         Text(TimerController.formatClock(guided.restRemaining, tenths: false))
@@ -589,7 +589,7 @@ struct GuidedWorkoutPane: View {
                         .buttonStyle(CaliPillButtonStyle())
                     Button("+15 s") { guided.adjustRest(delta: 15) }
                         .buttonStyle(CaliPillButtonStyle())
-                    Button("Ohita") { guided.stopRest() }
+                    Button(L("Ohita")) { guided.stopRest() }
                         .buttonStyle(CaliPillButtonStyle(primary: true))
                 }
                 .padding(12)
@@ -609,7 +609,7 @@ struct GuidedWorkoutPane: View {
                             .background((cur.phase == "warmup" ? CaliTheme.gold : CaliTheme.doneCircle).opacity(0.16))
                             .clipShape(Capsule())
                         if guided.isFreestyleSession {
-                            Text("VAPAA TREENI")
+                            Text(L("VAPAA TREENI"))
                                 .font(.system(size: 9.5, weight: .bold))
                                 .foregroundStyle(CaliTheme.todayBlue)
                                 .padding(.horizontal, 7).padding(.vertical, 3)
@@ -645,7 +645,7 @@ struct GuidedWorkoutPane: View {
                     // Customizable Rest Duration Bar (same flexibility as Rest Timer tab!)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
-                            Text("MUKAUTETTU SARJATAUKO")
+                            Text(L("MUKAUTETTU SARJATAUKO"))
                                 .font(.system(size: 9.5, weight: .bold))
                                 .foregroundStyle(CaliTheme.fgDim)
                             Spacer()
@@ -681,7 +681,7 @@ struct GuidedWorkoutPane: View {
                                 .background(CaliTheme.card)
                                 .clipShape(RoundedRectangle(cornerRadius: 7))
                             Text("s").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                            Button("Aseta") {
+                            Button(L("Aseta")) {
                                 let m = max(0, min(10, Int(customRestMinText) ?? 0))
                                 let s = max(0, min(59, Int(customRestSecText) ?? 0))
                                 let total = max(5, min(600, m * 60 + s))
@@ -702,7 +702,7 @@ struct GuidedWorkoutPane: View {
                                     .font(.title3.weight(.bold).monospacedDigit())
                                     .foregroundStyle(CaliTheme.gold)
                                 Spacer()
-                                Button("Pysäytä pito") { guided.stopHold() }
+                                Button(L("Pysäytä pito")) { guided.stopHold() }
                                     .buttonStyle(CaliPillButtonStyle())
                             } else {
                                 Button("Aloita \(cur.holdSeconds) s pitoajastin") {
@@ -742,7 +742,7 @@ struct GuidedWorkoutPane: View {
             // Full exercise checklist + mid-workout add exercise
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("LIIKELISTA (NAPAUTA VAIHTAAKSESI)")
+                    Text(L("LIIKELISTA (NAPAUTA VAIHTAAKSESI)"))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(CaliTheme.fgDim)
                     Spacer()
@@ -763,11 +763,11 @@ struct GuidedWorkoutPane: View {
                         HStack(spacing: 8) {
                             Stepper("Sarjat: \(liveExSets)", value: $liveExSets, in: 1...12)
                                 .font(.caption)
-                            TextField("Toistot", text: $liveExTarget)
+                            TextField(L("Toistot"), text: $liveExTarget)
                                 .font(.caption)
                                 .frame(width: 72)
                                 .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
-                            Button("Lisää") {
+                            Button(L("Lisää")) {
                                 guided.addLiveExercise(
                                     name: liveExName,
                                     muscles: liveExMuscles,
@@ -842,7 +842,7 @@ struct GuidedWorkoutPane: View {
                 Button {
                     guided.finishAndLog(into: store)
                 } label: {
-                    Text("Tallenna treeni kalenteriin ✓")
+                    Text(L("Tallenna treeni kalenteriin ✓"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(CaliTheme.fgStrong)
                         .frame(maxWidth: .infinity)
@@ -916,9 +916,9 @@ struct GuidedWorkoutPane: View {
                         }
                     }
                 }
-                Button("Vapaa") { showFreestyleSheet = true }
+                Button(L("Vapaa")) { showFreestyleSheet = true }
                     .buttonStyle(CaliPillButtonStyle())
-                Button("+ Uusi") { creatingNewProgram = true }
+                Button(L("+ Uusi")) { creatingNewProgram = true }
                     .buttonStyle(CaliPillButtonStyle(primary: true))
             }
 
@@ -946,7 +946,7 @@ struct GuidedWorkoutPane: View {
                                         .background(catColor.opacity(0.16))
                                         .clipShape(Capsule())
                                     if isRecommended {
-                                        Text("Suositeltu tänään")
+                                        Text(L("Suositeltu tänään"))
                                             .font(.system(size: 9.5, weight: .bold))
                                             .foregroundStyle(CaliTheme.doneCircle)
                                             .padding(.horizontal, 7).padding(.vertical, 2.5)
@@ -972,7 +972,7 @@ struct GuidedWorkoutPane: View {
                         .buttonStyle(.plain)
 
                         VStack(alignment: .trailing, spacing: 6) {
-                            Button("Aloita") {
+                            Button(L("Aloita")) {
                                 guided.start(
                                     program: prog,
                                     dateKey: guided.targetDateKey,
@@ -1073,7 +1073,7 @@ struct GuidedWorkoutPane: View {
                             HStack {
                                 Text(label).font(.caption).foregroundStyle(CaliTheme.fg)
                                 Spacer()
-                                Button("Näytä") {
+                                Button(L("Näytä")) {
                                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                     personal.unhideProgram(pgId)
                                 }
@@ -1093,7 +1093,7 @@ struct GuidedWorkoutPane: View {
             if store.state.workoutPrograms != nil {
                 HStack {
                     Spacer()
-                    Button("Palauta oletusohjelmat") { showResetAlert = true }
+                    Button(L("Palauta oletusohjelmat")) { showResetAlert = true }
                         .buttonStyle(CaliPillButtonStyle())
                 }
             }
@@ -1101,7 +1101,7 @@ struct GuidedWorkoutPane: View {
             // Detailed Past Guided Workouts History
             if !loggedSessions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("AIEMMAT OHJATUT TREENIT")
+                    Text(L("AIEMMAT OHJATUT TREENIT"))
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(CaliTheme.fgDim)
 
@@ -1185,7 +1185,7 @@ struct WorkoutProgramEditorSheet: View {
                             .padding(10).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
 
                         HStack(spacing: 10) {
-                            Picker("Kategoria", selection: $category) {
+                            Picker(L("Kategoria"), selection: $category) {
                                 ForEach(WorkoutType.workoutCases) { wt in
                                     Text(wt.label).tag(wt.rawValue)
                                 }
@@ -1194,7 +1194,7 @@ struct WorkoutProgramEditorSheet: View {
                             .padding(.horizontal, 8).padding(.vertical, 6)
                             .background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
 
-                            Picker("Taso", selection: $level) {
+                            Picker(L("Taso"), selection: $level) {
                                 ForEach(levels, id: \.self) { lv in
                                     Text(lv).tag(lv)
                                 }
@@ -1204,7 +1204,7 @@ struct WorkoutProgramEditorSheet: View {
                             .background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
                         }
 
-                        TextField("Lyhyt kuvaus", text: $summary)
+                        TextField(L("Lyhyt kuvaus"), text: $summary)
                             .padding(10).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 8))
 
                         TextField("Progressio-ohje (valinnainen)", text: $progressionNote, axis: .vertical)
@@ -1218,7 +1218,7 @@ struct WorkoutProgramEditorSheet: View {
                             Text("LIIKKEET (\(exercises.count))")
                                 .font(.caption.weight(.bold)).foregroundStyle(CaliTheme.fgDim)
                             Spacer()
-                            Button("+ Lisää liike") {
+                            Button(L("+ Lisää liike")) {
                                 exercises.append(WorkoutExercise(name: "", phase: "main", sets: 3, target: "10", holdSeconds: 0, restSeconds: 60, cue: ""))
                             }
                             .buttonStyle(CaliPillButtonStyle(primary: true))
@@ -1231,9 +1231,9 @@ struct WorkoutProgramEditorSheet: View {
                                     Text("\(idx + 1).")
                                         .font(.caption.weight(.bold))
                                         .foregroundStyle(CaliTheme.fgDim)
-                                    Picker("Vaihe", selection: $ex.phase) {
-                                        Text("Lämmittely").tag("warmup")
-                                        Text("Päätreeni").tag("main")
+                                    Picker(L("Vaihe"), selection: $ex.phase) {
+                                        Text(L("Lämmittely")).tag("warmup")
+                                        Text(L("Päätreeni")).tag("main")
                                     }
                                     .pickerStyle(.segmented)
                                     Spacer()
@@ -1251,7 +1251,7 @@ struct WorkoutProgramEditorSheet: View {
                                     .buttonStyle(CaliPillButtonStyle())
                                 }
 
-                                TextField("Liikkeen nimi", text: $ex.name)
+                                TextField(L("Liikkeen nimi"), text: $ex.name)
                                     .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
 
                                 TextField("Kohdelihakset (esim. Pectoralis · Triceps)", text: $ex.muscles)
@@ -1261,7 +1261,7 @@ struct WorkoutProgramEditorSheet: View {
                                 HStack(spacing: 6) {
                                     Stepper("Sarjat: \(ex.sets)", value: $ex.sets, in: 1...12)
                                         .font(.caption)
-                                    TextField("Toistot / aika", text: $ex.target)
+                                    TextField(L("Toistot / aika"), text: $ex.target)
                                         .font(.caption)
                                         .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
                                         .frame(maxWidth: 110)
@@ -1291,7 +1291,7 @@ struct WorkoutProgramEditorSheet: View {
                         Button(role: .destructive) {
                             confirmDelete = true
                         } label: {
-                            Text("Poista ohjelma")
+                            Text(L("Poista ohjelma"))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                         }
@@ -1304,9 +1304,9 @@ struct WorkoutProgramEditorSheet: View {
             .navigationTitle(existing == nil ? "Uusi treeniohjelma" : "Muokkaa ohjelmaa")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tallenna") { save() }
+                    Button(L("Tallenna")) { save() }
                         .fontWeight(.semibold)
                         .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
@@ -1326,7 +1326,7 @@ struct WorkoutProgramEditorSheet: View {
                 }
             }
             .alert("Poista ohjelma?", isPresented: $confirmDelete) {
-                Button("Poista", role: .destructive) {
+                Button(L("Poista"), role: .destructive) {
                     if let p = existing {
                         store.mutate { s in
                             var list = s.activeWorkoutPrograms
@@ -1336,7 +1336,7 @@ struct WorkoutProgramEditorSheet: View {
                     }
                     dismiss()
                 }
-                Button("Peruuta", role: .cancel) {}
+                Button(L("Peruuta"), role: .cancel) {}
             }
         }
         .preferredColorScheme(.dark)
@@ -1437,7 +1437,7 @@ struct FreestyleWorkoutStarterSheet: View {
                         onStart(selectedType, clean)
                     }
                 } label: {
-                    Text("Aloita vapaa treeni")
+                    Text(L("Aloita vapaa treeni"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(CaliTheme.fgStrong)
                         .frame(maxWidth: .infinity)
@@ -1452,10 +1452,10 @@ struct FreestyleWorkoutStarterSheet: View {
             }
             .padding(16)
             .background(CaliTheme.bg)
-            .navigationTitle("Vapaa / Oma treeni")
+            .navigationTitle(L("Vapaa / Oma treeni"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Peruuta") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Peruuta")) { dismiss() } }
             }
             .onAppear { selectedType = defaultType.isDone ? defaultType : .push }
         }

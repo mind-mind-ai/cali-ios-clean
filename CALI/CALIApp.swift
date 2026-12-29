@@ -61,6 +61,7 @@ struct RootContainerView: View {
     @State private var showNotificationsSheet = false
     @State private var showLanguageSheet = false
     @State private var showPersonalizationSheet = false
+    @State private var showLogoutConfirm = false
     @Namespace private var dockNamespace
 
     private var isRegular: Bool { sizeClass == .regular }
@@ -69,39 +70,42 @@ struct RootContainerView: View {
         ZStack {
             CaliTheme.bg.ignoresSafeArea()
 
-            ZStack(alignment: .bottom) {
-                VStack(spacing: 0) {
-                    topBar
-                    ZStack {
-                        switch activeTab {
-                        case .calendar:
-                            CalendarView(
-                                onOpenSkills: { selectTab(.skills) },
-                                onStartGuidedWorkout: { type, dateKey in
-                                    openGuidedWorkout(for: type, dateKey: dateKey)
-                                },
-                                externalEditDateKey: $externalEditDateKey
-                            )
-                        case .skills:
-                            SkillsView()
-                        case .timer:
-                            TimerView(timer: timer)
-                        case .media:
-                            MediaGuideView()
-                        case .stats:
-                            StatsView()
+            if !store.isAuthenticated {
+                LocalAuthView()
+            } else {
+                ZStack(alignment: .bottom) {
+                    VStack(spacing: 0) {
+                        topBar
+                        ZStack {
+                            switch activeTab {
+                            case .calendar:
+                                CalendarView(
+                                    onOpenSkills: { selectTab(.skills) },
+                                    onStartGuidedWorkout: { type, dateKey in
+                                        openGuidedWorkout(for: type, dateKey: dateKey)
+                                    },
+                                    externalEditDateKey: $externalEditDateKey
+                                )
+                            case .skills:
+                                SkillsView()
+                            case .timer:
+                                TimerView(timer: timer)
+                            case .media:
+                                MediaGuideView()
+                            case .stats:
+                                StatsView()
+                            }
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    liquidGlassDock
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        liquidGlassDock
+                    }
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                 }
-                .ignoresSafeArea(.keyboard, edges: .bottom)
             }
-        
         }
         .sheet(isPresented: $showNotificationsSheet) {
             NotificationSettingsSheet()
@@ -116,6 +120,16 @@ struct RootContainerView: View {
             PersonalizationSheet()
                 .environmentObject(store)
         }
+        .alert(lang.t("Kirjaudutaanko ulos?"), isPresented: $showLogoutConfirm) {
+            Button(lang.t("Kirjaudu ulos"), role: .destructive) {
+                store.logout()
+            }
+            Button(lang.t("Peruuta"), role: .cancel) {}
+        } message: {
+            Text(lang.t("Voit kirjautua takaisin milloin tahansa."))
+        }
+        .environment(\.layoutDirection, lang.current == .ar ? .rightToLeft : .leftToRight)
+        .id(lang.current)
         .onChange(of: personal.prefs.hiddenTabs) { _, _ in
             if !personal.isTabVisible(activeTab) {
                 activeTab = .calendar
@@ -207,20 +221,9 @@ struct RootContainerView: View {
                 }
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(CaliTheme.glassRim(strong: true), lineWidth: 1))
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text("CALI")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(CaliTheme.fgStrong)
-                if isRegular {
-                    Text("Calisthenics · \(lang.t("Kalenteri")) · \(lang.t("Ajastin")) · \(lang.t("Taidot")) · \(lang.t("Tilastot")) · \(lang.t("Kuvat"))")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(CaliTheme.fgDim)
-                } else {
-                    Text("Calisthenics")
-                        .font(.system(size: 10))
-                        .foregroundStyle(CaliTheme.fgDim)
-                }
-            }
+            Text("CALI")
+                .font(.headline.weight(.bold))
+                .foregroundStyle(CaliTheme.fgStrong)
 
             Spacer()
 
@@ -323,7 +326,25 @@ struct RootContainerView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Ilmoitusasetukset")
+            .accessibilityLabel(lang.t("Ilmoitusasetukset"))
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showLogoutConfirm = true
+            } label: {
+                Image(systemName: "rectangle.portrait.and.arrow.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(CaliTheme.fg)
+                    .frame(width: 32, height: 32)
+                    .background {
+                        Circle()
+                            .fill(CaliTheme.card2)
+                            .overlay(Circle().fill(CaliTheme.glassSheen))
+                    }
+                    .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(lang.t("Kirjaudu ulos"))
         }
         .frame(maxWidth: isRegular ? 980 : .infinity)
         .padding(.horizontal, isRegular ? 22 : 14)
