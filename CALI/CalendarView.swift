@@ -192,23 +192,27 @@ struct CalendarView: View {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 NotificationCenter.default.post(name: Notification.Name("caliOpenMusclesTab"), object: nil)
             } label: {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(lang.t("LIHAKSET")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
-                    HStack(spacing: 6) {
-                        Image(systemName: "figure.strengthtraining.functional")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(CaliTheme.todayBlue)
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(lang.t("LIHAKSET")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                         Text(lang.t("Valitse & treenaa"))
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(CaliTheme.fgStrong)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Text(lang.t("Lihasryhmät · Hyppynaru · Ulko / Koti"))
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(CaliTheme.fgDim)
+                            .lineLimit(1)
                     }
-                    Text(lang.t("Lihasryhmät · Ulko / Koti / Sali"))
-                        .font(.system(size: 10))
-                        .foregroundStyle(CaliTheme.fgDim)
-                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    Image("pose-atlas")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 44, height: 50)
                 }
-                .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .caliGlassTile(radius: 16, accent: CaliTheme.todayBlue)
             }
             .buttonStyle(.plain)
@@ -217,23 +221,27 @@ struct CalendarView: View {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 onStartGuidedWorkout(next, todayKey)
             } label: {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(lang.t("OHJATTU TREENI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
-                    HStack(spacing: 6) {
-                        Image(systemName: "figure.strengthtraining.traditional")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(CaliTheme.gold)
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(lang.t("OHJATTU TREENI")).font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.fgDim)
                         Text(lang.t("Aloita treeni"))
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(CaliTheme.fgStrong)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Text("\(lang.workoutLabel(next)) · \(lang.t("sarjat & tauot"))")
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(CaliTheme.fgDim)
+                            .lineLimit(1)
                     }
-                    Text("\(lang.workoutLabel(next)) · \(lang.t("sarjat & tauot"))")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(CaliTheme.fgDim)
-                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    Image("pose-workout")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 44, height: 50)
                 }
-                .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .caliGlassTile(radius: 16, accent: CaliTheme.gold)
             }
             .buttonStyle(.plain)

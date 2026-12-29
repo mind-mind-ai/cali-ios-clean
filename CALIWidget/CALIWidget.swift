@@ -134,8 +134,14 @@ struct CaliWidgetView: View {
 
     private func largeLayout(st: CaliState, y: Int, m: Int, todayKey: String, nextT: WorkoutType, wkDone: Int, goal: Int, mDone: Int) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Image("pose-hero").resizable().scaledToFit().frame(width: 22, height: 26)
+            HStack(spacing: 8) {
+                Image("pose-hero")
+                    .resizable().scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .padding(2)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.7))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("CALI · \(CaliDate.monthsFi[m - 1])").font(.system(size: 13, weight: .heavy)).foregroundStyle(CaliTheme.fgStrong)
                     Text("Seuraava: \(nextT.shortLabel) · \(mDone) tehty").font(.system(size: 9.5, weight: .semibold)).foregroundStyle(CaliTheme.color(for: nextT))
@@ -193,7 +199,10 @@ struct CaliWidgetView: View {
 
     private func smallLayout(st: CaliState, y: Int, m: Int, todayKey: String, nextT: WorkoutType, wkDone: Int, goal: Int) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack {
+            HStack(spacing: 4) {
+                Image("pose-hero")
+                    .resizable().scaledToFit()
+                    .frame(width: 15, height: 15)
                 Text("CALI").font(.system(size: 11.5, weight: .heavy)).foregroundStyle(CaliTheme.fgStrong)
                 Spacer()
                 Text("\(wkDone)/\(goal)").font(.system(size: 9.5, weight: .bold)).foregroundStyle(CaliTheme.doneCircle)

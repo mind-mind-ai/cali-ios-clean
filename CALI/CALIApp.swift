@@ -117,6 +117,10 @@ struct RootContainerView: View {
             timer.mode = .guided
             selectTab(.timer)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenIntervalTab"))) { _ in
+            timer.mode = .interval
+            selectTab(.timer)
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliOpenMusclesTab"))) { _ in
             selectTab(.media)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {

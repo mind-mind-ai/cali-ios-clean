@@ -40,10 +40,18 @@ struct MediaGuideView: View {
     private let tags = ["Kunto", "Rinta", "Selkä", "Jalka", "Skill", "Muu"]
     private let poseItems: [(String, String)] = [
         ("pose-hero", "Asenne & Fokus"),
-        ("pose-fire", "PR & Progressio"),
-        ("pose-skills", "HSPU · Renkaat"),
+        ("pose-atlas", "Anatomia & Lihakset"),
+        ("pose-workout", "Voima & Treeni"),
+        ("pose-push", "Työntö & Push"),
+        ("pose-legs", "Jalat & Kyykky"),
         ("pose-lsit", "Renkaat · L-Sit"),
-        ("pose-stretch", "Palautuminen")
+        ("pose-handstand", "Käsilläseisonta"),
+        ("pose-skills", "Taitotreeni"),
+        ("pose-flex", "Kädet & Veto"),
+        ("pose-power", "Huipputeho & PR"),
+        ("pose-fire", "Kasvu & Analytiikka"),
+        ("pose-stretch", "Liikkuvuus"),
+        ("pose-recovery", "Palautuminen")
     ]
 
     var body: some View {

@@ -608,7 +608,6 @@ struct TimerView: View {
     @State private var intWorkText = "00:40"
     @State private var intRestText = "00:20"
     @State private var intRoundsText = "6"
-    @FocusState private var timerFieldFocused: Bool
 
     private var isRegular: Bool { sizeClass == .regular }
 
@@ -788,21 +787,27 @@ struct TimerView: View {
                     Button("−15 s") { timer.adjustRest(-15) }.buttonStyle(CaliPillButtonStyle())
                     Button("+15 s") { timer.adjustRest(15) }.buttonStyle(CaliPillButtonStyle())
                     Spacer(minLength: 4)
-                    TextField("2", text: $customMinText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 40)
-                        .padding(.vertical, 6)
-                        .background(CaliTheme.card2)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    CaliKeypadTextField(
+                        text: $customMinText,
+                        placeholder: "2",
+                        allowColon: false,
+                        alignment: .center,
+                        onDone: { timer.selectPreset(TimeInterval(readCustomSeconds())) }
+                    )
+                    .frame(width: 44, height: 32)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     Text("min").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                    TextField("0", text: $customSecText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 40)
-                        .padding(.vertical, 6)
-                        .background(CaliTheme.card2)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    CaliKeypadTextField(
+                        text: $customSecText,
+                        placeholder: "0",
+                        allowColon: false,
+                        alignment: .center,
+                        onDone: { timer.selectPreset(TimeInterval(readCustomSeconds())) }
+                    )
+                    .frame(width: 44, height: 32)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     Text("s").font(.caption2).foregroundStyle(CaliTheme.fgDim)
                 }
                 HStack(spacing: 8) {
@@ -843,30 +848,32 @@ struct TimerView: View {
                     .foregroundStyle(CaliTheme.fgDim)
 
                 HStack(spacing: 6) {
-                    TextField("0", text: $holdTargetMinText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 42)
-                        .padding(.vertical, 6)
-                        .background(CaliTheme.card2)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .focused($timerFieldFocused)
-                        .onSubmit { applyHoldTargetFromInputs() }
+                    CaliKeypadTextField(
+                        text: $holdTargetMinText,
+                        placeholder: "0",
+                        allowColon: false,
+                        alignment: .center,
+                        onDone: { applyHoldTargetFromInputs() }
+                    )
+                    .frame(width: 44, height: 32)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     Text("min").font(.caption2).foregroundStyle(CaliTheme.fgDim)
 
-                    TextField("0", text: $holdTargetSecText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 42)
-                        .padding(.vertical, 6)
-                        .background(CaliTheme.card2)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .focused($timerFieldFocused)
-                        .onSubmit { applyHoldTargetFromInputs() }
+                    CaliKeypadTextField(
+                        text: $holdTargetSecText,
+                        placeholder: "0",
+                        allowColon: false,
+                        alignment: .center,
+                        onDone: { applyHoldTargetFromInputs() }
+                    )
+                    .frame(width: 44, height: 32)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     Text("s").font(.caption2).foregroundStyle(CaliTheme.fgDim)
 
                     Button("Aseta") {
-                        timerFieldFocused = false
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                         applyHoldTargetFromInputs()
                     }
                     .buttonStyle(CaliPillButtonStyle(primary: true))
@@ -874,9 +881,18 @@ struct TimerView: View {
                 }
 
                 HStack(spacing: 6) {
-                    Button("30 s") { timerFieldFocused = false; timer.setHoldTarget(30) }.buttonStyle(CaliPillButtonStyle())
-                    Button("1:00") { timerFieldFocused = false; timer.setHoldTarget(60) }.buttonStyle(CaliPillButtonStyle())
-                    Button("Pois") { timerFieldFocused = false; timer.setHoldTarget(0) }.buttonStyle(CaliPillButtonStyle())
+                    Button("30 s") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        timer.setHoldTarget(30)
+                    }.buttonStyle(CaliPillButtonStyle())
+                    Button("1:00") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        timer.setHoldTarget(60)
+                    }.buttonStyle(CaliPillButtonStyle())
+                    Button("Pois") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        timer.setHoldTarget(0)
+                    }.buttonStyle(CaliPillButtonStyle())
                     Spacer()
                 }
 
@@ -925,66 +941,74 @@ struct TimerView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Työ (mm:ss)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                    TextField("00:40", text: $intWorkText)
-                        .keyboardType(.numbersAndPunctuation)
-                        .monospacedDigit()
-                        .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .focused($timerFieldFocused)
-                        .onSubmit { applyIntervalFromInputs() }
+                    CaliKeypadTextField(
+                        text: $intWorkText,
+                        placeholder: "00:40",
+                        allowColon: true,
+                        alignment: .left,
+                        onDone: { applyIntervalFromInputs() }
+                    )
+                    .frame(height: 36)
+                    .padding(.horizontal, 8)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Lepo (mm:ss)").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                    TextField("00:20", text: $intRestText)
-                        .keyboardType(.numbersAndPunctuation)
-                        .monospacedDigit()
-                        .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .focused($timerFieldFocused)
-                        .onSubmit { applyIntervalFromInputs() }
+                    CaliKeypadTextField(
+                        text: $intRestText,
+                        placeholder: "00:20",
+                        allowColon: true,
+                        alignment: .left,
+                        onDone: { applyIntervalFromInputs() }
+                    )
+                    .frame(height: 36)
+                    .padding(.horizontal, 8)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Kierrokset").font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                    TextField("6", text: $intRoundsText)
-                        .keyboardType(.numberPad)
-                        .monospacedDigit()
-                        .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .focused($timerFieldFocused)
-                        .onSubmit { applyIntervalFromInputs() }
-                }
-            }
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button {
-                        timerFieldFocused = false
-                        applyIntervalFromInputs()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark.circle.fill")
-                            Text("OK")
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(CaliTheme.doneCircle)
-                    }
+                    CaliKeypadTextField(
+                        text: $intRoundsText,
+                        placeholder: "6",
+                        allowColon: false,
+                        alignment: .left,
+                        onDone: { applyIntervalFromInputs() }
+                    )
+                    .frame(height: 36)
+                    .padding(.horizontal, 8)
+                    .background(CaliTheme.card2)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
             }
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                 Button("Aseta arvot") {
-                    timerFieldFocused = false
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     applyIntervalFromInputs()
                 }
                 .frame(maxWidth: .infinity)
                 .buttonStyle(CaliPillButtonStyle(primary: true))
 
-                Button("Tabata 20/10 × 8") { timerFieldFocused = false; timer.applyIntervalPreset(work: 20, rest: 10, rounds: 8) }
+                Button("Tabata 20/10 × 8") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    timer.applyIntervalPreset(work: 20, rest: 10, rounds: 8)
+                }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(CaliPillButtonStyle())
 
-                Button("EMOM 45/15 × 6") { timerFieldFocused = false; timer.applyIntervalPreset(work: 45, rest: 15, rounds: 6) }
+                Button("EMOM 45/15 × 6") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    timer.applyIntervalPreset(work: 45, rest: 15, rounds: 6)
+                }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(CaliPillButtonStyle())
 
-                Button("30/30 × 5") { timerFieldFocused = false; timer.applyIntervalPreset(work: 30, rest: 30, rounds: 5) }
+                Button("30/30 × 5") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    timer.applyIntervalPreset(work: 30, rest: 30, rounds: 5)
+                }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(CaliPillButtonStyle())
             }
@@ -1253,5 +1277,249 @@ struct CaliPillButtonStyle: ButtonStyle {
             }
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.22, dampingFraction: 0.78), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Custom OLED Numeric Keypad (OK button cleanly under '7', zero overlap!)
+
+struct CaliKeypadTextField: UIViewRepresentable {
+    @Binding var text: String
+    var placeholder: String = ""
+    var allowColon: Bool = false
+    var alignment: NSTextAlignment = .left
+    var onDone: () -> Void = {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeUIView(context: Context) -> UITextField {
+        let tf = UITextField()
+        tf.delegate = context.coordinator
+        tf.font = UIFont.monospacedDigitSystemFont(ofSize: 15, weight: .medium)
+        tf.textColor = UIColor(white: 0.90, alpha: 1.0)
+        tf.tintColor = UIColor(red: 0.34, green: 0.80, blue: 0.52, alpha: 1.0)
+        tf.textAlignment = alignment
+        tf.autocorrectionType = .no
+        tf.spellCheckingType = .no
+        tf.smartQuotesType = .no
+        tf.keyboardAppearance = .dark
+        tf.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: UIColor(white: 0.45, alpha: 1.0)]
+        )
+        tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        tf.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
+
+        let keypad = CaliNumericKeypadView(allowColon: allowColon)
+        keypad.onInsert = { [weak tf, weak coord = context.coordinator] str in
+            guard let tf else { return }
+            tf.insertText(str)
+            coord?.syncFromField(tf)
+        }
+        keypad.onBackspace = { [weak tf, weak coord = context.coordinator] in
+            guard let tf else { return }
+            tf.deleteBackward()
+            coord?.syncFromField(tf)
+        }
+        keypad.onClear = { [weak tf, weak coord = context.coordinator] in
+            guard let tf else { return }
+            tf.text = ""
+            coord?.syncFromField(tf)
+        }
+        keypad.onDone = { [weak tf, weak coord = context.coordinator] in
+            guard let tf else { return }
+            coord?.syncFromField(tf)
+            tf.resignFirstResponder()
+            coord?.parent.onDone()
+        }
+        tf.inputView = keypad
+        tf.inputAccessoryView = nil
+        tf.text = text
+        return tf
+    }
+
+    func updateUIView(_ uiView: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if !uiView.isFirstResponder, uiView.text != text {
+            uiView.text = text
+        }
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: CaliKeypadTextField
+        init(_ parent: CaliKeypadTextField) { self.parent = parent }
+
+        func syncFromField(_ tf: UITextField) {
+            let val = tf.text ?? ""
+            if parent.text != val {
+                parent.text = val
+            }
+        }
+
+        @objc func textChanged(_ tf: UITextField) {
+            syncFromField(tf)
+        }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            syncFromField(textField)
+            textField.resignFirstResponder()
+            parent.onDone()
+            return true
+        }
+
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            syncFromField(textField)
+        }
+    }
+}
+
+private final class CaliNumericKeypadView: UIInputView {
+    var onInsert: ((String) -> Void)?
+    var onBackspace: (() -> Void)?
+    var onClear: (() -> Void)?
+    var onDone: (() -> Void)?
+
+    private let allowColon: Bool
+
+    init(allowColon: Bool) {
+        self.allowColon = allowColon
+        let h: CGFloat = allowColon ? 286 : 244
+        super.init(frame: CGRect(x: 0, y: 0, width: 320, height: h), inputViewStyle: .keyboard)
+        autoresizingMask = [.flexibleWidth]
+        allowsSelfSizing = true
+        buildLayout()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private func buildLayout() {
+        backgroundColor = UIColor(red: 0.05, green: 0.055, blue: 0.07, alpha: 0.96)
+
+        let root = UIStackView()
+        root.axis = .vertical
+        root.spacing = 7
+        root.distribution = .fill
+        root.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(root)
+
+        NSLayoutConstraint.activate([
+            root.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            root.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
+            root.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            root.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -8)
+        ])
+
+        if allowColon {
+            let helperRow = UIStackView()
+            helperRow.axis = .horizontal
+            helperRow.spacing = 7
+            helperRow.distribution = .fillEqually
+            helperRow.heightAnchor.constraint(equalToConstant: 36).isActive = true
+
+            helperRow.addArrangedSubview(makeKey(title: ":", subtitle: "mm:ss", style: .secondary) { [weak self] in
+                self?.onInsert?(":")
+            })
+            helperRow.addArrangedSubview(makeKey(title: "00", subtitle: nil, style: .secondary) { [weak self] in
+                self?.onInsert?("00")
+            })
+            helperRow.addArrangedSubview(makeKey(title: "Tyhjennä", subtitle: nil, style: .secondary) { [weak self] in
+                self?.onClear?()
+            })
+            root.addArrangedSubview(helperRow)
+        }
+
+        let gridRows: [[String]] = [
+            ["1", "2", "3"],
+            ["4", "5", "6"],
+            ["7", "8", "9"]
+        ]
+        for rowVals in gridRows {
+            let row = UIStackView()
+            row.axis = .horizontal
+            row.spacing = 7
+            row.distribution = .fillEqually
+            row.heightAnchor.constraint(equalToConstant: 50).isActive = true
+            for digit in rowVals {
+                row.addArrangedSubview(makeKey(title: digit, subtitle: nil, style: .digit) { [weak self] in
+                    self?.onInsert?(digit)
+                })
+            }
+            root.addArrangedSubview(row)
+        }
+
+        // Bottom row: [ ✓ OK ] directly under '7', [ 0 ] under '8', [ ⌫ ] under '9'
+        let bottomRow = UIStackView()
+        bottomRow.axis = .horizontal
+        bottomRow.spacing = 7
+        bottomRow.distribution = .fillEqually
+        bottomRow.heightAnchor.constraint(equalToConstant: 50).isActive = true
+
+        bottomRow.addArrangedSubview(makeKey(title: "✓ OK", subtitle: nil, style: .confirm) { [weak self] in
+            self?.onDone?()
+        })
+        bottomRow.addArrangedSubview(makeKey(title: "0", subtitle: nil, style: .digit) { [weak self] in
+            self?.onInsert?("0")
+        })
+        let backBtn = makeKey(title: "⌫", subtitle: nil, style: .secondary) { [weak self] in
+            self?.onBackspace?()
+        }
+        let lp = UILongPressGestureRecognizer(target: self, action: #selector(handleLongBackspace(_:)))
+        backBtn.addGestureRecognizer(lp)
+        bottomRow.addArrangedSubview(backBtn)
+
+        root.addArrangedSubview(bottomRow)
+    }
+
+    @objc private func handleLongBackspace(_ gr: UILongPressGestureRecognizer) {
+        if gr.state == .began {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            onClear?()
+        }
+    }
+
+    private enum KeyStyle { case digit, secondary, confirm }
+
+    private func makeKey(title: String, subtitle: String?, style: KeyStyle, action: @escaping () -> Void) -> UIButton {
+        var cfg = UIButton.Configuration.filled()
+        cfg.cornerStyle = .fixed
+        cfg.background.cornerRadius = 11
+        cfg.title = title
+        cfg.subtitle = subtitle
+
+        switch style {
+        case .digit:
+            cfg.baseBackgroundColor = UIColor(white: 0.16, alpha: 1.0)
+            cfg.baseForegroundColor = UIColor(white: 0.94, alpha: 1.0)
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { inc in
+                var out = inc
+                out.font = UIFont.monospacedDigitSystemFont(ofSize: 22, weight: .medium)
+                return out
+            }
+        case .secondary:
+            cfg.baseBackgroundColor = UIColor(white: 0.11, alpha: 1.0)
+            cfg.baseForegroundColor = UIColor(white: 0.80, alpha: 1.0)
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { inc in
+                var out = inc
+                out.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+                return out
+            }
+        case .confirm:
+            cfg.baseBackgroundColor = UIColor(red: 0.16, green: 0.42, blue: 0.26, alpha: 1.0)
+            cfg.baseForegroundColor = UIColor(red: 0.72, green: 0.96, blue: 0.80, alpha: 1.0)
+            cfg.background.strokeColor = UIColor(red: 0.34, green: 0.80, blue: 0.52, alpha: 0.55)
+            cfg.background.strokeWidth = 1.0
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { inc in
+                var out = inc
+                out.font = UIFont.systemFont(ofSize: 17, weight: .bold)
+                return out
+            }
+        }
+
+        let btn = UIButton(configuration: cfg, primaryAction: UIAction { _ in
+            UIImpactFeedbackGenerator(style: style == .confirm ? .medium : .light).impactOccurred()
+            action()
+        })
+        return btn
     }
 }

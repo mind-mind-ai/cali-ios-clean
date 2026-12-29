@@ -583,6 +583,22 @@ enum CaliDefaults {
                 WorkoutExercise(id: "up-7", name: "Parallel Bar Dips (Nojapuudippi)", muscles: "Pectoralis major · Triceps brachii · Deltoideus anterior", phase: "main", sets: 3, target: "8–12", restSeconds: 90, cue: "Kyynärpäät lähellä kylkiä, hallittu syvyys."),
                 WorkoutExercise(id: "up-8", name: "Side Forearm Plank (Sivulankku)", muscles: "Obliquus · Gluteus medius · Quadratus lumborum", phase: "main", sets: 3, target: "20 s / puoli", holdSeconds: 20, restSeconds: 45, cue: "Vartalo suorassa linjassa kyynärpään varassa.")
             ]
+        ),
+        WorkoutProgram(
+            id: "jumprope-conditioning",
+            title: "Hyppynaru — Kunto, Pohkeet & Rytmi",
+            category: "full",
+            level: "Kaikki tasot",
+            summary: "Räjähtävä hyppynaruharjoitus: lämmittely, perusrytmi, boxer step, korkeat polvet ja tuplahypyt.",
+            progressionNote: "Pidennä erät 2–3 minuuttiin ja lyhennä taukoja 30 sekuntiin kun pohkeet ja nilkat ovat tottuneet.",
+            exercises: [
+                WorkoutExercise(id: "jr-w1", name: "Nilkka- & pohjelämmittely (Ankle Bounces)", muscles: "Gastrocnemius · Soleus · Tibialis anterior", phase: "warmup", sets: 2, target: "30 s", holdSeconds: 30, restSeconds: 20, cue: "Kevyet joustavat päkiäpomput ilman narua, ranteet lämpimiksi."),
+                WorkoutExercise(id: "jr-1", name: "Hyppynaru — Perushyppy (Two-Foot Bounce)", muscles: "Gastrocnemius · Soleus · Kyynärvarret · Deltoideus", phase: "main", sets: 3, target: "1:00", holdSeconds: 60, restSeconds: 30, cue: "Kyynärpäät lähellä kylkiä, pyöritä narua ranteilla, matala 2–3 cm hyppy."),
+                WorkoutExercise(id: "jr-2", name: "Hyppynaru — Vuorojalka (Boxer Step)", muscles: "Pohkeet · Etureidet · Koordinaatio", phase: "main", sets: 3, target: "1:30", holdSeconds: 90, restSeconds: 30, cue: "Siirrä painoa rennosti jalalta toiselle nyrkkeilijärytmissä."),
+                WorkoutExercise(id: "jr-3", name: "Hyppynaru — Korkeat polvet (High Knees)", muscles: "Lonkankoukistajat · Etureidet · Keskivartalo · Kunto", phase: "main", sets: 3, target: "40 s", holdSeconds: 40, restSeconds: 35, cue: "Nosta polvet terävästi lantion tasolle ja pidä naru nopeana."),
+                WorkoutExercise(id: "jr-4", name: "Hyppynaru — Ristihyppy (Criss-Cross)", muscles: "Deltoideus · Kyynärvarret · Pohkeet · Ketteryys", phase: "main", sets: 3, target: "45 s", holdSeconds: 45, restSeconds: 30, cue: "Risti kädet vyötärön tasolla ja avaa takaisin rytmissä."),
+                WorkoutExercise(id: "jr-5", name: "Hyppynaru — Tuplahyppy (Double Under)", muscles: "Pohkeet · Pakarat · Keskivartalo · Räjähtävyys", phase: "main", sets: 3, target: "30 s", holdSeconds: 30, restSeconds: 45, cue: "Korkeampi suora hyppy ja kaksi terävää rannepyöräytystä ilmassa.")
+            ]
         )
     ]
 
