@@ -1744,12 +1744,231 @@ struct ExerciseDetailSheet: View {
             }
             .background(CaliTheme.bg)
             .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    if let onEdit {
+                        Button {
+                            onEdit()
+                        } label: {
+                            Label("Muokkaa", systemImage: "pencil")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(CaliTheme.fgStrong)
+                    }
+                    if let onHide {
+                        Button {
+                            onHide()
+                        } label: {
+                            Label("Piilota", systemImage: "eye.slash")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundStyle(CaliTheme.fgDim)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Valmis") { dismiss() }
                         .foregroundStyle(CaliTheme.gold)
                 }
             }
         }
+    }
+}
+
+// MARK: - Custom / Built-in Exercise Editor Sheet
+
+struct AtlasExerciseEditorSheet: View {
+    let existing: AtlasExercise?
+    var defaultJumpRope: Bool = false
+
+    @ObservedObject private var personal = PersonalizationManager.shared
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var name: String = ""
+    @State private var group: MuscleGroup = .conditioning
+    @State private var primaryZone: MuscleZone = .chest
+    @State private var level: String = "Oma"
+    @State private var summary: String = ""
+    @State private var stepsText: String = ""
+    @State private var tip: String = ""
+    @State private var isJumpRope: Bool = false
+    @State private var motionPresetId: String = "pushup"
+    @State private var selectedPackages: Set<WorkoutPackageKind> = [.home]
+
+    private let motionPresets: [(String, String)] = [
+        ("pullup", "Leuanveto"),
+        ("dip", "Nojapuudippi"),
+        ("pushup", "Punnerrus"),
+        ("pike-pushup", "Pike-punnerrus"),
+        ("ring-row", "Rengassoutu"),
+        ("hammer-curl", "Hauiskääntö"),
+        ("lsit", "L-Sit"),
+        ("hanging-leg-raise", "Jalannosto"),
+        ("pistol-squat", "Kyykky / Pistooli"),
+        ("nordic-curl", "Lantionnosto"),
+        ("burpee-sprint", "Burpee"),
+        ("shoulder-mobility", "Liikkuvuus"),
+        ("jumprope-basic", "Hyppynaru (Perus)"),
+        ("jumprope-boxer", "Hyppynaru (Boxer)"),
+        ("jumprope-highknees", "Hyppynaru (Polvet)"),
+        ("jumprope-crisscross", "Hyppynaru (Ristiin)"),
+        ("jumprope-double", "Hyppynaru (Tupla)")
+    ]
+
+    private var isBuiltIn: Bool {
+        guard let ex = existing else { return false }
+        return AtlasCatalog.exercises.contains { $0.id == ex.id }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Perustiedot") {
+                    TextField("Liikkeen nimi", text: $name)
+                    Picker("Lihasryhmä", selection: $group) {
+                        ForEach(MuscleGroup.allCases.filter { $0 != .all }) { g in
+                            Text(g.rawValue).tag(g)
+                        }
+                    }
+                    Picker("Päälihas", selection: $primaryZone) {
+                        ForEach(MuscleZone.allCases) { z in
+                            Text(z.rawValue).tag(z)
+                        }
+                    }
+                    TextField("Taso (esim. Perus / Oma)", text: $level)
+                    Toggle("Hyppynaru-osioon", isOn: $isJumpRope)
+                        .tint(CaliTheme.gold)
+                }
+
+                Section("Kivimies-animaatio") {
+                    Picker("Animaation malli", selection: $motionPresetId) {
+                        ForEach(motionPresets, id: \.0) { item in
+                            Text(item.1).tag(item.0)
+                        }
+                    }
+                }
+
+                Section("Treenipaikat") {
+                    HStack(spacing: 8) {
+                        ForEach(WorkoutPackageKind.allCases) { pkg in
+                            let on = selectedPackages.contains(pkg)
+                            Button(pkg.rawValue) {
+                                if on { selectedPackages.remove(pkg) } else { selectedPackages.insert(pkg) }
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(on ? .black : CaliTheme.fg)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(on ? CaliTheme.gold : CaliTheme.card2)
+                            .clipShape(Capsule())
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                Section("Kuvaus & suoritusohjeet") {
+                    TextField("Lyhyt kuvaus", text: $summary, axis: .vertical)
+                        .lineLimit(2...4)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Suoritusvaiheet (yksi per rivi)")
+                            .font(.caption2)
+                            .foregroundStyle(CaliTheme.fgDim)
+                        TextEditor(text: $stepsText)
+                            .frame(minHeight: 86)
+                    }
+                    TextField("Tekniikkavinkki", text: $tip, axis: .vertical)
+                        .lineLimit(2...4)
+                }
+
+                if let ex = existing {
+                    Section {
+                        if isBuiltIn && personal.isOverriddenBuiltIn(ex.id) {
+                            Button("Palauta alkuperäiseksi") {
+                                personal.resetBuiltInExercise(ex.id)
+                                dismiss()
+                            }
+                            .foregroundStyle(CaliTheme.todayBlue)
+                        }
+                        if isBuiltIn {
+                            Button("Piilota liike", role: .destructive) {
+                                personal.hideExercise(ex.id)
+                                dismiss()
+                            }
+                        } else {
+                            Button("Poista oma liike", role: .destructive) {
+                                personal.deleteCustomExercise(ex.id)
+                                dismiss()
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(CaliTheme.bg)
+            .navigationTitle(existing == nil ? "Uusi oma liike" : "Muokkaa liikettä")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Peruuta") { dismiss() }
+                        .foregroundStyle(CaliTheme.fgDim)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Tallenna") { save() }
+                        .fontWeight(.bold)
+                        .foregroundStyle(CaliTheme.gold)
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .onAppear { loadDraft() }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func loadDraft() {
+        if let ex = existing {
+            name = ex.name
+            group = ex.group == .all ? .conditioning : ex.group
+            primaryZone = ex.primary.first ?? .chest
+            level = ex.level
+            summary = ex.summary
+            stepsText = ex.steps.joined(separator: "\n")
+            tip = ex.tip
+            isJumpRope = ex.isJumpRope
+            motionPresetId = ex.motionPresetId
+            selectedPackages = Set(ex.packages)
+        } else {
+            isJumpRope = defaultJumpRope
+            group = defaultJumpRope ? .conditioning : .chest
+            primaryZone = defaultJumpRope ? .calves : .chest
+            motionPresetId = defaultJumpRope ? "jumprope-basic" : "pushup"
+            selectedPackages = defaultJumpRope ? [.outdoor, .home, .routine] : [.home]
+        }
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let steps = stepsText
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let id = existing?.id ?? "custom-ex-\(Int(Date().timeIntervalSince1970))"
+        let pkgs = selectedPackages.isEmpty ? [WorkoutPackageKind.home] : Array(selectedPackages)
+        let custom = CustomAtlasExercise(
+            id: id,
+            name: trimmed,
+            groupRaw: group.rawValue,
+            primaryRaws: [primaryZone.rawValue],
+            secondaryRaws: existing?.secondary.map(\.rawValue) ?? [],
+            packageRaws: pkgs.map(\.rawValue),
+            level: level.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Oma" : level,
+            summary: summary.trimmingCharacters(in: .whitespacesAndNewlines),
+            steps: steps.isEmpty ? ["Suorita liike hallitulla tekniikalla."] : steps,
+            tip: tip.trimmingCharacters(in: .whitespacesAndNewlines),
+            poseAsset: existing?.poseAsset ?? group.poseAsset,
+            isJumpRope: isJumpRope,
+            motionPresetId: motionPresetId
+        )
+        personal.saveExercise(custom, isBuiltIn: isBuiltIn)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        dismiss()
     }
 }
 
@@ -1977,7 +2196,7 @@ struct CaliBodySilhouetteView: View {
     }
 }
 
-// MARK: - Carved Stone-Man ("Kivimies") 60fps Exercise Demonstrator (Zero Robot!)
+// MARK: - Photorealistic Carved Stone-Man ("Kivimies") 60fps Skeletal Sprite Rig
 
 struct ExerciseMotionView: View {
     let exercise: AtlasExercise
@@ -2003,7 +2222,8 @@ struct ExerciseMotionView: View {
     }
 
     private var kind: MotionKind {
-        switch exercise.id {
+        let key = exercise.motionPresetId.isEmpty ? exercise.id : exercise.motionPresetId
+        switch key {
         case "pullup": return .pullUp
         case "dip": return .dip
         case "pike-pushup": return .pikePushUp
@@ -2051,7 +2271,6 @@ struct ExerciseMotionView: View {
         CGPoint(x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t))
     }
 
-    // 2-bone analytical IK solver for realistic elbows & knees
     private func solveIK(root: CGPoint, target: CGPoint, l1: CGFloat, l2: CGFloat, bendSign: CGFloat) -> CGPoint {
         let dx = target.x - root.x
         let dy = target.y - root.y
@@ -2072,544 +2291,398 @@ struct ExerciseMotionView: View {
                 let w = size.width
                 let h = size.height
                 let cx = w * 0.5
+                let sc = h / 196.0
 
-                // Stone-Man ("Kivimies") monochrome carved marble palette (OLED friendly!)
-                let stoneHi = Color(white: 0.86)
-                let stoneMid = Color(white: 0.56)
-                let stoneDark = Color(white: 0.34)
-                let stoneFar = Color(white: 0.36)
-                let stoneFarDark = Color(white: 0.22)
-                let wrapCloth = Color(white: 0.11)
-                let wrapHighlight = Color(white: 0.24)
-                let outline = Color.black.opacity(0.82)
+                // Resolve all 10 photorealistic carved-stone Kivimies puppet textures
+                let spHeadF = ctx.resolve(Image("km-head-front"))
+                let spHeadS = ctx.resolve(Image("km-head-side"))
+                let spTorsoF = ctx.resolve(Image("km-torso-front"))
+                let spTorsoS = ctx.resolve(Image("km-torso-side"))
+                let spUArm = ctx.resolve(Image("km-upper-arm"))
+                let spFArm = ctx.resolve(Image("km-forearm"))
+                let spFArmWrap = ctx.resolve(Image("km-forearm-wrap"))
+                let spThigh = ctx.resolve(Image("km-thigh"))
+                let spCalfF = ctx.resolve(Image("km-calf-front"))
+                let spCalfS = ctx.resolve(Image("km-calf-side"))
+
+                // Exact normalized bone anchor fractions matching km-* PNGs
+                let uaA: CGFloat = 0.210, uaB: CGFloat = 0.863
+                let faA: CGFloat = 0.109, faB: CGFloat = 0.822
+                let thA: CGFloat = 0.163, thB: CGFloat = 0.827
+                let cfA: CGFloat = 0.105, cfB: CGFloat = 0.807
+                let csA: CGFloat = 0.101, csB: CGFloat = 0.843
+                let tfA: CGFloat = 0.168, tfB: CGFloat = 0.778
+                let tsA: CGFloat = 0.150, tsB: CGFloat = 0.767
+
+                // Fixed anatomical widths (scaled smoothly with Canvas height)
+                let wUArm: CGFloat = 19.0 * sc
+                let wFArm: CGFloat = 15.0 * sc
+                let wThigh: CGFloat = 21.0 * sc
+                let wCalfF: CGFloat = 18.0 * sc
+                let wCalfS: CGFloat = 24.0 * sc
+                let wTorsoF: CGFloat = 44.0 * sc
+                let wTorsoS: CGFloat = 31.0 * sc
+
                 let equipColor = Color.white.opacity(0.32)
                 let floorLine = Color.white.opacity(0.20)
                 let goldAccent = CaliTheme.gold
 
-                // Sculpted muscular tapered limb (granite gradient + subtle anatomical bulge)
-                func stoneLimb(_ a: CGPoint, _ b: CGPoint, r1: CGFloat, r2: CGFloat, far: Bool = false, sleeved: Bool = false) {
-                    let dx = b.x - a.x, dy = b.y - a.y
-                    let len = max(1, hypot(dx, dy))
-                    let nx = -dy / len, ny = dx / len
-                    let mid = CGPoint(x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5)
-                    let bulge = max(r1, r2) * 1.12
-
-                    var p = Path()
-                    p.move(to: CGPoint(x: a.x + nx * r1, y: a.y + ny * r1))
-                    p.addQuadCurve(to: CGPoint(x: b.x + nx * r2, y: b.y + ny * r2),
-                                   control: CGPoint(x: mid.x + nx * bulge, y: mid.y + ny * bulge))
-                    p.addArc(center: b, radius: r2, startAngle: .radians(atan2(ny, nx)), endAngle: .radians(atan2(-ny, -nx)), clockwise: false)
-                    p.addQuadCurve(to: CGPoint(x: a.x - nx * r1, y: a.y - ny * r1),
-                                   control: CGPoint(x: mid.x - nx * bulge * 0.92, y: mid.y - ny * bulge * 0.92))
-                    p.addArc(center: a, radius: r1, startAngle: .radians(atan2(-ny, -nx)), endAngle: .radians(atan2(ny, nx)), clockwise: false)
-                    p.closeSubpath()
-
-                    let c1 = sleeved ? wrapHighlight : (far ? stoneFar : stoneHi)
-                    let c2 = sleeved ? wrapCloth : (far ? stoneFarDark : stoneDark)
-                    ctx.fill(p, with: .linearGradient(
-                        Gradient(colors: [c1, sleeved ? wrapCloth : (far ? stoneFarDark : stoneMid), c2]),
-                        startPoint: CGPoint(x: mid.x + nx * r1, y: mid.y + ny * r1),
-                        endPoint: CGPoint(x: mid.x - nx * r1, y: mid.y - ny * r1)
-                    ))
-                    ctx.stroke(p, with: .color(outline), lineWidth: 1.1)
-
-                    // Subtle forearm sleeve wrap bands (matches Stone-Man PNG left arm sleeve!)
-                    if sleeved {
-                        for frac in [0.28, 0.52, 0.76] as [CGFloat] {
-                            let cp = lerpPt(a, b, frac)
-                            let rr = lerp(r1, r2, frac) * 0.92
-                            var band = Path()
-                            band.move(to: CGPoint(x: cp.x + nx * rr, y: cp.y + ny * rr))
-                            band.addLine(to: CGPoint(x: cp.x - nx * rr, y: cp.y - ny * rr))
-                            ctx.stroke(band, with: .color(Color.white.opacity(0.14)), lineWidth: 0.8)
-                        }
-                    }
+                func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                    CGPoint(x: cx + x * sc, y: y * sc)
                 }
 
-                // Sculpted stone foot
-                func stoneFoot(_ ankle: CGPoint, facing: CGFloat, far: Bool = false) {
-                    let toe = CGPoint(x: ankle.x + facing * 12, y: ankle.y + 2)
-                    stoneLimb(ankle, toe, r1: 3.8, r2: 2.6, far: far)
+                // Draw any carved-stone skeletal sprite from joint p1 -> joint p2 with fixed anatomical width
+                func drawBone(
+                    _ sprite: GraphicsContext.ResolvedImage,
+                    from p1: CGPoint,
+                    to p2: CGPoint,
+                    anchorA: CGFloat,
+                    anchorB: CGFloat,
+                    width: CGFloat,
+                    flipX: Bool = false,
+                    far: Bool = false
+                ) {
+                    let dx = p2.x - p1.x
+                    let dy = p2.y - p1.y
+                    let boneLen = max(1.0, hypot(dx, dy))
+                    let angle = atan2(dy, dx) - .pi * 0.5
+                    let fullH = boneLen / max(0.05, anchorB - anchorA)
+
+                    var copy = ctx
+                    if far { copy.opacity = 0.50 }
+                    copy.translateBy(x: p1.x, y: p1.y)
+                    copy.rotate(by: .radians(angle))
+                    if flipX { copy.scaleBy(x: -1, y: 1) }
+                    let rect = CGRect(x: -width * 0.5, y: -anchorA * fullH, width: width, height: fullH)
+                    copy.draw(sprite, in: rect)
                 }
 
-                // Clenched stone fist
-                func stoneFist(_ pt: CGPoint, r: CGFloat = 4.2, far: Bool = false) {
-                    let rect = CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(far ? stoneFar : stoneMid))
-                    ctx.stroke(Path(ellipseIn: rect), with: .color(outline), lineWidth: 1.0)
-                }
-
-                // Sculpted V-taper Stone-Man front torso (pectorals, abs, draped dark waist wrap)
-                func frontTorso(_ shL: CGPoint, _ shR: CGPoint, _ hipL: CGPoint, _ hipR: CGPoint) {
-                    // Broad deltoid shoulders + V-taper
-                    var p = Path()
-                    p.move(to: shL)
-                    p.addLine(to: shR)
-                    p.addQuadCurve(to: hipR, control: CGPoint(x: lerp(shR.x, hipR.x, 0.45) + 3, y: lerp(shR.y, hipR.y, 0.45)))
-                    p.addLine(to: hipL)
-                    p.addQuadCurve(to: shL, control: CGPoint(x: lerp(shL.x, hipL.x, 0.45) - 3, y: lerp(shL.y, hipL.y, 0.45)))
-                    p.closeSubpath()
-
-                    ctx.fill(p, with: .linearGradient(
-                        Gradient(colors: [stoneHi, stoneMid, stoneDark]),
-                        startPoint: CGPoint(x: (shL.x + shR.x) * 0.5, y: shL.y),
-                        endPoint: CGPoint(x: (hipL.x + hipR.x) * 0.5, y: hipR.y)
-                    ))
-                    ctx.stroke(p, with: .color(outline), lineWidth: 1.2)
-
-                    // Sculpted pec line & linea alba / 6-pack carved shadows
-                    let topMid = lerpPt(shL, shR, 0.5)
-                    let botMid = lerpPt(hipL, hipR, 0.5)
-                    var pec = Path()
-                    let pecY = lerp(topMid.y, botMid.y, 0.30)
-                    pec.move(to: CGPoint(x: lerp(shL.x, shR.x, 0.16), y: pecY))
-                    pec.addQuadCurve(to: CGPoint(x: topMid.x, y: pecY + 3), control: CGPoint(x: lerp(shL.x, shR.x, 0.33), y: pecY + 5))
-                    pec.addQuadCurve(to: CGPoint(x: lerp(shL.x, shR.x, 0.84), y: pecY), control: CGPoint(x: lerp(shL.x, shR.x, 0.67), y: pecY + 5))
-                    ctx.stroke(pec, with: .color(Color.black.opacity(0.45)), lineWidth: 1.1)
-
-                    var absLine = Path()
-                    absLine.move(to: CGPoint(x: topMid.x, y: pecY + 3))
-                    absLine.addLine(to: CGPoint(x: botMid.x, y: lerp(topMid.y, botMid.y, 0.86)))
-                    ctx.stroke(absLine, with: .color(Color.black.opacity(0.35)), lineWidth: 1.0)
-
-                    // Draped dark stone-warrior waist wrap
-                    let wL = lerpPt(shL, hipL, 0.84)
-                    let wR = lerpPt(shR, hipR, 0.84)
-                    var wrap = Path()
-                    wrap.move(to: CGPoint(x: wL.x - 1.5, y: wL.y))
-                    wrap.addLine(to: CGPoint(x: wR.x + 1.5, y: wR.y))
-                    wrap.addLine(to: CGPoint(x: hipR.x + 4, y: hipR.y + 14))
-                    wrap.addLine(to: CGPoint(x: botMid.x, y: hipR.y + 10))
-                    wrap.addLine(to: CGPoint(x: hipL.x - 4, y: hipL.y + 14))
-                    wrap.closeSubpath()
-                    ctx.fill(wrap, with: .linearGradient(Gradient(colors: [wrapHighlight, wrapCloth]), startPoint: wL, endPoint: CGPoint(x: hipR.x, y: hipR.y + 14)))
-                    ctx.stroke(wrap, with: .color(outline), lineWidth: 1.1)
-                }
-
-                // Sculpted side-profile Stone-Man torso (chest depth, lat back curve, draped waist wrap)
-                func sideTorso(_ shoulder: CGPoint, _ hip: CGPoint, chestNormalSign: CGFloat = 1) {
-                    let dx = hip.x - shoulder.x, dy = hip.y - shoulder.y
-                    let len = max(1, hypot(dx, dy))
-                    let nx = (-dy / len) * chestNormalSign
-                    let ny = (dx / len) * chestNormalSign
-                    let mid = lerpPt(shoulder, hip, 0.45)
-
-                    var p = Path()
-                    p.move(to: CGPoint(x: shoulder.x + nx * 10.5, y: shoulder.y + ny * 10.5))
-                    p.addQuadCurve(to: CGPoint(x: hip.x + nx * 7.5, y: hip.y + ny * 7.5),
-                                   control: CGPoint(x: mid.x + nx * 11.5, y: mid.y + ny * 11.5))
-                    p.addLine(to: CGPoint(x: hip.x - nx * 7.5, y: hip.y - ny * 7.5))
-                    p.addQuadCurve(to: CGPoint(x: shoulder.x - nx * 9.5, y: shoulder.y - ny * 9.5),
-                                   control: CGPoint(x: mid.x - nx * 8.5, y: mid.y - ny * 8.5))
-                    p.closeSubpath()
-
-                    ctx.fill(p, with: .linearGradient(
-                        Gradient(colors: [stoneHi, stoneMid, stoneDark]),
-                        startPoint: CGPoint(x: mid.x + nx * 10, y: mid.y + ny * 10),
-                        endPoint: CGPoint(x: mid.x - nx * 10, y: mid.y - ny * 10)
-                    ))
-                    ctx.stroke(p, with: .color(outline), lineWidth: 1.2)
-
-                    // Draped dark waist wrap at hip
-                    let wStart = lerpPt(shoulder, hip, 0.72)
-                    var wrap = Path()
-                    wrap.move(to: CGPoint(x: wStart.x + nx * 8.5, y: wStart.y + ny * 8.5))
-                    wrap.addLine(to: CGPoint(x: hip.x + nx * 9.5 + dx * 0.16, y: hip.y + ny * 9.5 + dy * 0.16))
-                    wrap.addLine(to: CGPoint(x: hip.x - nx * 9.0 + dx * 0.16, y: hip.y - ny * 9.0 + dy * 0.16))
-                    wrap.addLine(to: CGPoint(x: wStart.x - nx * 8.0, y: wStart.y - ny * 8.0))
-                    wrap.closeSubpath()
-                    ctx.fill(wrap, with: .linearGradient(Gradient(colors: [wrapHighlight, wrapCloth]), startPoint: wStart, endPoint: hip))
-                    ctx.stroke(wrap, with: .color(outline), lineWidth: 1.0)
-                }
-
-                // Chiseled bald Stone-Man head (NO glowing robot eyes! Shadowed brow ridge & sculpted jaw!)
-                func stoneHead(_ pt: CGPoint, r: CGFloat = 10.5, facing: CGFloat = 0) {
-                    let rect = CGRect(x: pt.x - r * 0.84, y: pt.y - r, width: r * 1.68, height: r * 2.02)
-                    let hp = Path(ellipseIn: rect)
-                    ctx.fill(hp, with: .linearGradient(
-                        Gradient(colors: [stoneHi, stoneMid, stoneDark]),
-                        startPoint: CGPoint(x: rect.minX, y: rect.minY),
-                        endPoint: CGPoint(x: rect.maxX, y: rect.maxY)
-                    ))
-                    ctx.stroke(hp, with: .color(outline), lineWidth: 1.2)
-
-                    // Deep shadowed brow / eye sockets (authentic stone statue silhouette, zero robot glow!)
-                    if facing == 0 {
-                        var brow = Path()
-                        brow.move(to: CGPoint(x: pt.x - r * 0.56, y: pt.y - r * 0.12))
-                        brow.addQuadCurve(to: CGPoint(x: pt.x - r * 0.08, y: pt.y - r * 0.04),
-                                          control: CGPoint(x: pt.x - r * 0.32, y: pt.y - r * 0.24))
-                        brow.addLine(to: CGPoint(x: pt.x + r * 0.08, y: pt.y - r * 0.04))
-                        brow.addQuadCurve(to: CGPoint(x: pt.x + r * 0.56, y: pt.y - r * 0.12),
-                                          control: CGPoint(x: pt.x + r * 0.32, y: pt.y - r * 0.24))
-                        brow.addQuadCurve(to: CGPoint(x: pt.x + r * 0.12, y: pt.y + r * 0.12),
-                                          control: CGPoint(x: pt.x + r * 0.34, y: pt.y + r * 0.14))
-                        brow.addLine(to: CGPoint(x: pt.x - r * 0.12, y: pt.y + r * 0.12))
-                        brow.addQuadCurve(to: CGPoint(x: pt.x - r * 0.56, y: pt.y - r * 0.12),
-                                          control: CGPoint(x: pt.x - r * 0.34, y: pt.y + r * 0.14))
-                        brow.closeSubpath()
-                        ctx.fill(brow, with: .color(Color.black.opacity(0.72)))
-                    } else {
-                        // Side profile brow shadow + jaw line
-                        let eyeRect = CGRect(
-                            x: facing > 0 ? pt.x + r * 0.18 : pt.x - r * 0.62,
-                            y: pt.y - r * 0.20,
-                            width: r * 0.44,
-                            height: r * 0.24
-                        )
-                        ctx.fill(Path(roundedRect: eyeRect, cornerRadius: 2), with: .color(Color.black.opacity(0.68)))
-                    }
+                func drawHead(
+                    _ sprite: GraphicsContext.ResolvedImage,
+                    at center: CGPoint,
+                    height: CGFloat,
+                    angleDeg: CGFloat = 0,
+                    flipX: Bool = false
+                ) {
+                    let aspect = sprite.size.width / max(1, sprite.size.height)
+                    let drawW = height * aspect
+                    var copy = ctx
+                    copy.translateBy(x: center.x, y: center.y)
+                    copy.rotate(by: .degrees(angleDeg))
+                    if flipX { copy.scaleBy(x: -1, y: 1) }
+                    copy.draw(sprite, in: CGRect(x: -drawW * 0.5, y: -height * 0.5, width: drawW, height: height))
                 }
 
                 func horizontalLine(_ y: CGFloat, from x0: CGFloat = 0.10, to x1: CGFloat = 0.90, color: Color = floorLine, width: CGFloat = 2.0) {
                     var p = Path()
-                    p.move(to: CGPoint(x: w * x0, y: y))
-                    p.addLine(to: CGPoint(x: w * x1, y: y))
+                    p.move(to: CGPoint(x: w * x0, y: y * sc))
+                    p.addLine(to: CGPoint(x: w * x1, y: y * sc))
                     ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
                 }
 
-                // Draw realistic spinning jump rope arc (behind or in front of Stone-Man)
                 func drawJumpRope(handL: CGPoint, handR: CGPoint, angle: CGFloat, floorY: CGFloat, behindPass: Bool, crossed: Bool = false) {
-                    let s = sin(angle) // -1 overhead, +1 underfoot
+                    let s = sin(angle)
                     let isBehind = cos(angle) < 0
                     guard isBehind == behindPass else { return }
 
-                    let topY = handL.y - 84
-                    let apexY = lerp(topY, floorY + 2, (s + 1.0) * 0.5)
-                    let midX = (handL.x + handR.x) * 0.5
-                    let spread: CGFloat = crossed ? 26 : 44
+                    let pL = pt(handL.x, handL.y)
+                    let pR = pt(handR.x, handR.y)
+                    let topY = pL.y - 84 * sc
+                    let apexY = lerp(topY, (floorY + 3) * sc, (s + 1.0) * 0.5)
+                    let midX = (pL.x + pR.x) * 0.5
+                    let spread: CGFloat = (crossed ? 26 : 44) * sc
 
                     var rope = Path()
-                    rope.move(to: handL)
+                    rope.move(to: pL)
                     rope.addCurve(
-                        to: handR,
+                        to: pR,
                         control1: CGPoint(x: midX - spread, y: apexY),
                         control2: CGPoint(x: midX + spread, y: apexY)
                     )
-                    let ropeAlpha: Double = behindPass ? 0.35 : 0.88
+                    let ropeAlpha: Double = behindPass ? 0.35 : 0.90
                     ctx.stroke(rope, with: .color(goldAccent.opacity(ropeAlpha)), style: StrokeStyle(lineWidth: behindPass ? 1.8 : 2.5, lineCap: .round))
                 }
 
-                // MARK: - 17 Exact Exercise Animations
+                // MARK: - 17 Authentic Kivimies Exercise Animations
 
                 switch kind {
                 case .pullUp:
-                    let barY = h * 0.14
+                    let barY: CGFloat = 25
                     horizontalLine(barY, from: 0.14, to: 0.86, color: equipColor, width: 4.0)
-                    let lift = smooth * (h * 0.25)
-                    let headPt = CGPoint(x: cx, y: h * 0.43 - lift)
-                    let shL = CGPoint(x: cx - 19, y: headPt.y + 15)
-                    let shR = CGPoint(x: cx + 19, y: headPt.y + 15)
-                    let hipL = CGPoint(x: cx - 11, y: headPt.y + 52)
-                    let hipR = CGPoint(x: cx + 11, y: headPt.y + 52)
-                    let handL = CGPoint(x: cx - 32, y: barY)
-                    let handR = CGPoint(x: cx + 32, y: barY)
-                    let elbL = solveIK(root: shL, target: handL, l1: 24, l2: 24, bendSign: -1)
-                    let elbR = solveIK(root: shR, target: handR, l1: 24, l2: 24, bendSign: 1)
+                    let lift = smooth * 47
+                    let headPt = CGPoint(x: 0, y: 82 - lift)
+                    let shC = CGPoint(x: 0, y: headPt.y + 17)
+                    let hipC = CGPoint(x: 0, y: headPt.y + 61)
+                    let shL = CGPoint(x: -17, y: shC.y)
+                    let shR = CGPoint(x: 17, y: shC.y)
+                    let hipL = CGPoint(x: -9, y: hipC.y)
+                    let hipR = CGPoint(x: 9, y: hipC.y)
+                    let handL = CGPoint(x: -30, y: barY + 2)
+                    let handR = CGPoint(x: 30, y: barY + 2)
+                    let elbL = solveIK(root: shL, target: handL, l1: 26, l2: 26, bendSign: -1)
+                    let elbR = solveIK(root: shR, target: handR, l1: 26, l2: 26, bendSign: 1)
+                    let kneeL = CGPoint(x: -11, y: hipC.y + 28)
+                    let kneeR = CGPoint(x: 11, y: hipC.y + 28)
+                    let footL = CGPoint(x: -5, y: kneeL.y + 24)
+                    let footR = CGPoint(x: 5, y: kneeR.y + 24)
 
-                    // Bent knees tucked cleanly during pull-up
-                    let kneeL = CGPoint(x: cx - 13, y: hipL.y + 28)
-                    let kneeR = CGPoint(x: cx + 13, y: hipR.y + 28)
-                    let footL = CGPoint(x: cx - 4, y: kneeL.y + 24)
-                    let footR = CGPoint(x: cx + 4, y: kneeR.y + 24)
-                    stoneLimb(hipL, kneeL, r1: 7.0, r2: 5.2); stoneLimb(kneeL, footL, r1: 5.0, r2: 3.4)
-                    stoneLimb(hipR, kneeR, r1: 7.0, r2: 5.2); stoneLimb(kneeR, footR, r1: 5.0, r2: 3.4)
-                    frontTorso(shL, shR, hipL, hipR)
-                    stoneLimb(shL, elbL, r1: 6.5, r2: 5.0); stoneLimb(elbL, handL, r1: 4.8, r2: 3.8, sleeved: true)
-                    stoneLimb(shR, elbR, r1: 6.5, r2: 5.0); stoneLimb(elbR, handR, r1: 4.8, r2: 3.8)
-                    stoneFist(handL); stoneFist(handR)
-                    stoneHead(headPt)
+                    drawBone(spThigh, from: pt(hipL.x, hipL.y), to: pt(kneeL.x, kneeL.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfF, from: pt(kneeL.x, kneeL.y), to: pt(footL.x, footL.y), anchorA: cfA, anchorB: cfB, width: wCalfF)
+                    drawBone(spThigh, from: pt(hipR.x, hipR.y), to: pt(kneeR.x, kneeR.y), anchorA: thA, anchorB: thB, width: wThigh, flipX: true)
+                    drawBone(spCalfF, from: pt(kneeR.x, kneeR.y), to: pt(footR.x, footR.y), anchorA: cfA, anchorB: cfB, width: wCalfF, flipX: true)
+                    drawBone(spTorsoF, from: pt(shC.x, shC.y), to: pt(hipC.x, hipC.y), anchorA: tfA, anchorB: tfB, width: wTorsoF)
+                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm)
+                    drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm)
+                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm, flipX: true)
+                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm, flipX: true)
+                    drawHead(spHeadF, at: pt(headPt.x, headPt.y + 2), height: 26 * sc)
 
                 case .dip:
-                    let barY = h * 0.56
-                    let fl = h * 0.90
+                    let barY: CGFloat = 100
+                    let fl: CGFloat = 178
                     horizontalLine(fl)
-                    // Parallel dip bars with vertical support posts
                     var bars = Path()
-                    bars.move(to: CGPoint(x: cx - 48, y: barY)); bars.addLine(to: CGPoint(x: cx + 48, y: barY))
-                    bars.move(to: CGPoint(x: cx - 42, y: barY)); bars.addLine(to: CGPoint(x: cx - 42, y: fl))
-                    bars.move(to: CGPoint(x: cx + 42, y: barY)); bars.addLine(to: CGPoint(x: cx + 42, y: fl))
+                    bars.move(to: pt(-48, barY)); bars.addLine(to: pt(48, barY))
+                    bars.move(to: pt(-42, barY)); bars.addLine(to: pt(-42, fl))
+                    bars.move(to: pt(42, barY)); bars.addLine(to: pt(42, fl))
                     ctx.stroke(bars, with: .color(equipColor), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
 
-                    let drop = smooth * 26
-                    let lean = smooth * 10
-                    let hand = CGPoint(x: cx + 4, y: barY)
-                    let sh = CGPoint(x: cx + 10 + lean, y: barY - 38 + drop)
-                    let hip = CGPoint(x: cx - 2, y: sh.y + 38)
-                    let knee = CGPoint(x: hip.x + 12, y: hip.y + 24)
-                    let foot = CGPoint(x: knee.x - 20, y: knee.y + 14)
-                    let elb = solveIK(root: sh, target: hand, l1: 22, l2: 22, bendSign: 1)
+                    let drop = smooth * 24
+                    let lean = smooth * 9
+                    let hand = CGPoint(x: 4, y: barY)
+                    let sh = CGPoint(x: 10 + lean, y: barY - 38 + drop)
+                    let hip = CGPoint(x: -2, y: sh.y + 44)
+                    let knee = CGPoint(x: hip.x + 13, y: hip.y + 24)
+                    let foot = CGPoint(x: knee.x - 18, y: knee.y + 18)
+                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 24, bendSign: 1)
 
-                    // Far arm & far leg
-                    stoneLimb(CGPoint(x: sh.x - 4, y: sh.y), CGPoint(x: elb.x - 6, y: elb.y), r1: 5.8, r2: 4.5, far: true)
-                    stoneLimb(CGPoint(x: elb.x - 6, y: elb.y), CGPoint(x: hand.x - 6, y: hand.y), r1: 4.5, r2: 3.5, far: true)
-                    stoneLimb(hip, CGPoint(x: knee.x - 4, y: knee.y), r1: 6.8, r2: 5.0, far: true)
-                    stoneLimb(CGPoint(x: knee.x - 4, y: knee.y), CGPoint(x: foot.x - 4, y: foot.y), r1: 4.8, r2: 3.4, far: true)
-                    // Torso + near leg + near arm
-                    sideTorso(sh, hip, chestNormalSign: 1)
-                    stoneLimb(hip, knee, r1: 7.2, r2: 5.2)
-                    stoneLimb(knee, foot, r1: 5.0, r2: 3.5)
-                    stoneLimb(sh, elb, r1: 6.4, r2: 4.8)
-                    stoneLimb(elb, hand, r1: 4.8, r2: 3.8, sleeved: true)
-                    stoneFist(hand)
-                    stoneHead(CGPoint(x: sh.x + 8, y: sh.y - 14), facing: 1)
+                    // Far arm & far leg (dimmed for 3D depth)
+                    drawBone(spUArm, from: pt(sh.x - 5, sh.y), to: pt(elb.x - 6, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.92, far: true)
+                    drawBone(spFArm, from: pt(elb.x - 6, elb.y), to: pt(hand.x - 6, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.92, far: true)
+                    drawBone(spThigh, from: pt(hip.x - 4, hip.y), to: pt(knee.x - 4, knee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.92, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.92, far: true)
+                    // Near leg, torso, head, near arm
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
+                    drawHead(spHeadS, at: pt(sh.x + 8, sh.y - 14), height: 26 * sc, angleDeg: 12)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm)
 
                 case .pikePushUp:
-                    let fl = h * 0.85
+                    let fl: CGFloat = 168
                     horizontalLine(fl)
-                    let drop = smooth * 26
-                    let hand = CGPoint(x: cx + 36, y: fl - 2)
-                    let foot = CGPoint(x: cx - 50, y: fl - 2)
-                    let hip = CGPoint(x: cx - 8 + smooth * 4, y: fl - 78 + drop * 0.18)
-                    let sh = CGPoint(x: cx + 26 + smooth * 8, y: fl - 44 + drop)
+                    let drop = smooth * 25
+                    let hand = CGPoint(x: 36, y: fl - 4)
+                    let foot = CGPoint(x: -50, y: fl - 6)
+                    let hip = CGPoint(x: -8 + smooth * 4, y: fl - 80 + drop * 0.18)
+                    let sh = CGPoint(x: 26 + smooth * 8, y: fl - 44 + drop)
                     let knee = lerpPt(hip, foot, 0.52)
                     let elb = solveIK(root: sh, target: hand, l1: 24, l2: 24, bendSign: 1)
 
-                    stoneLimb(hip, CGPoint(x: knee.x - 4, y: knee.y), r1: 7.0, r2: 5.2, far: true)
-                    stoneLimb(CGPoint(x: knee.x - 4, y: knee.y), CGPoint(x: foot.x - 4, y: foot.y), r1: 5.0, r2: 3.5, far: true)
-                    stoneLimb(hip, knee, r1: 7.4, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.6)
-                    stoneFoot(foot, facing: 1)
-                    sideTorso(sh, hip, chestNormalSign: -1)
-                    stoneLimb(sh, elb, r1: 6.4, r2: 4.8)
-                    stoneLimb(elb, hand, r1: 4.8, r2: 3.8, sleeved: true)
-                    stoneFist(hand)
-                    stoneHead(CGPoint(x: sh.x + 10, y: sh.y + 13), facing: 1)
+                    drawBone(spThigh, from: pt(hip.x - 4, hip.y), to: pt(knee.x - 4, knee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.92, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.92, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: true)
+                    drawHead(spHeadS, at: pt(sh.x + 11, sh.y + 12), height: 24 * sc, angleDeg: 118)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm)
 
                 case .pushUp:
-                    let fl = h * 0.82
+                    let fl: CGFloat = 160
                     horizontalLine(fl)
-                    let drop = smooth * 26
-                    let foot = CGPoint(x: cx - 64, y: fl - 2)
-                    let hand = CGPoint(x: cx + 44, y: fl - 2)
-                    let sh = CGPoint(x: cx + 40, y: fl - 42 + drop)
-                    let hip = lerpPt(foot, sh, 0.56)
+                    let drop = smooth * 25
+                    let foot = CGPoint(x: -62, y: fl - 6)
+                    let hand = CGPoint(x: 42, y: fl - 3)
+                    let sh = CGPoint(x: 38, y: fl - 44 + drop)
+                    let hip = lerpPt(foot, sh, 0.54)
                     let knee = lerpPt(foot, hip, 0.50)
-                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 23, bendSign: 1)
+                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 24, bendSign: 1)
 
-                    // Far leg & arm
-                    stoneLimb(hip, CGPoint(x: knee.x, y: knee.y - 3), r1: 6.8, r2: 5.0, far: true)
-                    stoneLimb(CGPoint(x: knee.x, y: knee.y - 3), CGPoint(x: foot.x + 4, y: foot.y), r1: 4.8, r2: 3.4, far: true)
-                    // Near leg + torso + near arm
-                    stoneLimb(hip, knee, r1: 7.4, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.6)
-                    sideTorso(sh, hip, chestNormalSign: -1)
-                    stoneLimb(sh, elb, r1: 6.5, r2: 5.0)
-                    stoneLimb(elb, hand, r1: 5.0, r2: 3.8, sleeved: true)
-                    stoneFist(hand)
-                    stoneHead(CGPoint(x: sh.x + 17, y: sh.y - 5), facing: 1)
+                    drawBone(spThigh, from: pt(hip.x, hip.y - 2), to: pt(knee.x, knee.y - 3), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y - 3), to: pt(foot.x + 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: true)
+                    drawHead(spHeadS, at: pt(sh.x + 17, sh.y - 3), height: 25 * sc, angleDeg: 72)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm)
 
                 case .hammerCurl:
-                    let fl = h * 0.89
+                    let fl: CGFloat = 176
                     horizontalLine(fl)
                     let curlL = CGFloat((sin(t * 2.4) + 1.0) * 0.5)
                     let curlR = CGFloat((sin(t * 2.4 + .pi) + 1.0) * 0.5)
-                    let headPt = CGPoint(x: cx, y: fl - 122)
-                    let shL = CGPoint(x: cx - 21, y: headPt.y + 18)
-                    let shR = CGPoint(x: cx + 21, y: headPt.y + 18)
-                    let hipL = CGPoint(x: cx - 12, y: headPt.y + 58)
-                    let hipR = CGPoint(x: cx + 12, y: headPt.y + 58)
-                    let kneeL = CGPoint(x: cx - 14, y: fl - 32)
-                    let kneeR = CGPoint(x: cx + 14, y: fl - 32)
-                    let footL = CGPoint(x: cx - 16, y: fl - 2)
-                    let footR = CGPoint(x: cx + 16, y: fl - 2)
+                    let headPt = CGPoint(x: 0, y: fl - 130)
+                    let shC = CGPoint(x: 0, y: headPt.y + 17)
+                    let hipC = CGPoint(x: 0, y: headPt.y + 62)
+                    let shL = CGPoint(x: -18, y: shC.y)
+                    let shR = CGPoint(x: 18, y: shC.y)
+                    let hipL = CGPoint(x: -10, y: hipC.y)
+                    let hipR = CGPoint(x: 10, y: hipC.y)
+                    let kneeL = CGPoint(x: -11, y: fl - 38)
+                    let kneeR = CGPoint(x: 11, y: fl - 38)
+                    let footL = CGPoint(x: -12, y: fl - 6)
+                    let footR = CGPoint(x: 12, y: fl - 6)
 
-                    stoneLimb(hipL, kneeL, r1: 7.4, r2: 5.4); stoneLimb(kneeL, footL, r1: 5.2, r2: 3.6)
-                    stoneLimb(hipR, kneeR, r1: 7.4, r2: 5.4); stoneLimb(kneeR, footR, r1: 5.2, r2: 3.6)
-                    frontTorso(shL, shR, hipL, hipR)
+                    drawBone(spThigh, from: pt(hipL.x, hipL.y), to: pt(kneeL.x, kneeL.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfF, from: pt(kneeL.x, kneeL.y), to: pt(footL.x, footL.y), anchorA: cfA, anchorB: cfB, width: wCalfF)
+                    drawBone(spThigh, from: pt(hipR.x, hipR.y), to: pt(kneeR.x, kneeR.y), anchorA: thA, anchorB: thB, width: wThigh, flipX: true)
+                    drawBone(spCalfF, from: pt(kneeR.x, kneeR.y), to: pt(footR.x, footR.y), anchorA: cfA, anchorB: cfB, width: wCalfF, flipX: true)
+                    drawBone(spTorsoF, from: pt(shC.x, shC.y), to: pt(hipC.x, hipC.y), anchorA: tfA, anchorB: tfB, width: wTorsoF)
 
-                    let elbL = CGPoint(x: shL.x - 4, y: shL.y + 24)
-                    let elbR = CGPoint(x: shR.x + 4, y: shR.y + 24)
-                    let handL = CGPoint(x: elbL.x - 2, y: lerp(elbL.y + 22, shL.y + 5, curlL))
-                    let handR = CGPoint(x: elbR.x + 2, y: lerp(elbR.y + 22, shR.y + 5, curlR))
+                    let elbL = CGPoint(x: shL.x - 5, y: shL.y + 25)
+                    let elbR = CGPoint(x: shR.x + 5, y: shR.y + 25)
+                    let handL = CGPoint(x: elbL.x - 3, y: lerp(elbL.y + 24, shL.y + 6, curlL))
+                    let handR = CGPoint(x: elbR.x + 3, y: lerp(elbR.y + 24, shR.y + 6, curlR))
 
-                    // Draw dumbbells in neutral hammer grip
-                    func dumbbell(_ pt: CGPoint) {
-                        let db = Path(roundedRect: CGRect(x: pt.x - 5.5, y: pt.y - 8, width: 11, height: 16), cornerRadius: 2.5)
-                        ctx.fill(db, with: .color(goldAccent.opacity(0.85)))
-                        ctx.stroke(db, with: .color(outline), lineWidth: 1.0)
+                    func dumbbell(_ pos: CGPoint) {
+                        let p = pt(pos.x, pos.y)
+                        let db = Path(roundedRect: CGRect(x: p.x - 5 * sc, y: p.y - 8 * sc, width: 10 * sc, height: 16 * sc), cornerRadius: 2.5)
+                        ctx.fill(db, with: .color(goldAccent.opacity(0.88)))
+                        ctx.stroke(db, with: .color(Color.black.opacity(0.85)), lineWidth: 1.0)
                     }
 
-                    stoneLimb(shL, elbL, r1: 6.5, r2: 5.2)
-                    stoneLimb(elbL, handL, r1: 5.0, r2: 4.0, sleeved: true)
+                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.96)
+                    drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm * 0.96)
                     dumbbell(handL)
 
-                    stoneLimb(shR, elbR, r1: 6.5, r2: 5.2)
-                    stoneLimb(elbR, handR, r1: 5.0, r2: 4.0)
+                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.96, flipX: true)
+                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm * 0.96, flipX: true)
                     dumbbell(handR)
 
-                    stoneHead(headPt)
+                    drawHead(spHeadF, at: pt(headPt.x, headPt.y + 2), height: 26 * sc)
 
                 case .ringRow:
-                    let fl = h * 0.86
+                    let fl: CGFloat = 168
                     horizontalLine(fl)
                     let pull = smooth * 30
-                    let ringPos = CGPoint(x: cx + 22, y: h * 0.42)
-                    // Hanging gymnastic straps + ring
+                    let ringPos = CGPoint(x: 22, y: 82)
                     var strap = Path()
-                    strap.move(to: CGPoint(x: ringPos.x, y: h * 0.04))
-                    strap.addLine(to: CGPoint(x: ringPos.x, y: ringPos.y - 6))
+                    strap.move(to: pt(ringPos.x, 8))
+                    strap.addLine(to: pt(ringPos.x, ringPos.y - 6))
                     ctx.stroke(strap, with: .color(equipColor), lineWidth: 2.5)
-                    let ringRect = CGRect(x: ringPos.x - 6, y: ringPos.y - 6, width: 12, height: 12)
-                    ctx.stroke(Path(ellipseIn: ringRect), with: .color(goldAccent.opacity(0.8)), lineWidth: 2.2)
+                    let rp = pt(ringPos.x, ringPos.y)
+                    ctx.stroke(Path(ellipseIn: CGRect(x: rp.x - 6 * sc, y: rp.y - 6 * sc, width: 12 * sc, height: 12 * sc)), with: .color(goldAccent.opacity(0.85)), lineWidth: 2.2)
 
-                    let foot = CGPoint(x: cx - 58, y: fl - 2)
-                    let sh = CGPoint(x: cx + 20, y: fl - 34 - pull)
+                    let foot = CGPoint(x: -58, y: fl - 6)
+                    let sh = CGPoint(x: 20, y: fl - 36 - pull)
                     let hip = lerpPt(foot, sh, 0.54)
                     let knee = lerpPt(foot, hip, 0.50)
-                    let elb = solveIK(root: sh, target: ringPos, l1: 23, l2: 23, bendSign: 1)
+                    let elb = solveIK(root: sh, target: ringPos, l1: 23, l2: 24, bendSign: 1)
 
-                    stoneLimb(hip, knee, r1: 7.4, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.6)
-                    sideTorso(sh, hip, chestNormalSign: 1)
-                    stoneLimb(sh, elb, r1: 6.5, r2: 5.0)
-                    stoneLimb(elb, ringPos, r1: 4.8, r2: 3.8, sleeved: true)
-                    stoneFist(ringPos)
-                    stoneHead(CGPoint(x: sh.x + 17, y: sh.y + 2), facing: 1)
+                    drawBone(spThigh, from: pt(hip.x, hip.y - 3), to: pt(knee.x, knee.y - 3), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y - 3), to: pt(foot.x + 3, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, flipX: true, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS, flipX: true)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
+                    drawHead(spHeadS, at: pt(sh.x + 17, sh.y + 1), height: 24 * sc, angleDeg: -58)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(ringPos.x, ringPos.y), anchorA: faA, anchorB: faB, width: wFArm)
 
                 case .lSit:
-                    let fl = h * 0.84
+                    let fl: CGFloat = 166
+                    let pY: CGFloat = fl - 11
                     horizontalLine(fl)
-                    // Low parallettes on floor
-                    let pY = fl - 10
                     var par = Path()
-                    par.move(to: CGPoint(x: cx - 28, y: pY)); par.addLine(to: CGPoint(x: cx + 10, y: pY))
-                    par.move(to: CGPoint(x: cx - 24, y: pY)); par.addLine(to: CGPoint(x: cx - 24, y: fl))
-                    par.move(to: CGPoint(x: cx + 6, y: pY)); par.addLine(to: CGPoint(x: cx + 6, y: fl))
+                    par.move(to: pt(-28, pY)); par.addLine(to: pt(10, pY))
+                    par.move(to: pt(-24, pY)); par.addLine(to: pt(-24, fl))
+                    par.move(to: pt(6, pY)); par.addLine(to: pt(6, fl))
                     ctx.stroke(par, with: .color(equipColor), style: StrokeStyle(lineWidth: 3.0, lineCap: .round))
 
-                    // Subtle isometric core hold breath + lift
                     let lift = smooth * 5
-                    let hand = CGPoint(x: cx - 8, y: pY)
-                    let sh = CGPoint(x: cx - 10, y: pY - 46 - lift)
-                    let hip = CGPoint(x: cx - 8, y: pY - 8 - lift)
-                    let knee = CGPoint(x: hip.x + 34, y: hip.y - 2 - lift * 0.5)
-                    let foot = CGPoint(x: knee.x + 34, y: knee.y - 2 - lift * 0.5)
-                    let elb = lerpPt(sh, hand, 0.5)
+                    let hand = CGPoint(x: -8, y: pY)
+                    let sh = CGPoint(x: -10, y: pY - 48 - lift)
+                    let hip = CGPoint(x: -8, y: pY - 6 - lift)
+                    let knee = CGPoint(x: hip.x + 34, y: hip.y - 2 - lift * 0.4)
+                    let foot = CGPoint(x: knee.x + 34, y: knee.y - 2 - lift * 0.4)
+                    let elb = lerpPt(sh, hand, 0.48)
 
-                    // Far arm & far leg
-                    stoneLimb(CGPoint(x: sh.x - 4, y: sh.y), CGPoint(x: hand.x - 4, y: hand.y), r1: 5.5, r2: 4.0, far: true)
-                    stoneLimb(hip, CGPoint(x: knee.x, y: knee.y - 4), r1: 6.8, r2: 5.2, far: true)
-                    stoneLimb(CGPoint(x: knee.x, y: knee.y - 4), CGPoint(x: foot.x, y: foot.y - 4), r1: 4.8, r2: 3.4, far: true)
-
-                    // Torso + straight horizontal L-sit legs + locked near arm
-                    sideTorso(sh, hip, chestNormalSign: 1)
-                    stoneLimb(hip, knee, r1: 7.4, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.4)
-                    stoneLimb(sh, elb, r1: 6.2, r2: 4.8)
-                    stoneLimb(elb, hand, r1: 4.8, r2: 3.8, sleeved: true)
-                    stoneFist(hand)
-                    stoneHead(CGPoint(x: sh.x + 2, y: sh.y - 15), facing: 1)
+                    drawBone(spUArm, from: pt(sh.x - 4, sh.y), to: pt(elb.x - 4, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.88, far: true)
+                    drawBone(spFArm, from: pt(elb.x - 4, elb.y), to: pt(hand.x - 4, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.88, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y - 4), to: pt(knee.x, knee.y - 4), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y - 4), to: pt(foot.x, foot.y - 4), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
+                    drawHead(spHeadS, at: pt(sh.x + 2, sh.y - 15), height: 25 * sc)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
 
                 case .hangingLegRaise:
-                    let barY = h * 0.12
+                    let barY: CGFloat = 22
                     horizontalLine(barY, from: 0.18, to: 0.82, color: equipColor, width: 4.0)
-                    let hand = CGPoint(x: cx - 14, y: barY)
-                    let sh = CGPoint(x: cx - 14, y: barY + 38)
-                    let hip = CGPoint(x: cx - 12 - smooth * 4, y: sh.y + 38)
-                    let angle = smooth * (.pi * 0.64) // swings from vertical hang all the way up toward bar!
-                    let legLen: CGFloat = 56
+                    let hand = CGPoint(x: -14, y: barY + 2)
+                    let sh = CGPoint(x: -14, y: barY + 42)
+                    let hip = CGPoint(x: -12 - smooth * 4, y: sh.y + 44)
+                    let angle = smooth * (.pi * 0.64)
+                    let legLen: CGFloat = 58
                     let knee = CGPoint(x: hip.x + sin(angle) * (legLen * 0.52), y: hip.y + cos(angle) * (legLen * 0.52))
                     let foot = CGPoint(x: hip.x + sin(angle) * legLen, y: hip.y + cos(angle) * legLen)
+                    let elb = lerpPt(sh, hand, 0.48)
 
-                    stoneLimb(hip, CGPoint(x: knee.x - 3, y: knee.y - 3), r1: 6.8, r2: 5.0, far: true)
-                    stoneLimb(CGPoint(x: knee.x - 3, y: knee.y - 3), CGPoint(x: foot.x - 3, y: foot.y - 3), r1: 4.8, r2: 3.4, far: true)
-                    sideTorso(sh, hip, chestNormalSign: 1)
-                    stoneLimb(hip, knee, r1: 7.4, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.4)
-                    stoneLimb(sh, lerpPt(sh, hand, 0.5), r1: 6.0, r2: 4.8)
-                    stoneLimb(lerpPt(sh, hand, 0.5), hand, r1: 4.8, r2: 3.8, sleeved: true)
-                    stoneFist(hand)
-                    stoneHead(CGPoint(x: sh.x + 6, y: sh.y - 12), facing: 1)
+                    drawBone(spThigh, from: pt(hip.x - 3, hip.y - 3), to: pt(knee.x - 3, knee.y - 3), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 3, knee.y - 3), to: pt(foot.x - 3, foot.y - 3), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
+                    drawHead(spHeadS, at: pt(sh.x + 6, sh.y - 11), height: 24 * sc)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
 
                 case .pistolSquat:
-                    let fl = h * 0.87
+                    let fl: CGFloat = 172
                     horizontalLine(fl)
                     let depth = smooth
-                    let foot = CGPoint(x: cx - 12, y: fl - 2)
-                    let hip = CGPoint(x: lerp(cx - 10, cx - 26, depth), y: lerp(fl - 66, fl - 26, depth))
+                    let foot = CGPoint(x: -12, y: fl - 6)
+                    let hip = CGPoint(x: lerp(-10, -24, depth), y: lerp(fl - 72, fl - 30, depth))
                     let knee = solveIK(root: hip, target: foot, l1: 35, l2: 35, bendSign: -1)
-                    let sh = CGPoint(x: hip.x + lerp(2, 16, depth), y: hip.y - 38)
-
-                    // Free leg extended straight forward (true Pistol Squat!)
-                    let freeFoot = CGPoint(x: hip.x + lerp(16, 62, depth), y: lerp(fl - 6, hip.y + 4, depth))
+                    let sh = CGPoint(x: hip.x + lerp(2, 16, depth), y: hip.y - 44)
+                    let freeFoot = CGPoint(x: hip.x + lerp(16, 62, depth), y: lerp(fl - 8, hip.y + 2, depth))
                     let freeKnee = lerpPt(hip, freeFoot, 0.52)
+                    let hand = CGPoint(x: sh.x + lerp(18, 46, depth), y: sh.y + lerp(22, 4, depth))
+                    let elb = lerpPt(sh, hand, 0.48)
 
-                    // Arms extended forward for counterbalance
-                    let hand = CGPoint(x: sh.x + lerp(16, 42, depth), y: sh.y + lerp(24, 4, depth))
-                    let elb = lerpPt(sh, hand, 0.5)
-
-                    // Extended free leg (far)
-                    stoneLimb(hip, freeKnee, r1: 6.8, r2: 5.2, far: true)
-                    stoneLimb(freeKnee, freeFoot, r1: 5.0, r2: 3.4, far: true)
-                    // Supporting leg + torso + arms
-                    stoneLimb(hip, knee, r1: 7.6, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.6)
-                    stoneFoot(foot, facing: 1)
-                    sideTorso(sh, hip, chestNormalSign: 1)
-                    stoneLimb(sh, elb, r1: 6.0, r2: 4.6)
-                    stoneLimb(elb, hand, r1: 4.6, r2: 3.6, sleeved: true)
-                    stoneFist(hand)
-                    stoneHead(CGPoint(x: sh.x + 4, y: sh.y - 15), facing: 1)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(freeKnee.x, freeKnee.y), anchorA: thA, anchorB: thB, width: wThigh * 0.92, far: true)
+                    drawBone(spCalfS, from: pt(freeKnee.x, freeKnee.y), to: pt(freeFoot.x, freeFoot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.92, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
+                    drawHead(spHeadS, at: pt(sh.x + 4, sh.y - 15), height: 25 * sc, angleDeg: 8)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
 
                 case .gluteBridge:
-                    let fl = h * 0.82
+                    let fl: CGFloat = 160
                     horizontalLine(fl)
                     let lift = smooth * 32
-                    let sh = CGPoint(x: cx - 44, y: fl - 10)
-                    let hip = CGPoint(x: cx - 4, y: fl - 10 - lift)
-                    let foot = CGPoint(x: cx + 48, y: fl - 2)
+                    let sh = CGPoint(x: -44, y: fl - 12)
+                    let hip = CGPoint(x: -4, y: fl - 12 - lift)
+                    let foot = CGPoint(x: 48, y: fl - 6)
                     let knee = solveIK(root: hip, target: foot, l1: 36, l2: 36, bendSign: -1)
-                    let hand = CGPoint(x: cx + 8, y: fl - 4)
+                    let hand = CGPoint(x: 8, y: fl - 6)
                     let elb = lerpPt(sh, hand, 0.5)
 
-                    // Far leg
-                    stoneLimb(hip, CGPoint(x: knee.x - 4, y: knee.y - 3), r1: 6.8, r2: 5.0, far: true)
-                    stoneLimb(CGPoint(x: knee.x - 4, y: knee.y - 3), CGPoint(x: foot.x - 4, y: foot.y), r1: 4.8, r2: 3.4, far: true)
-                    // Torso + near leg + arm resting on floor
-                    sideTorso(sh, hip, chestNormalSign: 1)
-                    stoneLimb(hip, knee, r1: 7.6, r2: 5.4)
-                    stoneLimb(knee, foot, r1: 5.2, r2: 3.6)
-                    stoneFoot(foot, facing: 1)
-                    stoneLimb(sh, elb, r1: 5.8, r2: 4.6)
-                    stoneLimb(elb, hand, r1: 4.4, r2: 3.5, sleeved: true)
-                    stoneHead(CGPoint(x: sh.x - 16, y: sh.y - 1), facing: 1)
+                    drawBone(spThigh, from: pt(hip.x, hip.y - 3), to: pt(knee.x - 4, knee.y - 3), anchorA: thA, anchorB: thB, width: wThigh * 0.90, far: true)
+                    drawBone(spCalfS, from: pt(knee.x - 4, knee.y - 3), to: pt(foot.x - 4, foot.y), anchorA: csA, anchorB: csB, width: wCalfS * 0.90, far: true)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS)
+                    drawHead(spHeadS, at: pt(sh.x - 16, sh.y - 2), height: 24 * sc, angleDeg: -82)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.90)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.90)
 
                 case .burpee:
-                    let fl = h * 0.86
+                    let fl: CGFloat = 170
                     horizontalLine(fl)
-                    // True 4-stage burpee loop (2.8s per full rep)
                     let cycle = CGFloat((t / 2.8).truncatingRemainder(dividingBy: 1.0))
 
-                    // Keyframe poses:
-                    // P0 Standing/Jump:
-                    let sFoot = CGPoint(x: cx, y: fl - 2)
-                    let sKnee = CGPoint(x: cx + 4, y: fl - 32)
-                    let sHip  = CGPoint(x: cx, y: fl - 64)
-                    let sSh   = CGPoint(x: cx + 2, y: fl - 102)
-                    let sHand = CGPoint(x: cx + 4, y: fl - 138)
-
-                    // P1 Crouch hands on floor:
-                    let cFoot = CGPoint(x: cx - 10, y: fl - 2)
-                    let cKnee = CGPoint(x: cx + 10, y: fl - 24)
-                    let cHip  = CGPoint(x: cx - 18, y: fl - 32)
-                    let cSh   = CGPoint(x: cx + 16, y: fl - 38)
-                    let cHand = CGPoint(x: cx + 24, y: fl - 2)
-
-                    // P2 Low Plank / Push-up:
-                    let pFoot = CGPoint(x: cx - 60, y: fl - 2)
-                    let pKnee = CGPoint(x: cx - 32, y: fl - 8)
-                    let pHip  = CGPoint(x: cx - 4, y: fl - 15)
-                    let pSh   = CGPoint(x: cx + 36, y: fl - 20)
-                    let pHand = CGPoint(x: cx + 40, y: fl - 2)
-
-                    // P3 Explosive Jump (airborne!):
-                    let jOff: CGFloat = 24
-                    let jFoot = CGPoint(x: cx, y: fl - 2 - jOff)
-                    let jKnee = CGPoint(x: cx + 2, y: fl - 32 - jOff)
-                    let jHip  = CGPoint(x: cx, y: fl - 64 - jOff)
-                    let jSh   = CGPoint(x: cx + 2, y: fl - 102 - jOff)
-                    let jHand = CGPoint(x: cx + 4, y: fl - 142 - jOff)
+                    let sFoot = CGPoint(x: 0, y: fl - 6), sKnee = CGPoint(x: 4, y: fl - 36), sHip = CGPoint(x: 0, y: fl - 68), sSh = CGPoint(x: 2, y: fl - 110), sHand = CGPoint(x: 4, y: fl - 148)
+                    let cFoot = CGPoint(x: -10, y: fl - 6), cKnee = CGPoint(x: 10, y: fl - 26), cHip = CGPoint(x: -18, y: fl - 34), cSh = CGPoint(x: 16, y: fl - 42), cHand = CGPoint(x: 24, y: fl - 4)
+                    let pFoot = CGPoint(x: -60, y: fl - 6), pKnee = CGPoint(x: -32, y: fl - 10), pHip = CGPoint(x: -4, y: fl - 16), pSh = CGPoint(x: 36, y: fl - 24), pHand = CGPoint(x: 40, y: fl - 4)
+                    let jOff: CGFloat = 22
+                    let jFoot = CGPoint(x: 0, y: fl - 6 - jOff), jKnee = CGPoint(x: 2, y: fl - 36 - jOff), jHip = CGPoint(x: 0, y: fl - 68 - jOff), jSh = CGPoint(x: 2, y: fl - 110 - jOff), jHand = CGPoint(x: 4, y: fl - 150 - jOff)
 
                     let foot, knee, hip, sh, hand: CGPoint
                     if cycle < 0.22 {
@@ -2633,123 +2706,125 @@ struct ExerciseMotionView: View {
                         foot = lerpPt(jFoot, sFoot, u); knee = lerpPt(jKnee, sKnee, u)
                         hip = lerpPt(jHip, sHip, u); sh = lerpPt(jSh, sSh, u); hand = lerpPt(jHand, sHand, u)
                     }
-                    let elb = solveIK(root: sh, target: hand, l1: 22, l2: 22, bendSign: 1)
+                    let elb = solveIK(root: sh, target: hand, l1: 23, l2: 24, bendSign: 1)
+                    let isProne = cycle >= 0.22 && cycle < 0.72
 
-                    stoneLimb(hip, knee, r1: 7.2, r2: 5.2)
-                    stoneLimb(knee, foot, r1: 5.0, r2: 3.5)
-                    sideTorso(sh, hip, chestNormalSign: cycle >= 0.22 && cycle < 0.72 ? -1 : 1)
-                    stoneLimb(sh, elb, r1: 6.2, r2: 4.8)
-                    stoneLimb(elb, hand, r1: 4.8, r2: 3.6, sleeved: true)
-                    stoneFist(hand)
-                    let headOffset = (cycle >= 0.22 && cycle < 0.72) ? CGPoint(x: sh.x + 15, y: sh.y - 6) : CGPoint(x: sh.x + 2, y: sh.y - 15)
-                    stoneHead(headOffset, facing: 1)
+                    drawBone(spThigh, from: pt(hip.x, hip.y), to: pt(knee.x, knee.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfS, from: pt(knee.x, knee.y), to: pt(foot.x, foot.y), anchorA: csA, anchorB: csB, width: wCalfS)
+                    drawBone(spTorsoS, from: pt(sh.x, sh.y), to: pt(hip.x, hip.y), anchorA: tsA, anchorB: tsB, width: wTorsoS, flipX: isProne)
+                    let headPos = isProne ? CGPoint(x: sh.x + 15, y: sh.y - 5) : CGPoint(x: sh.x + 2, y: sh.y - 15)
+                    drawHead(spHeadS, at: pt(headPos.x, headPos.y), height: 24 * sc, angleDeg: isProne ? 68 : 0)
+                    drawBone(spUArm, from: pt(sh.x, sh.y), to: pt(elb.x, elb.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
+                    drawBone(spFArmWrap, from: pt(elb.x, elb.y), to: pt(hand.x, hand.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
 
                 case .mobility:
-                    let fl = h * 0.88
+                    let fl: CGFloat = 174
                     horizontalLine(fl)
-                    // Deep Cossack / thoracic overhead opener flow
-                    let shift = CGFloat(sin(t * 1.4)) // -1 ... +1 side-to-side Cossack flow
+                    let shift = CGFloat(sin(t * 1.4))
                     let depth = abs(shift)
-                    let hipCenter = CGPoint(x: cx + shift * 28, y: fl - 56 + depth * 22)
-                    let shL = CGPoint(x: hipCenter.x - 19, y: hipCenter.y - 40)
-                    let shR = CGPoint(x: hipCenter.x + 19, y: hipCenter.y - 40)
-                    let hipL = CGPoint(x: hipCenter.x - 11, y: hipCenter.y)
-                    let hipR = CGPoint(x: hipCenter.x + 11, y: hipCenter.y)
+                    let hipC = CGPoint(x: shift * 28, y: fl - 58 + depth * 22)
+                    let shC = CGPoint(x: hipC.x, y: hipC.y - 44)
+                    let shL = CGPoint(x: shC.x - 17, y: shC.y)
+                    let shR = CGPoint(x: shC.x + 17, y: shC.y)
+                    let hipL = CGPoint(x: hipC.x - 10, y: hipC.y)
+                    let hipR = CGPoint(x: hipC.x + 10, y: hipC.y)
 
-                    let footL = CGPoint(x: cx - 44, y: fl - 2)
-                    let footR = CGPoint(x: cx + 44, y: fl - 2)
-                    let kneeL = solveIK(root: hipL, target: footL, l1: 30, l2: 30, bendSign: 1)
-                    let kneeR = solveIK(root: hipR, target: footR, l1: 30, l2: 30, bendSign: -1)
+                    let footL = CGPoint(x: -44, y: fl - 6)
+                    let footR = CGPoint(x: 44, y: fl - 6)
+                    let kneeL = solveIK(root: hipL, target: footL, l1: 31, l2: 31, bendSign: 1)
+                    let kneeR = solveIK(root: hipR, target: footR, l1: 31, l2: 31, bendSign: -1)
 
-                    // Overhead thoracic reach arms
                     let reach = (1.0 - depth * 0.25)
-                    let handL = CGPoint(x: shL.x - 14 - depth * 8, y: shL.y - 34 * reach)
-                    let handR = CGPoint(x: shR.x + 14 + depth * 8, y: shR.y - 34 * reach)
+                    let handL = CGPoint(x: shL.x - 14 - depth * 8, y: shL.y - 36 * reach)
+                    let handR = CGPoint(x: shR.x + 14 + depth * 8, y: shR.y - 36 * reach)
                     let elbL = lerpPt(shL, handL, 0.5)
                     let elbR = lerpPt(shR, handR, 0.5)
 
-                    stoneLimb(hipL, kneeL, r1: 7.4, r2: 5.4); stoneLimb(kneeL, footL, r1: 5.2, r2: 3.5)
-                    stoneLimb(hipR, kneeR, r1: 7.4, r2: 5.4); stoneLimb(kneeR, footR, r1: 5.2, r2: 3.5)
-                    frontTorso(shL, shR, hipL, hipR)
-                    stoneLimb(shL, elbL, r1: 6.0, r2: 4.8); stoneLimb(elbL, handL, r1: 4.6, r2: 3.6, sleeved: true)
-                    stoneLimb(shR, elbR, r1: 6.0, r2: 4.8); stoneLimb(elbR, handR, r1: 4.6, r2: 3.6)
-                    stoneHead(CGPoint(x: hipCenter.x, y: shL.y - 16))
+                    drawBone(spThigh, from: pt(hipL.x, hipL.y), to: pt(kneeL.x, kneeL.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfF, from: pt(kneeL.x, kneeL.y), to: pt(footL.x, footL.y), anchorA: cfA, anchorB: cfB, width: wCalfF)
+                    drawBone(spThigh, from: pt(hipR.x, hipR.y), to: pt(kneeR.x, kneeR.y), anchorA: thA, anchorB: thB, width: wThigh, flipX: true)
+                    drawBone(spCalfF, from: pt(kneeR.x, kneeR.y), to: pt(footR.x, footR.y), anchorA: cfA, anchorB: cfB, width: wCalfF, flipX: true)
+                    drawBone(spTorsoF, from: pt(shC.x, shC.y), to: pt(hipC.x, hipC.y), anchorA: tfA, anchorB: tfB, width: wTorsoF)
+                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94)
+                    drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94)
+                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.94, flipX: true)
+                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm * 0.94, flipX: true)
+                    drawHead(spHeadF, at: pt(hipC.x, shC.y - 16), height: 25 * sc)
 
                 case .jumpRopeBasic, .jumpRopeBoxer, .jumpRopeHighKnees, .jumpRopeCrissCross, .jumpRopeDouble:
-                    let fl = h * 0.89
+                    let fl: CGFloat = 176
                     horizontalLine(fl)
 
                     let speed: Double = (kind == .jumpRopeDouble) ? 10.5 : (kind == .jumpRopeHighKnees ? 7.8 : 6.4)
                     let ropeAngle = CGFloat(t * speed)
-                    // Jump peaks right when rope whips under feet (sin(ropeAngle) near +1)
                     let hopPhase: CGFloat = (kind == .jumpRopeDouble)
                         ? max(0, CGFloat(sin(t * speed * 0.5)))
                         : max(0, CGFloat(sin(ropeAngle)))
-                    let hopHeight: CGFloat = (kind == .jumpRopeDouble) ? 26 : (kind == .jumpRopeHighKnees ? 16 : 14)
+                    let hopHeight: CGFloat = (kind == .jumpRopeDouble) ? 24 : (kind == .jumpRopeHighKnees ? 15 : 13)
                     let lift = hopPhase * hopHeight
 
                     let boxerShift: CGFloat = (kind == .jumpRopeBoxer) ? CGFloat(sin(t * speed * 0.5)) * 7 : 0
-                    let bodyX = cx + boxerShift
-                    let headPt = CGPoint(x: bodyX, y: fl - 122 - lift)
-                    let shL = CGPoint(x: bodyX - 19, y: headPt.y + 17)
-                    let shR = CGPoint(x: bodyX + 19, y: headPt.y + 17)
-                    let hipL = CGPoint(x: bodyX - 11, y: headPt.y + 56)
-                    let hipR = CGPoint(x: bodyX + 11, y: headPt.y + 56)
+                    let headPt = CGPoint(x: boxerShift, y: fl - 128 - lift)
+                    let shC = CGPoint(x: boxerShift, y: headPt.y + 17)
+                    let hipC = CGPoint(x: boxerShift, y: headPt.y + 61)
+                    let shL = CGPoint(x: boxerShift - 17, y: shC.y)
+                    let shR = CGPoint(x: boxerShift + 17, y: shC.y)
+                    let hipL = CGPoint(x: boxerShift - 9, y: hipC.y)
+                    let hipR = CGPoint(x: boxerShift + 9, y: hipC.y)
 
-                    // Arm positions (criss-cross crosses forearms on alternate cycles!)
                     let crossAmt: CGFloat = (kind == .jumpRopeCrissCross)
                         ? max(0, CGFloat(sin(t * speed * 0.5)))
                         : 0
                     let wristSpinX = CGFloat(cos(ropeAngle)) * 3.5
                     let wristSpinY = CGFloat(sin(ropeAngle)) * 3.5
-                    let elbL = CGPoint(x: shL.x - 6, y: shL.y + 22)
-                    let elbR = CGPoint(x: shR.x + 6, y: shR.y + 22)
+                    let elbL = CGPoint(x: shL.x - 7, y: shL.y + 23)
+                    let elbR = CGPoint(x: shR.x + 7, y: shR.y + 23)
                     let handL = CGPoint(
-                        x: lerp(shL.x - 20, shR.x + 6, crossAmt) + wristSpinX,
-                        y: shL.y + 34 + wristSpinY
+                        x: lerp(shL.x - 22, shR.x + 6, crossAmt) + wristSpinX,
+                        y: shL.y + 35 + wristSpinY
                     )
                     let handR = CGPoint(
-                        x: lerp(shR.x + 20, shL.x - 6, crossAmt) - wristSpinX,
-                        y: shR.y + 34 + wristSpinY
+                        x: lerp(shR.x + 22, shL.x - 6, crossAmt) - wristSpinX,
+                        y: shR.y + 35 + wristSpinY
                     )
 
-                    // Behind-body pass of jump rope
                     drawJumpRope(handL: handL, handR: handR, angle: ropeAngle, floorY: fl, behindPass: true, crossed: crossAmt > 0.45)
 
-                    // Legs tailored per jump rope style
                     let kneeL, kneeR, footL, footR: CGPoint
                     if kind == .jumpRopeHighKnees {
                         let hk = CGFloat(sin(t * speed * 0.5))
-                        let liftL = max(0, hk) * 32
-                        let liftR = max(0, -hk) * 32
+                        let liftL = max(0, hk) * 30
+                        let liftR = max(0, -hk) * 30
                         kneeL = CGPoint(x: hipL.x - 2, y: hipL.y + 28 - liftL)
                         kneeR = CGPoint(x: hipR.x + 2, y: hipR.y + 28 - liftR)
-                        footL = CGPoint(x: hipL.x - 2, y: min(fl - 2, kneeL.y + 28 - liftL * 0.25))
-                        footR = CGPoint(x: hipR.x + 2, y: min(fl - 2, kneeR.y + 28 - liftR * 0.25))
+                        footL = CGPoint(x: hipL.x - 2, y: min(fl - 6, kneeL.y + 28 - liftL * 0.25))
+                        footR = CGPoint(x: hipR.x + 2, y: min(fl - 6, kneeR.y + 28 - liftR * 0.25))
                     } else if kind == .jumpRopeBoxer {
                         let step = CGFloat(sin(t * speed * 0.5))
                         let lLift = max(0, step) * 14
                         let rLift = max(0, -step) * 14
-                        kneeL = CGPoint(x: hipL.x - 3, y: hipL.y + 30 - lLift * 0.4)
-                        kneeR = CGPoint(x: hipR.x + 3, y: hipR.y + 30 - rLift * 0.4)
-                        footL = CGPoint(x: hipL.x - 5, y: fl - 2 - lift - lLift)
-                        footR = CGPoint(x: hipR.x + 5, y: fl - 2 - lift - rLift)
+                        kneeL = CGPoint(x: hipL.x - 3, y: hipL.y + 29 - lLift * 0.4)
+                        kneeR = CGPoint(x: hipR.x + 3, y: hipR.y + 29 - rLift * 0.4)
+                        footL = CGPoint(x: hipL.x - 5, y: fl - 6 - lift - lLift)
+                        footR = CGPoint(x: hipR.x + 5, y: fl - 6 - lift - rLift)
                     } else {
-                        kneeL = CGPoint(x: hipL.x - 1, y: hipL.y + 30)
-                        kneeR = CGPoint(x: hipR.x + 1, y: hipR.y + 30)
-                        footL = CGPoint(x: hipL.x - 1, y: fl - 2 - lift)
-                        footR = CGPoint(x: hipR.x + 1, y: fl - 2 - lift)
+                        kneeL = CGPoint(x: hipL.x - 1, y: hipL.y + 29)
+                        kneeR = CGPoint(x: hipR.x + 1, y: hipR.y + 29)
+                        footL = CGPoint(x: hipL.x - 1, y: fl - 6 - lift)
+                        footR = CGPoint(x: hipR.x + 1, y: fl - 6 - lift)
                     }
 
-                    stoneLimb(hipL, kneeL, r1: 7.2, r2: 5.2); stoneLimb(kneeL, footL, r1: 5.0, r2: 3.4)
-                    stoneLimb(hipR, kneeR, r1: 7.2, r2: 5.2); stoneLimb(kneeR, footR, r1: 5.0, r2: 3.4)
-                    frontTorso(shL, shR, hipL, hipR)
-                    stoneLimb(shL, elbL, r1: 6.2, r2: 4.8); stoneLimb(elbL, handL, r1: 4.6, r2: 3.6, sleeved: true)
-                    stoneLimb(shR, elbR, r1: 6.2, r2: 4.8); stoneLimb(elbR, handR, r1: 4.6, r2: 3.6)
-                    stoneFist(handL, r: 3.8); stoneFist(handR, r: 3.8)
-                    stoneHead(headPt)
+                    drawBone(spThigh, from: pt(hipL.x, hipL.y), to: pt(kneeL.x, kneeL.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfF, from: pt(kneeL.x, kneeL.y), to: pt(footL.x, footL.y), anchorA: cfA, anchorB: cfB, width: wCalfF)
+                    drawBone(spThigh, from: pt(hipR.x, hipR.y), to: pt(kneeR.x, kneeR.y), anchorA: thA, anchorB: thB, width: wThigh, flipX: true)
+                    drawBone(spCalfF, from: pt(kneeR.x, kneeR.y), to: pt(footR.x, footR.y), anchorA: cfA, anchorB: cfB, width: wCalfF, flipX: true)
+                    drawBone(spTorsoF, from: pt(shC.x, shC.y), to: pt(hipC.x, hipC.y), anchorA: tfA, anchorB: tfB, width: wTorsoF)
+                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.95)
+                    drawBone(spFArmWrap, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm * 0.95)
+                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm * 0.95, flipX: true)
+                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm * 0.95, flipX: true)
+                    drawHead(spHeadF, at: pt(headPt.x, headPt.y + 2), height: 25 * sc)
 
-                    // Front pass of jump rope (whips visibly in front & under feet!)
                     drawJumpRope(handL: handL, handR: handR, angle: ropeAngle, floorY: fl, behindPass: false, crossed: crossAmt > 0.45)
                 }
             }
