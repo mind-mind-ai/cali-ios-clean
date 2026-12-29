@@ -136,7 +136,6 @@ struct StatsView: View {
                             VStack(spacing: 14) {
                                 personalizationCard
                                 settingsCard
-                                AccountManagementCard().environmentObject(store)
                                 backupSessionCard
                             }
                             NotificationSettingsCard().environmentObject(store)
@@ -145,7 +144,6 @@ struct StatsView: View {
                         personalizationCard
                         settingsCard
                         NotificationSettingsCard().environmentObject(store)
-                        AccountManagementCard().environmentObject(store)
                         backupSessionCard
                     }
                 }
