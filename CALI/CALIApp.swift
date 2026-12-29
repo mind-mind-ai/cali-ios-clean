@@ -70,39 +70,42 @@ struct RootContainerView: View {
         ZStack {
             CaliTheme.bg.ignoresSafeArea()
 
-            ZStack(alignment: .bottom) {
-                VStack(spacing: 0) {
-                    topBar
-                    ZStack {
-                        switch activeTab {
-                        case .calendar:
-                            CalendarView(
-                                onOpenSkills: { selectTab(.skills) },
-                                onStartGuidedWorkout: { type, dateKey in
-                                    openGuidedWorkout(for: type, dateKey: dateKey)
-                                },
-                                externalEditDateKey: $externalEditDateKey
-                            )
-                        case .skills:
-                            SkillsView()
-                        case .timer:
-                            TimerView(timer: timer)
-                        case .media:
-                            MediaGuideView()
-                        case .stats:
-                            StatsView()
+            if !store.isAuthenticated {
+                LocalAuthView()
+            } else {
+                ZStack(alignment: .bottom) {
+                    VStack(spacing: 0) {
+                        topBar
+                        ZStack {
+                            switch activeTab {
+                            case .calendar:
+                                CalendarView(
+                                    onOpenSkills: { selectTab(.skills) },
+                                    onStartGuidedWorkout: { type, dateKey in
+                                        openGuidedWorkout(for: type, dateKey: dateKey)
+                                    },
+                                    externalEditDateKey: $externalEditDateKey
+                                )
+                            case .skills:
+                                SkillsView()
+                            case .timer:
+                                TimerView(timer: timer)
+                            case .media:
+                                MediaGuideView()
+                            case .stats:
+                                StatsView()
+                            }
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    liquidGlassDock
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        liquidGlassDock
+                    }
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                 }
-                .ignoresSafeArea(.keyboard, edges: .bottom)
             }
-        
         }
         .sheet(isPresented: $showNotificationsSheet) {
             NotificationSettingsSheet()
@@ -119,7 +122,7 @@ struct RootContainerView: View {
         }
         .alert(lang.t("Kirjaudutaanko ulos?"), isPresented: $showLogoutConfirm) {
             Button(lang.t("Kirjaudu ulos"), role: .destructive) {
-                Task { await store.logout() }
+                store.logout()
             }
             Button(lang.t("Peruuta"), role: .cancel) {}
         } message: {
@@ -150,6 +153,7 @@ struct RootContainerView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .caliOpenTodayEditor)) { _ in
+            guard store.isAuthenticated else { return }
             selectTab(.calendar)
             externalEditDateKey = CaliDate.iso(Date())
         }
@@ -157,8 +161,6 @@ struct RootContainerView: View {
             timer.reconcileAfterBackground()
             guided.reconcileAfterBackground()
             Task {
-                if store.isAuthenticated {
-                }
                 await notif.refreshAuthorizationStatus()
             }
         }
@@ -179,7 +181,7 @@ struct RootContainerView: View {
     }
 
     private func handleDeepLink(_ url: URL) {
-        guard url.scheme == "cali" else { return }
+        guard store.isAuthenticated, url.scheme == "cali" else { return }
         switch url.host {
         case "today":
             selectTab(.calendar)
