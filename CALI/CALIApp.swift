@@ -53,12 +53,14 @@ struct RootContainerView: View {
     @EnvironmentObject var guided: GuidedWorkoutController
     @ObservedObject private var notif = NotificationManager.shared
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var activeTab: MainTab = .calendar
     @State private var externalEditDateKey: String?
     @State private var showNotificationsSheet = false
     @State private var showLanguageSheet = false
+    @State private var showPersonalizationSheet = false
     @Namespace private var dockNamespace
 
     private var isRegular: Bool { sizeClass == .regular }
@@ -109,6 +111,15 @@ struct RootContainerView: View {
             LanguagePickerSheet()
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showPersonalizationSheet) {
+            PersonalizationSheet()
+                .environmentObject(store)
+        }
+        .onChange(of: personal.prefs.hiddenTabs) { _, _ in
+            if !personal.isTabVisible(activeTab) {
+                activeTab = .calendar
+            }
         }
         .onOpenURL { url in
             handleDeepLink(url)
@@ -262,6 +273,33 @@ struct RootContainerView: View {
 
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showPersonalizationSheet = true
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(personal.prefs.quickHideControls || personal.totalHiddenCount > 0 ? CaliTheme.gold : CaliTheme.fg)
+                        .frame(width: 32, height: 32)
+                        .background {
+                            Circle()
+                                .fill(CaliTheme.card2)
+                                .overlay(Circle().fill(CaliTheme.glassSheen))
+                        }
+                        .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: personal.prefs.quickHideControls ? CaliTheme.gold : nil, strong: personal.prefs.quickHideControls), lineWidth: 0.9))
+
+                    if personal.prefs.quickHideControls {
+                        Circle()
+                            .fill(CaliTheme.gold)
+                            .frame(width: 7, height: 7)
+                            .offset(x: 1, y: -1)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Oma näkymä ja piilotus")
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 showNotificationsSheet = true
             } label: {
                 ZStack(alignment: .topTrailing) {
@@ -311,7 +349,7 @@ struct RootContainerView: View {
         let capsule = Capsule(style: .continuous)
 
         return HStack(spacing: isRegular ? 6 : 2) {
-            ForEach(MainTab.allCases, id: \.self) { tab in
+            ForEach(personal.visibleTabs, id: \.self) { tab in
                 dockItem(tab)
             }
         }

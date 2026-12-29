@@ -5,6 +5,7 @@ struct CalendarView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var notif = NotificationManager.shared
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     var onOpenSkills: () -> Void
     var onStartGuidedWorkout: (WorkoutType, String) -> Void
@@ -37,11 +38,19 @@ struct CalendarView: View {
                 if notif.authStatus == .notDetermined {
                     notificationPromptBanner
                 }
-                summaryStrip
+                if personal.isSectionVisible(.calSummary) {
+                    summaryStrip
+                }
                 calendarHeroCard
-                activeGoalPanel
-                focusNotesSection
-                monthNoteCard
+                if personal.isSectionVisible(.calActiveGoal) {
+                    activeGoalPanel
+                }
+                if personal.isSectionVisible(.calFocusNotes) {
+                    focusNotesSection
+                }
+                if personal.isSectionVisible(.calMonthNote) {
+                    monthNoteCard
+                }
             }
             .caliAdaptiveContainer(isRegular: isRegular)
         }
