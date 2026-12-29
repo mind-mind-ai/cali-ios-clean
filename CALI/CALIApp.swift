@@ -157,6 +157,8 @@ struct RootContainerView: View {
             timer.reconcileAfterBackground()
             guided.reconcileAfterBackground()
             Task {
+                if store.isAuthenticated {
+                }
                 await notif.refreshAuthorizationStatus()
             }
         }
