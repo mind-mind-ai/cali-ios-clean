@@ -171,6 +171,7 @@ struct AtlasExercise: Identifiable, Hashable {
     let icon: String
     let poseAsset: String
     let isJumpRope: Bool
+    let motionPresetId: String
 
     init(
         id: String,
@@ -185,7 +186,8 @@ struct AtlasExercise: Identifiable, Hashable {
         tip: String,
         icon: String,
         poseAsset: String,
-        isJumpRope: Bool = false
+        isJumpRope: Bool = false,
+        motionPresetId: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -200,6 +202,48 @@ struct AtlasExercise: Identifiable, Hashable {
         self.icon = icon
         self.poseAsset = poseAsset
         self.isJumpRope = isJumpRope
+        self.motionPresetId = motionPresetId ?? id
+    }
+
+    func toCustom() -> CustomAtlasExercise {
+        CustomAtlasExercise(
+            id: id,
+            name: name,
+            groupRaw: group.rawValue,
+            primaryRaws: primary.map(\.rawValue),
+            secondaryRaws: secondary.map(\.rawValue),
+            packageRaws: packages.map(\.rawValue),
+            level: level,
+            summary: summary,
+            steps: steps,
+            tip: tip,
+            poseAsset: poseAsset,
+            isJumpRope: isJumpRope,
+            motionPresetId: motionPresetId
+        )
+    }
+
+    static func fromCustom(_ c: CustomAtlasExercise, fallback: AtlasExercise?) -> AtlasExercise {
+        let grp = MuscleGroup(rawValue: c.groupRaw) ?? fallback?.group ?? .conditioning
+        let prim = c.primaryRaws.compactMap { MuscleZone(rawValue: $0) }
+        let sec = c.secondaryRaws.compactMap { MuscleZone(rawValue: $0) }
+        let pkgs = c.packageRaws.compactMap { WorkoutPackageKind(rawValue: $0) }
+        return AtlasExercise(
+            id: c.id,
+            name: c.name,
+            group: grp,
+            primary: prim.isEmpty ? (fallback?.primary ?? [.abs]) : prim,
+            secondary: sec,
+            packages: pkgs.isEmpty ? (fallback?.packages ?? [.home]) : pkgs,
+            level: c.level.isEmpty ? "Oma" : c.level,
+            summary: c.summary,
+            steps: c.steps,
+            tip: c.tip,
+            icon: fallback?.icon ?? "figure.strengthtraining.traditional",
+            poseAsset: c.poseAsset.isEmpty ? grp.poseAsset : c.poseAsset,
+            isJumpRope: c.isJumpRope,
+            motionPresetId: c.motionPresetId.isEmpty ? c.id : c.motionPresetId
+        )
     }
 }
 
@@ -746,6 +790,7 @@ struct MuscleAtlasView: View {
     @EnvironmentObject var timer: TimerController
     @ObservedObject private var jrTimer = JumpRopeTimerController.shared
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var isRegular: Bool { sizeClass == .regular }
 
@@ -755,17 +800,45 @@ struct MuscleAtlasView: View {
     @State private var selectedGroup: MuscleGroup = .all
     @State private var selectedPackage: WorkoutPackageKind = .outdoor
     @State private var activeExercise: AtlasExercise?
+    @State private var editingExercise: AtlasExercise?
+    @State private var showCreateExercise = false
+    @State private var showHiddenExercises = false
     @State private var jumpRopeSavedMsg: String = ""
+
+    private var visibleExercises: [AtlasExercise] {
+        personal.resolvedExercises(includeHidden: false)
+    }
+
+    private var visibleJumpRopeExercises: [AtlasExercise] {
+        visibleExercises.filter(\.isJumpRope)
+    }
 
     var body: some View {
         VStack(spacing: 12) {
-            Picker("Näkymä", selection: $mode) {
-                ForEach(AtlasMode.allCases, id: \.self) { m in
-                    Text(lang.t(m.rawValue)).tag(m)
+            HStack(spacing: 8) {
+                Picker("Näkymä", selection: $mode) {
+                    ForEach(AtlasMode.allCases, id: \.self) { m in
+                        Text(lang.t(m.rawValue)).tag(m)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 400)
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    showCreateExercise = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(CaliTheme.gold)
+                        .frame(width: 32, height: 32)
+                        .background(CaliTheme.gold.opacity(0.16))
+                        .clipShape(Circle())
+                        .overlay(Circle().strokeBorder(CaliTheme.gold.opacity(0.5), lineWidth: 0.9))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Lisää oma liike")
             }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 420)
 
             switch mode {
             case .map:
@@ -777,14 +850,79 @@ struct MuscleAtlasView: View {
             case .packages:
                 packagesPane
             }
+
+            if !personal.prefs.hiddenExerciseIds.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { showHiddenExercises.toggle() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "eye.slash")
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.fgDim)
+                            Text("Piilotetut liikkeet (\(personal.prefs.hiddenExerciseIds.count))")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(CaliTheme.fgDim)
+                            Spacer()
+                            Image(systemName: showHiddenExercises ? "chevron.up" : "chevron.down")
+                                .font(.caption2)
+                                .foregroundStyle(CaliTheme.fgDim)
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    if showHiddenExercises {
+                        let allEx = personal.resolvedExercises(includeHidden: true)
+                        ForEach(personal.prefs.hiddenExerciseIds, id: \.self) { exId in
+                            let exName = allEx.first(where: { $0.id == exId })?.name ?? exId
+                            HStack {
+                                Text(exName)
+                                    .font(.caption)
+                                    .foregroundStyle(CaliTheme.fg)
+                                Spacer()
+                                Button("Näytä") {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    personal.unhideExercise(exId)
+                                }
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(CaliTheme.gold)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(CaliTheme.gold.opacity(0.15))
+                                .clipShape(Capsule())
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .caliGlassCard(padding: 11)
+            }
         }
         .sheet(item: $activeExercise) { ex in
-            ExerciseDetailSheet(exercise: ex, onOpenJumpRopeTimer: {
-                activeExercise = nil
-                mode = .jumpRope
-            })
+            ExerciseDetailSheet(
+                exercise: ex,
+                onOpenJumpRopeTimer: {
+                    activeExercise = nil
+                    mode = .jumpRope
+                },
+                onEdit: {
+                    activeExercise = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        editingExercise = ex
+                    }
+                },
+                onHide: {
+                    personal.hideExercise(ex.id)
+                    activeExercise = nil
+                }
+            )
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
+        }
+        .sheet(item: $editingExercise) { ex in
+            AtlasExerciseEditorSheet(existing: ex, defaultJumpRope: mode == .jumpRope)
+        }
+        .sheet(isPresented: $showCreateExercise) {
+            AtlasExerciseEditorSheet(existing: nil, defaultJumpRope: mode == .jumpRope)
         }
     }
 
@@ -792,7 +930,7 @@ struct MuscleAtlasView: View {
 
     private var interactiveMapPane: some View {
         let zones = showingBack ? MuscleZone.backZones : MuscleZone.frontZones
-        let matched = AtlasCatalog.exercises.filter {
+        let matched = visibleExercises.filter {
             $0.primary.contains(selectedMuscle) || $0.secondary.contains(selectedMuscle)
         }
 
@@ -914,8 +1052,8 @@ struct MuscleAtlasView: View {
 
     private var groupsPane: some View {
         let filtered = selectedGroup == .all
-            ? AtlasCatalog.exercises
-            : AtlasCatalog.exercises.filter { $0.group == selectedGroup }
+            ? visibleExercises
+            : visibleExercises.filter { $0.group == selectedGroup }
 
         return VStack(spacing: 12) {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -1100,20 +1238,20 @@ struct MuscleAtlasView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
-                    Text("\(AtlasCatalog.jumpRopeExercises.count) kpl")
+                    Text("\(visibleJumpRopeExercises.count) kpl")
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
                 }
 
                 Button {
-                    startGuidedFromAtlas(title: "Hyppynaru · Kunto & Rytmi", exercises: AtlasCatalog.jumpRopeExercises)
+                    startGuidedFromAtlas(title: "Hyppynaru · Kunto & Rytmi", exercises: visibleJumpRopeExercises)
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "play.fill").font(.caption.weight(.bold))
                         Text("Aloita ohjattu hyppynarutreeni")
                             .font(.subheadline.weight(.bold))
                         Spacer()
-                        Text("\(AtlasCatalog.jumpRopeExercises.count) liikettä")
+                        Text("\(visibleJumpRopeExercises.count) liikettä")
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
@@ -1125,7 +1263,7 @@ struct MuscleAtlasView: View {
                 }
                 .buttonStyle(.plain)
 
-                ForEach(AtlasCatalog.jumpRopeExercises) { ex in
+                ForEach(visibleJumpRopeExercises) { ex in
                     exerciseRow(ex)
                 }
             }
@@ -1216,7 +1354,7 @@ struct MuscleAtlasView: View {
     // MARK: - 4. Workout Packages Pane (Ulko / Koti / Sali / Rutiinit)
 
     private var packagesPane: some View {
-        let filtered = AtlasCatalog.exercises.filter { $0.packages.contains(selectedPackage) }
+        let filtered = visibleExercises.filter { $0.packages.contains(selectedPackage) }
 
         return VStack(spacing: 12) {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -1341,42 +1479,86 @@ struct MuscleAtlasView: View {
     }
 
     private func exerciseRow(_ ex: AtlasExercise) -> some View {
-        Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            activeExercise = ex
-        } label: {
-            HStack(spacing: 12) {
-                Image(ex.poseAsset)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 34, height: 34)
-                    .padding(3)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.7))
+        HStack(spacing: 10) {
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                activeExercise = ex
+            } label: {
+                HStack(spacing: 12) {
+                    Image(ex.poseAsset)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 34, height: 34)
+                        .padding(3)
+                        .background(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.7))
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ex.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(CaliTheme.fgStrong)
-                    Text(ex.primary.map(\.rawValue).joined(separator: " · "))
-                        .font(.caption)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(ex.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(CaliTheme.fgStrong)
+                        Text(ex.primary.map(\.rawValue).joined(separator: " · "))
+                            .font(.caption)
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
+                    Spacer()
+                    Text(ex.level)
+                        .font(.caption2.weight(.medium))
                         .foregroundStyle(CaliTheme.fgDim)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(CaliTheme.card2)
+                        .clipShape(Capsule())
+                    if !personal.prefs.quickHideControls {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CaliTheme.fgDim)
+                    }
                 }
-                Spacer()
-                Text(ex.level)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(CaliTheme.fgDim)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(CaliTheme.card2)
-                    .clipShape(Capsule())
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(CaliTheme.fgDim)
+                .padding(.vertical, 6)
             }
-            .padding(.vertical, 6)
+            .buttonStyle(.plain)
+
+            if personal.prefs.quickHideControls {
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    editingExercise = ex
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(CaliTheme.gold)
+                        .frame(width: 28, height: 28)
+                        .background(CaliTheme.card2)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation { personal.hideExercise(ex.id) }
+                } label: {
+                    Image(systemName: "eye.slash")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                        .frame(width: 28, height: 28)
+                        .background(CaliTheme.card2)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                editingExercise = ex
+            } label: {
+                Label("Muokkaa liikettä", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                withAnimation { personal.hideExercise(ex.id) }
+            } label: {
+                Label("Piilota liike", systemImage: "eye.slash")
+            }
+        }
     }
 }
 
@@ -1391,6 +1573,8 @@ private enum ExerciseDetailTab: String, CaseIterable {
 struct ExerciseDetailSheet: View {
     let exercise: AtlasExercise
     var onOpenJumpRopeTimer: (() -> Void)? = nil
+    var onEdit: (() -> Void)? = nil
+    var onHide: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var tab: ExerciseDetailTab = .visual
 

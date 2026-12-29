@@ -125,6 +125,7 @@ struct StatsView: View {
                         HStack(alignment: .top, spacing: 14) {
                             VStack(spacing: 14) {
                                 settingsCard
+                                AccountManagementCard().environmentObject(store)
                                 backupSessionCard
                             }
                             NotificationSettingsCard().environmentObject(store)
@@ -132,6 +133,7 @@ struct StatsView: View {
                     } else {
                         settingsCard
                         NotificationSettingsCard().environmentObject(store)
+                        AccountManagementCard().environmentObject(store)
                         backupSessionCard
                     }
                 }
