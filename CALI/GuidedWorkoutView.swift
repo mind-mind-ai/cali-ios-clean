@@ -423,6 +423,8 @@ struct GuidedWorkoutPane: View {
     @EnvironmentObject var guided: GuidedWorkoutController
     @ObservedObject var timer: TimerController
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
+    @State private var showHiddenPrograms = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var editingProgram: WorkoutProgram?
@@ -874,7 +876,7 @@ struct GuidedWorkoutPane: View {
     // MARK: - Program Library & History
 
     private var filteredPrograms: [WorkoutProgram] {
-        let list = store.state.activeWorkoutPrograms
+        let list = store.state.activeWorkoutPrograms.filter { !personal.isProgramHidden($0.id) }
         let base = guided.selectedCategoryFilter == "all"
             ? list
             : list.filter { $0.category == guided.selectedCategoryFilter }
@@ -981,10 +983,22 @@ struct GuidedWorkoutPane: View {
                             }
                             .buttonStyle(CaliPillButtonStyle(primary: true))
 
-                            Button(lang.t("Muokkaa")) {
-                                editingProgram = prog
+                            HStack(spacing: 6) {
+                                Button(lang.t("Muokkaa")) {
+                                    editingProgram = prog
+                                }
+                                .buttonStyle(CaliPillButtonStyle())
+
+                                Button {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    withAnimation { personal.hideProgram(prog.id) }
+                                } label: {
+                                    Image(systemName: "eye.slash")
+                                        .font(.caption2.weight(.semibold))
+                                }
+                                .buttonStyle(CaliPillButtonStyle())
+                                .accessibilityLabel("Piilota ohjelma")
                             }
-                            .buttonStyle(CaliPillButtonStyle())
                         }
                     }
 
@@ -1031,6 +1045,49 @@ struct GuidedWorkoutPane: View {
                     }
                 }
                 .caliGlassCard(accent: isExpanded ? catColor : nil, strong: isExpanded, padding: 13)
+            }
+
+            if !personal.prefs.hiddenProgramIds.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { showHiddenPrograms.toggle() }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "eye.slash")
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.fgDim)
+                            Text("Piilotetut ohjelmat (\(personal.prefs.hiddenProgramIds.count))")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(CaliTheme.fgDim)
+                            Spacer()
+                            Image(systemName: showHiddenPrograms ? "chevron.up" : "chevron.down")
+                                .font(.caption2)
+                                .foregroundStyle(CaliTheme.fgDim)
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    if showHiddenPrograms {
+                        ForEach(personal.prefs.hiddenProgramIds, id: \.self) { pgId in
+                            let label = store.state.activeWorkoutPrograms.first(where: { $0.id == pgId })?.title ?? pgId
+                            HStack {
+                                Text(label).font(.caption).foregroundStyle(CaliTheme.fg)
+                                Spacer()
+                                Button("Näytä") {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    personal.unhideProgram(pgId)
+                                }
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(CaliTheme.gold)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(CaliTheme.gold.opacity(0.15))
+                                .clipShape(Capsule())
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .caliGlassCard(padding: 11)
             }
 
             if store.state.workoutPrograms != nil {

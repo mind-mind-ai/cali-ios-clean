@@ -11,7 +11,9 @@ struct StatsView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var notif = NotificationManager.shared
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var showPersonalizationSheet = false
 
     private var isRegular: Bool { sizeClass == .regular }
     @State private var subTab: StatsSubTab = .overview
@@ -50,73 +52,81 @@ struct StatsView: View {
 
                 if subTab == .overview {
                     // Pro Hero KPI Banner
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(lang.t("SUORITUSKYKY & ANALYTIIKKA"))
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(CaliTheme.fgDim)
-                                Text(lang.t("Calisthenics-kokonaiskatsaus"))
-                                    .font(.headline)
-                                    .foregroundStyle(CaliTheme.fgStrong)
+                    if personal.isSectionVisible(.statsKPI) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(lang.t("SUORITUSKYKY & ANALYTIIKKA"))
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(CaliTheme.fgDim)
+                                    Text(lang.t("Calisthenics-kokonaiskatsaus"))
+                                        .font(.headline)
+                                        .foregroundStyle(CaliTheme.fgStrong)
+                                }
+                                Spacer()
+                                Image("pose-fire")
+                                    .resizable().scaledToFit()
+                                    .frame(width: 78, height: 78)
                             }
-                            Spacer()
-                            Image("pose-fire")
-                                .resizable().scaledToFit()
-                                .frame(width: 78, height: 78)
-                        }
 
-                        let kpiCols = isRegular
-                            ? Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
-                            : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-                        LazyVGrid(columns: kpiCols, spacing: isRegular ? 10 : 8) {
-                            kpiBox("Treenit yhteensä", "\(summary.totalDone)", "Keskim. \(String(format: "%.1f", summary.avgPerWeek)) / vko", CaliTheme.doneCircle)
-                            kpiBox("Aktiivisuus (30 pv)", "\(summary.pct30) %", "\(summary.done30)/30 pv · 90 pv: \(summary.pct90) %", CaliTheme.fgStrong)
-                            kpiBox("Paras viikkoputki", "\(summary.bestStreak) vko", "Tavoite ≥ \(store.state.settings.weeklyGoal)/vko · nyt \(summary.curStreak) vko", CaliTheme.gold)
-                            kpiBox("Huippupäivät ★", "\(summary.totalPr)", summary.weightDelta, CaliTheme.fgStrong)
+                            let kpiCols = isRegular
+                                ? Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+                                : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+                            LazyVGrid(columns: kpiCols, spacing: isRegular ? 10 : 8) {
+                                kpiBox("Treenit yhteensä", "\(summary.totalDone)", "Keskim. \(String(format: "%.1f", summary.avgPerWeek)) / vko", CaliTheme.doneCircle)
+                                kpiBox("Aktiivisuus (30 pv)", "\(summary.pct30) %", "\(summary.done30)/30 pv · 90 pv: \(summary.pct90) %", CaliTheme.fgStrong)
+                                kpiBox("Paras viikkoputki", "\(summary.bestStreak) vko", "Tavoite ≥ \(store.state.settings.weeklyGoal)/vko · nyt \(summary.curStreak) vko", CaliTheme.gold)
+                                kpiBox("Huippupäivät ★", "\(summary.totalPr)", summary.weightDelta, CaliTheme.fgStrong)
+                            }
                         }
+                        .caliGlassCard(strong: true)
                     }
-                    .caliGlassCard(strong: true)
 
                     // Matka / Journey milestone card (moved from Calendar)
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(lang.t("MATKA 🎂"))
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(CaliTheme.fgDim)
-                            Text(journeyDurationLabel())
-                                .font(.title3.weight(.bold).monospacedDigit())
-                                .foregroundStyle(CaliTheme.fgStrong)
-                            Text(store.state.settings.startNote.isEmpty
-                                 ? "\(lang.t("Aloitettu")) \(CaliDate.formatFi(store.state.settings.startDate))"
-                                 : store.state.settings.startNote)
-                                .font(.caption)
-                                .foregroundStyle(CaliTheme.fgDim)
+                    if personal.isSectionVisible(.statsJourney) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(lang.t("MATKA 🎂"))
+                                    .font(.system(size: 10, weight: .bold))
+                                    .foregroundStyle(CaliTheme.fgDim)
+                                Text(journeyDurationLabel())
+                                    .font(.title3.weight(.bold).monospacedDigit())
+                                    .foregroundStyle(CaliTheme.fgStrong)
+                                Text(store.state.settings.startNote.isEmpty
+                                     ? "\(lang.t("Aloitettu")) \(CaliDate.formatFi(store.state.settings.startDate))"
+                                     : store.state.settings.startNote)
+                                    .font(.caption)
+                                    .foregroundStyle(CaliTheme.fgDim)
+                            }
+                            Spacer()
+                            Image(systemName: "flame.fill")
+                                .font(.system(size: 24))
+                                .foregroundStyle(CaliTheme.gold)
                         }
-                        Spacer()
-                        Image(systemName: "flame.fill")
-                            .font(.system(size: 24))
-                            .foregroundStyle(CaliTheme.gold)
+                        .padding(14)
+                        .caliGlassTile(radius: 16, accent: CaliTheme.gold)
                     }
-                    .padding(14)
-                    .caliGlassTile(radius: 16, accent: CaliTheme.gold)
 
                     // Most actionable metrics first: split balance & weight progress
                     if isRegular {
                         HStack(alignment: .top, spacing: 14) {
-                            balanceCard(summary)
-                            weightCard
+                            if personal.isSectionVisible(.statsBalance) { balanceCard(summary) }
+                            if personal.isSectionVisible(.statsWeight) { weightCard }
                         }
                     } else {
-                        balanceCard(summary)
-                        weightCard
+                        if personal.isSectionVisible(.statsBalance) { balanceCard(summary) }
+                        if personal.isSectionVisible(.statsWeight) { weightCard }
                     }
 
                     // 14-Month Bar Chart with goal line + auto-scroll to newest month
-                    monthlyTrendCard(summary.months)
+                    if personal.isSectionVisible(.statsMonthly) {
+                        monthlyTrendCard(summary.months)
+                    }
 
                     // Compact 20-Week Heatmap (tap to edit day!)
-                    heatmapCard(summary)
+                    if personal.isSectionVisible(.statsHeatmap) {
+                        heatmapCard(summary)
+                    }
                 } else if subTab == .body {
                     BodyMetricsPane()
                         .environmentObject(store)
@@ -124,6 +134,7 @@ struct StatsView: View {
                     if isRegular {
                         HStack(alignment: .top, spacing: 14) {
                             VStack(spacing: 14) {
+                                personalizationCard
                                 settingsCard
                                 AccountManagementCard().environmentObject(store)
                                 backupSessionCard
@@ -131,6 +142,7 @@ struct StatsView: View {
                             NotificationSettingsCard().environmentObject(store)
                         }
                     } else {
+                        personalizationCard
                         settingsCard
                         NotificationSettingsCard().environmentObject(store)
                         AccountManagementCard().environmentObject(store)
@@ -151,6 +163,9 @@ struct StatsView: View {
         }
         .sheet(isPresented: $showAddWeightSheet) {
             WeightEditorSheet(existingIndex: nil).environmentObject(store)
+        }
+        .sheet(isPresented: $showPersonalizationSheet) {
+            PersonalizationSheet().environmentObject(store)
         }
         .sheet(item: Binding(
             get: { editingWeightIndex.map { IdentifiableInt(id: $0) } },
@@ -529,6 +544,40 @@ struct StatsView: View {
         newWeightText = ""
         newWeightNote = ""
         newWeightDate = Date()
+    }
+
+    // MARK: - Personalization Card
+
+    private var personalizationCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("OMA NÄKYMÄ & PIILOTUS")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Text("Piilota tarpeettomat kortit, välilehdet, liikkeet tai ohjelmat henkilökohtaiseen käyttöön.")
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.fgDim)
+                }
+                Spacer()
+                Button("Muokkaa") {
+                    showPersonalizationSheet = true
+                }
+                .buttonStyle(CaliPillButtonStyle(primary: true))
+            }
+
+            Toggle("Näytä pikamuokkaus & silmä-napit korteissa", isOn: $personal.prefs.quickHideControls)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(CaliTheme.fgStrong)
+                .tint(CaliTheme.gold)
+
+            if personal.totalHiddenCount > 0 {
+                Text("Piilotettuja kohteita: \(personal.totalHiddenCount) kpl")
+                    .font(.caption2)
+                    .foregroundStyle(CaliTheme.gold)
+            }
+        }
+        .caliGlassCard(accent: CaliTheme.gold, strong: true)
     }
 
     // MARK: - Settings & Rotation Editor

@@ -16,6 +16,7 @@ enum PlanEditSection: String, Identifiable {
 struct MediaGuideView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var subTab: MediaSubTab = .photos
 
@@ -58,7 +59,7 @@ struct MediaGuideView: View {
         ScrollView {
             VStack(spacing: 12) {
                 Picker("Osio", selection: $subTab) {
-                    ForEach(MediaSubTab.allCases, id: \.self) { t in
+                    ForEach(personal.visibleMediaSubTabs, id: \.self) { t in
                         Text(
                             t == .photos ? "📷 \(lang.t("Kuvat"))" :
                             (t == .muscles ? "💪 \(lang.t("Lihakset"))" : "🍽️ \(lang.t("Ohje"))")
@@ -79,6 +80,16 @@ struct MediaGuideView: View {
             .caliAdaptiveContainer(isRegular: isRegular)
         }
         .background(CaliTheme.bg)
+        .onAppear {
+            if !personal.isMediaSubTabVisible(subTab), let first = personal.visibleMediaSubTabs.first {
+                subTab = first
+            }
+        }
+        .onChange(of: personal.prefs.hiddenMediaSubTabs) { _, _ in
+            if !personal.isMediaSubTabVisible(subTab), let first = personal.visibleMediaSubTabs.first {
+                subTab = first
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("caliSelectMusclesSubTab"))) { _ in
             subTab = .muscles
         }
@@ -148,6 +159,7 @@ struct MediaGuideView: View {
 
     private var photosPane: some View {
         VStack(spacing: 12) {
+            if personal.isSectionVisible(.mediaProgressPhotos) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(lang.t("LISÄÄ KEHITYS- TAI TREENIKUVA"))
                     .font(.system(size: 10.5, weight: .bold))
@@ -252,6 +264,12 @@ struct MediaGuideView: View {
                     }
                 }
             }
+            } else {
+                Text("Kehityskuvat on piilotettu Oma näkymä -asetuksista.")
+                    .font(.caption)
+                    .foregroundStyle(CaliTheme.fgDim)
+                    .padding(.top, 14)
+            }
         }
     }
 
@@ -315,6 +333,7 @@ struct MediaGuideView: View {
 
         return VStack(spacing: 12) {
             // Nutrition card (editable!)
+            if personal.isSectionVisible(.mediaGuideMeals) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -370,18 +389,20 @@ struct MediaGuideView: View {
                 }
             }
             .caliGlassCard(strong: true)
+            }
 
             if isRegular {
                 HStack(alignment: .top, spacing: 14) {
-                    weeklySplitCard
-                    pillarsOverviewCard
+                    if personal.isSectionVisible(.mediaGuideWeekly) { weeklySplitCard }
+                    if personal.isSectionVisible(.mediaGuidePillars) { pillarsOverviewCard }
                 }
             } else {
-                weeklySplitCard
-                pillarsOverviewCard
+                if personal.isSectionVisible(.mediaGuideWeekly) { weeklySplitCard }
+                if personal.isSectionVisible(.mediaGuidePillars) { pillarsOverviewCard }
             }
 
             // Pose Inspiration Strip (matches web!)
+            if personal.isSectionVisible(.mediaPoseGallery) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("TREENIMOTIVAATIO & MALLIPOSEERAUKSET")
                     .font(.system(size: 10.5, weight: .bold))
@@ -407,6 +428,7 @@ struct MediaGuideView: View {
                 }
             }
             .caliGlassCard()
+            }
         }
     }
 

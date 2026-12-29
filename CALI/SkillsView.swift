@@ -4,10 +4,12 @@ import UIKit
 struct SkillsView: View {
     @EnvironmentObject var store: CaliStore
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var filter: String = "all"
     @State private var showCreateSheet = false
     @State private var editingSkill: Skill?
+    @State private var showHiddenSkills = false
 
     private var isRegular: Bool { sizeClass == .regular }
 
@@ -72,6 +74,49 @@ struct SkillsView: View {
                         skillCard(skill)
                     }
                 }
+
+                if !personal.prefs.hiddenSkillIds.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) { showHiddenSkills.toggle() }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "eye.slash")
+                                    .font(.caption)
+                                    .foregroundStyle(CaliTheme.fgDim)
+                                Text("Piilotetut taidot (\(personal.prefs.hiddenSkillIds.count))")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(CaliTheme.fgDim)
+                                Spacer()
+                                Image(systemName: showHiddenSkills ? "chevron.up" : "chevron.down")
+                                    .font(.caption2)
+                                    .foregroundStyle(CaliTheme.fgDim)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        if showHiddenSkills {
+                            ForEach(personal.prefs.hiddenSkillIds, id: \.self) { skId in
+                                let label = store.state.skills.first(where: { $0.id == skId })?.name ?? skId
+                                HStack {
+                                    Text(label).font(.caption).foregroundStyle(CaliTheme.fg)
+                                    Spacer()
+                                    Button("Näytä") {
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        personal.unhideSkill(skId)
+                                    }
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(CaliTheme.gold)
+                                    .padding(.horizontal, 10).padding(.vertical, 4)
+                                    .background(CaliTheme.gold.opacity(0.15))
+                                    .clipShape(Capsule())
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .caliGlassCard(padding: 11)
+                }
             }
             .caliAdaptiveContainer(isRegular: isRegular)
         }
@@ -87,7 +132,7 @@ struct SkillsView: View {
     private var filteredSkills: [Skill] {
         let activeId = store.state.settings.activeSkillId
         return store.state.skills
-            .filter { filter == "all" || $0.category == filter }
+            .filter { !personal.isSkillHidden($0.id) && (filter == "all" || $0.category == filter) }
             .sorted { a, b in
                 if a.id == activeId && b.id != activeId { return true }
                 if b.id == activeId && a.id != activeId { return false }
@@ -129,6 +174,16 @@ struct SkillsView: View {
                     editingSkill = skill
                 }
                 .buttonStyle(CaliPillButtonStyle())
+
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    withAnimation { personal.hideSkill(skill.id) }
+                } label: {
+                    Image(systemName: "eye.slash")
+                        .font(.caption2.weight(.semibold))
+                }
+                .buttonStyle(CaliPillButtonStyle())
+                .accessibilityLabel("Piilota taito")
 
                 Button(isPinned ? "🎯 Etusivulla" : "Kiinnitä") {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()

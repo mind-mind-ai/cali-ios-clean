@@ -594,6 +594,7 @@ final class TimerController: ObservableObject {
 struct TimerView: View {
     @ObservedObject var timer: TimerController
     @ObservedObject private var lang = LanguageManager.shared
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let presets: [(String, TimeInterval)] = [
@@ -615,7 +616,7 @@ struct TimerView: View {
         ScrollView {
             VStack(spacing: 16) {
                 Picker("Tila", selection: $timer.mode) {
-                    ForEach(TimerMode.allCases, id: \.self) { m in
+                    ForEach(personal.visibleTimerModes, id: \.self) { m in
                         Text(lang.t(m.rawValue)).tag(m)
                     }
                 }
@@ -643,7 +644,17 @@ struct TimerView: View {
             .caliAdaptiveContainer(isRegular: isRegular)
         }
         .background(CaliTheme.bg)
-        .onAppear { syncInputsFromController() }
+        .onAppear {
+            syncInputsFromController()
+            if !personal.isTimerModeVisible(timer.mode), let first = personal.visibleTimerModes.first {
+                timer.mode = first
+            }
+        }
+        .onChange(of: personal.prefs.hiddenTimerModes) { _, _ in
+            if !personal.isTimerModeVisible(timer.mode), let first = personal.visibleTimerModes.first {
+                timer.mode = first
+            }
+        }
         .onChange(of: timer.restDuration) { _, _ in syncCustomRestInputs() }
         .onChange(of: timer.holdTargetSec) { _, _ in syncHoldTargetInputs() }
         .onChange(of: timer.intWork) { _, _ in syncIntervalInputs() }
