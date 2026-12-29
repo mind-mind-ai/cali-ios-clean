@@ -36,7 +36,7 @@ struct StatsView: View {
     @State private var exportDoc: CaliBackupDocument?
     @State private var showImporter = false
     @State private var backupMessage = ""
-    @State private var confirmLogout = false
+    @State private var confirmReset = false
 
     var body: some View {
         let summary = computeStats()
@@ -207,11 +207,11 @@ struct StatsView: View {
                 backupMessage = "Tuonti peruutettiin."
             }
         }
-        .alert(L("Kirjaudutaanko ulos?"), isPresented: $confirmLogout) {
-            Button(L("Kirjaudu ulos"), role: .destructive) { store.logout() }
+        .alert(L("Nollataanko kaikki tiedot?"), isPresented: $confirmReset) {
+            Button(L("Nollaa kaikki"), role: .destructive) { store.resetAllData() }
             Button(L("Peruuta"), role: .cancel) {}
         } message: {
-            Text("Paikallinen välimuisti tyhjennetään. Tietosi säilyvät MB-palvelimella.")
+            Text(L("Kaikki treenimerkinnät, painot, muistiinpanot ja kuvat poistetaan tältä laitteelta. Oletustaitopohjat palautetaan."))
         }
     }
 
