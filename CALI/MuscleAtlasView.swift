@@ -1575,10 +1575,16 @@ struct ExerciseDetailSheet: View {
     var onOpenJumpRopeTimer: (() -> Void)? = nil
     var onEdit: (() -> Void)? = nil
     var onHide: (() -> Void)? = nil
+    @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.dismiss) private var dismiss
     @State private var tab: ExerciseDetailTab = .visual
 
+    private var liveExercise: AtlasExercise {
+        personal.resolvedExercises(includeHidden: true).first(where: { $0.id == exercise.id }) ?? exercise
+    }
+
     var body: some View {
+        let exercise = liveExercise
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {

@@ -12,6 +12,7 @@ final class CaliStore: ObservableObject {
     @Published var authError: String = ""
     @Published var hasAnyAccounts: Bool = false
     @Published var lastSignedInUsername: String? = nil
+    @Published var latestRecoveryCode: String? = nil
 
     private let photoMemCache = NSCache<NSString, UIImage>()
     private let maxPhotoBytes = 1_536_000
@@ -136,8 +137,11 @@ final class CaliStore: ObservableObject {
 
         guard let userId = LocalAuthCrypto.randomHex(bytes: 16),
               let salt = LocalAuthCrypto.randomHex(bytes: 16),
-              let hash = LocalAuthCrypto.deriveHashHex(password: password, saltHex: salt) else {
-            authError = "Salasanan suojaaminen epäonnistui."
+              let hash = LocalAuthCrypto.deriveHashHex(password: password, saltHex: salt),
+              let recCode = LocalAuthCrypto.generateRecoveryCode(),
+              let recSalt = LocalAuthCrypto.randomHex(bytes: 16),
+              let recHash = LocalAuthCrypto.deriveHashHex(password: LocalAuthCrypto.normalizeRecoveryCode(recCode), saltHex: recSalt) else {
+            authError = L("Salasanan suojaaminen epäonnistui.")
             return false
         }
 
@@ -148,9 +152,12 @@ final class CaliStore: ObservableObject {
             email: cleanEmail,
             saltHex: salt,
             hashHex: hash,
+            recoverySaltHex: recSalt,
+            recoveryHashHex: recHash,
             biometricEnabled: enableBiometric,
             createdAt: Int64(Date().timeIntervalSince1970 * 1000)
         )
+        latestRecoveryCode = recCode
 
         // Preserve any pre-existing standalone data for the very first account created!
         if isFirstAccount {
@@ -193,18 +200,23 @@ final class CaliStore: ObservableObject {
 
         let needle = identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         var vault = LocalAuthKeychain.loadVault()
+        if vault.users.isEmpty {
+            hasAnyAccounts = false
+            authError = L("Tällä laitteella ei ole vielä tiliä — valitse 'Luo tili'.")
+            return false
+        }
         guard let user = vault.users.first(where: {
             $0.username.lowercased() == needle || (!$0.email.isEmpty && $0.email.lowercased() == needle)
         }) else {
             registerFailedAttempt()
-            authError = "Virheellinen käyttäjätunnus tai salasana."
+            authError = L("Virheellinen käyttäjätunnus tai salasana.")
             return false
         }
 
         guard let derived = LocalAuthCrypto.deriveHashHex(password: password, saltHex: user.saltHex),
               LocalAuthCrypto.constantTimeEquals(derived, user.hashHex) else {
             registerFailedAttempt()
-            authError = "Virheellinen käyttäjätunnus tai salasana."
+            authError = L("Virheellinen käyttäjätunnus tai salasana.")
             return false
         }
 
@@ -290,6 +302,91 @@ final class CaliStore: ObservableObject {
         }
         currentUser = user
         return true
+    }
+
+    func accountExists(identifier: String) -> Bool {
+        let needle = identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let vault = LocalAuthKeychain.loadVault()
+        return vault.users.contains {
+            $0.username.lowercased() == needle || (!$0.email.isEmpty && $0.email.lowercased() == needle)
+        }
+    }
+
+    func resetPasswordAfterDeviceAuth(identifier: String, newPassword: String) -> Bool {
+        authError = ""
+        guard newPassword.count >= 6 else {
+            authError = L("Salasanan tulee olla vähintään 6 merkkiä.")
+            return false
+        }
+        let needle = identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var vault = LocalAuthKeychain.loadVault()
+        guard let idx = vault.users.firstIndex(where: {
+            $0.username.lowercased() == needle || (!$0.email.isEmpty && $0.email.lowercased() == needle)
+        }) else {
+            authError = L("Tiliä ei löytynyt tältä laitteelta.")
+            return false
+        }
+        guard let newSalt = LocalAuthCrypto.randomHex(bytes: 16),
+              let newHash = LocalAuthCrypto.deriveHashHex(password: newPassword, saltHex: newSalt) else {
+            authError = L("Palautus epäonnistui.")
+            return false
+        }
+        vault.users[idx].saltHex = newSalt
+        vault.users[idx].hashHex = newHash
+        vault.activeUserId = vault.users[idx].id
+        vault.lastUserId = vault.users[idx].id
+        guard LocalAuthKeychain.saveVault(vault) else {
+            authError = L("Tallennus Keychainiin epäonnistui.")
+            return false
+        }
+        failedLoginAttempts = 0
+        lockoutUntil = nil
+        completeSignIn(user: vault.users[idx])
+        return true
+    }
+
+    func resetPasswordWithRecoveryCode(identifier: String, code: String, newPassword: String) -> Bool {
+        authError = ""
+        guard newPassword.count >= 6 else {
+            authError = L("Salasanan tulee olla vähintään 6 merkkiä.")
+            return false
+        }
+        let needle = identifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normCode = LocalAuthCrypto.normalizeRecoveryCode(code)
+        var vault = LocalAuthKeychain.loadVault()
+        guard let idx = vault.users.firstIndex(where: {
+            $0.username.lowercased() == needle || (!$0.email.isEmpty && $0.email.lowercased() == needle)
+        }) else {
+            authError = L("Tiliä ei löytynyt tältä laitteelta.")
+            return false
+        }
+        let user = vault.users[idx]
+        guard let rSalt = user.recoverySaltHex,
+              let rHash = user.recoveryHashHex,
+              let derivedCode = LocalAuthCrypto.deriveHashHex(password: normCode, saltHex: rSalt),
+              LocalAuthCrypto.constantTimeEquals(derivedCode, rHash) else {
+            authError = L("Virheellinen palautuskoodi.")
+            return false
+        }
+        return resetPasswordAfterDeviceAuth(identifier: identifier, newPassword: newPassword)
+    }
+
+    func regenerateRecoveryCode() -> String? {
+        guard var user = currentUser,
+              let recCode = LocalAuthCrypto.generateRecoveryCode(),
+              let recSalt = LocalAuthCrypto.randomHex(bytes: 16),
+              let recHash = LocalAuthCrypto.deriveHashHex(password: LocalAuthCrypto.normalizeRecoveryCode(recCode), saltHex: recSalt) else {
+            return nil
+        }
+        var vault = LocalAuthKeychain.loadVault()
+        guard let idx = vault.users.firstIndex(where: { $0.id == user.id }) else { return nil }
+        user.recoverySaltHex = recSalt
+        user.recoveryHashHex = recHash
+        vault.users[idx] = user
+        guard LocalAuthKeychain.saveVault(vault) else { return nil }
+        currentUser = user
+        latestRecoveryCode = recCode
+        return recCode
     }
 
     func deleteCurrentAccount(password: String) -> Bool {

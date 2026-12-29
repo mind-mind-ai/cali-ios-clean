@@ -403,9 +403,14 @@ struct CalendarView: View {
                 }
 
                 if let wt {
-                    let pillText = (entry?.customTitle?.isEmpty == false)
-                        ? entry!.customTitle!
-                        : (entry?.isFreestyle == true ? "\(lang.workoutCellLabel(wt))*" : lang.workoutCellLabel(wt))
+                    let pillText: String
+                    if let custom = entry?.customTitle, !custom.isEmpty {
+                        pillText = custom
+                    } else if entry?.isFreestyle == true {
+                        pillText = "\(lang.workoutCellLabel(wt))*"
+                    } else {
+                        pillText = lang.workoutCellLabel(wt)
+                    }
                     Text(pillText)
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(CaliTheme.color(for: wt))
@@ -436,7 +441,7 @@ struct CalendarView: View {
         .buttonStyle(.plain)
         .contextMenu {
             let rec = store.state.nextRecommendedWorkout()
-            let targetType = entry?.workoutType.isDone == true ? entry!.workoutType : rec
+            let targetType = (entry?.workoutType.isDone == true ? entry?.workoutType : nil) ?? rec
             Button {
                 onStartGuidedWorkout(targetType, key)
             } label: {
@@ -445,7 +450,7 @@ struct CalendarView: View {
             Button {
                 quickLog(key: key, type: rec)
             } label: {
-                Label("Pikakirjaa \(rec.label)", systemImage: "bolt.fill")
+                Label("\(L("Pikakirjaa")) \(rec.label)", systemImage: "bolt.fill")
             }
             Button {
                 quickLog(key: key, type: .rest)

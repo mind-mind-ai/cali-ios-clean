@@ -13,6 +13,8 @@ struct LocalUserRecord: Codable, Identifiable, Equatable {
     var email: String
     var saltHex: String
     var hashHex: String
+    var recoverySaltHex: String?
+    var recoveryHashHex: String?
     var biometricEnabled: Bool
     var createdAt: Int64
 }
@@ -31,6 +33,20 @@ enum LocalAuthCrypto {
         var buf = [UInt8](repeating: 0, count: count)
         guard SecRandomCopyBytes(kSecRandomDefault, count, &buf) == errSecSuccess else { return nil }
         return buf.map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func generateRecoveryCode() -> String? {
+        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        var buf = [UInt8](repeating: 0, count: 8)
+        guard SecRandomCopyBytes(kSecRandomDefault, buf.count, &buf) == errSecSuccess else { return nil }
+        let chars = buf.map { alphabet[Int($0) % alphabet.count] }
+        let p1 = String(chars[0..<4])
+        let p2 = String(chars[4..<8])
+        return "CALI-\(p1)-\(p2)"
+    }
+
+    static func normalizeRecoveryCode(_ raw: String) -> String {
+        raw.uppercased().filter { $0.isLetter || $0.isNumber }
     }
 
     static func hexToBytes(_ hex: String) -> [UInt8]? {
@@ -131,7 +147,7 @@ enum LocalAuthKeychain {
     }
 }
 
-// MARK: - Biometric Helper (Face ID / Touch ID)
+// MARK: - Biometric & Device Owner Auth Helper (Face ID / Touch ID / Device Passcode)
 
 enum BiometricAuth {
     static var availableKindName: String? {
@@ -164,12 +180,23 @@ enum BiometricAuth {
 
     static func evaluate(reason: String) async -> Bool {
         let ctx = LAContext()
-        ctx.localizedCancelTitle = "Peruuta"
+        ctx.localizedCancelTitle = L("Peruuta")
         var err: NSError?
         guard ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &err) else {
             return false
         }
         return (try? await ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)) ?? false
+    }
+
+    /// Authenticates device owner using Face ID, Touch ID, OR iPhone/iPad passcode (100% offline, zero PC needed).
+    static func evaluateDeviceOwner(reason: String) async -> Bool {
+        let ctx = LAContext()
+        ctx.localizedCancelTitle = L("Peruuta")
+        var err: NSError?
+        guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else {
+            return false
+        }
+        return (try? await ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 }
 
@@ -190,17 +217,38 @@ struct LocalAuthView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var confirmPassword = ""
+    @State private var showPassword = false
     @State private var enableBiometricsOnSignUp = true
     @State private var didAttemptAutoBiometric = false
+    @State private var showForgotSheet = false
+    @State private var showLanguageSheet = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
+                HStack {
+                    Spacer()
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        showLanguageSheet = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(lang.current.flag).font(.caption)
+                            Text(lang.current.shortCode).font(.caption2.weight(.bold)).foregroundStyle(CaliTheme.fgStrong)
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(CaliTheme.card2)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().strokeBorder(CaliTheme.glassRim(accent: CaliTheme.todayBlue, strong: false), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 8)
+
                 Image("pose-hero")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 96, height: 118)
-                    .padding(.top, 22)
 
                 VStack(spacing: 4) {
                     Text("CALI · Calisthenics")
@@ -232,6 +280,14 @@ struct LocalAuthView: View {
                             .font(.caption)
                             .foregroundStyle(CaliTheme.missCircle)
                             .multilineTextAlignment(.center)
+
+                        if !store.hasAnyAccounts && tab == .login {
+                            Button(L("Luo tili")) {
+                                withAnimation { tab = .register }
+                                store.authError = ""
+                            }
+                            .buttonStyle(CaliPillButtonStyle(primary: true))
+                        }
                     }
                 }
                 .caliGlassCard(strong: true, padding: 18)
@@ -246,7 +302,7 @@ struct LocalAuthView: View {
                         HStack(spacing: 8) {
                             Image(systemName: BiometricAuth.iconName)
                                 .font(.body.weight(.semibold))
-                            Text("Kirjaudu nopeasti (\(bioName))")
+                            Text("\(L("Kirjaudu")) (\(bioName))")
                                 .font(.subheadline.weight(.semibold))
                         }
                         .foregroundStyle(CaliTheme.gold)
@@ -275,27 +331,55 @@ struct LocalAuthView: View {
                 Task { await store.loginWithBiometrics() }
             }
         }
+        .sheet(isPresented: $showForgotSheet) {
+            LocalForgotPasswordSheet(prefillIdentifier: identifier)
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $showLanguageSheet) {
+            LanguagePickerSheet()
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+        }
     }
 
     private var loginForm: some View {
         VStack(spacing: 10) {
-            TextField(L("Käyttäjätunnus tai sähköposti"), text: $identifier)
+            TextField("", text: $identifier, prompt: Text(L("Käyttäjätunnus tai sähköposti")).foregroundColor(CaliTheme.fgDim))
                 .textContentType(.username)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .foregroundStyle(CaliTheme.fgStrong)
                 .padding(13)
                 .caliGlassTile(radius: 14)
 
-            SecureField(L("Salasana"), text: $password)
+            HStack(spacing: 8) {
+                Group {
+                    if showPassword {
+                        TextField("", text: $password, prompt: Text(L("Salasana")).foregroundColor(CaliTheme.fgDim))
+                    } else {
+                        SecureField("", text: $password, prompt: Text(L("Salasana")).foregroundColor(CaliTheme.fgDim))
+                    }
+                }
                 .textContentType(.password)
                 .autocorrectionDisabled()
+                .foregroundStyle(CaliTheme.fgStrong)
                 .submitLabel(.go)
                 .onSubmit { submitLogin() }
-                .padding(13)
-                .caliGlassTile(radius: 14)
+
+                Button {
+                    showPassword.toggle()
+                } label: {
+                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(13)
+            .caliGlassTile(radius: 14)
 
             Button { submitLogin() } label: {
-                Text(lang.t("Kirjaudu sisään"))
+                Text(L("Kirjaudu sisään"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(CaliTheme.fgStrong)
                     .frame(maxWidth: .infinity)
@@ -305,42 +389,74 @@ struct LocalAuthView: View {
                     .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.doneCircle, strong: true), lineWidth: 1.2))
             }
             .disabled(identifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || password.isEmpty)
+
+            HStack {
+                Button(L("Unohtuiko salasana?")) {
+                    store.authError = ""
+                    showForgotSheet = true
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(CaliTheme.todayBlue)
+                Spacer()
+            }
+            .padding(.top, 2)
         }
     }
 
     private var registerForm: some View {
         VStack(spacing: 10) {
-            TextField(L("Käyttäjätunnus"), text: $username)
+            TextField("", text: $username, prompt: Text(L("Käyttäjätunnus")).foregroundColor(CaliTheme.fgDim))
                 .textContentType(.username)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .foregroundStyle(CaliTheme.fgStrong)
                 .padding(13)
                 .caliGlassTile(radius: 14)
 
-            TextField(L("Sähköposti (valinnainen)"), text: $email)
+            TextField("", text: $email, prompt: Text(L("Sähköposti (valinnainen)")).foregroundColor(CaliTheme.fgDim))
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .foregroundStyle(CaliTheme.fgStrong)
                 .padding(13)
                 .caliGlassTile(radius: 14)
 
-            SecureField(L("Salasana (väh. 6 merkkiä)"), text: $password)
+            HStack(spacing: 8) {
+                Group {
+                    if showPassword {
+                        TextField("", text: $password, prompt: Text(L("Salasana (väh. 6 merkkiä)")).foregroundColor(CaliTheme.fgDim))
+                    } else {
+                        SecureField("", text: $password, prompt: Text(L("Salasana (väh. 6 merkkiä)")).foregroundColor(CaliTheme.fgDim))
+                    }
+                }
                 .textContentType(.newPassword)
                 .autocorrectionDisabled()
-                .padding(13)
-                .caliGlassTile(radius: 14)
+                .foregroundStyle(CaliTheme.fgStrong)
 
-            SecureField(L("Vahvista salasana"), text: $confirmPassword)
+                Button {
+                    showPassword.toggle()
+                } label: {
+                    Image(systemName: showPassword ? "eye.slash" : "eye")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fgDim)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(13)
+            .caliGlassTile(radius: 14)
+
+            SecureField("", text: $confirmPassword, prompt: Text(L("Vahvista salasana")).foregroundColor(CaliTheme.fgDim))
                 .textContentType(.newPassword)
                 .autocorrectionDisabled()
+                .foregroundStyle(CaliTheme.fgStrong)
                 .submitLabel(.go)
                 .onSubmit { submitRegister() }
                 .padding(13)
                 .caliGlassTile(radius: 14)
 
             if let bioName = BiometricAuth.availableKindName {
-                Toggle("Ota \(bioName) -pikakirjautuminen käyttöön", isOn: $enableBiometricsOnSignUp)
+                Toggle("\(bioName)", isOn: $enableBiometricsOnSignUp)
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fg)
                     .tint(CaliTheme.gold)
@@ -370,7 +486,7 @@ struct LocalAuthView: View {
 
     private func submitRegister() {
         guard password == confirmPassword else {
-            store.authError = "Salasanat eivät täsmää."
+            store.authError = L("Salasanat eivät täsmää.")
             return
         }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -378,6 +494,172 @@ struct LocalAuthView: View {
         if store.register(username: username, email: email, password: password, enableBiometric: bio) {
             password = ""
             confirmPassword = ""
+        }
+    }
+}
+
+// MARK: - Local Forgot Password Sheet (100% Offline: Face ID / Passcode OR Recovery Code!)
+
+struct LocalForgotPasswordSheet: View {
+    @EnvironmentObject var store: CaliStore
+    @Environment(\.dismiss) private var dismiss
+
+    var prefillIdentifier: String = ""
+
+    @State private var identifier = ""
+    @State private var recoveryCode = ""
+    @State private var newPassword = ""
+    @State private var confirmPassword = ""
+    @State private var verifiedByDevice = false
+    @State private var useCodeMode = false
+    @State private var statusMsg = ""
+    @State private var isError = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(L("Palauta salasana ilman PC-palvelinta laitteen Face ID:llä / pääsykoodilla tai sähköpostiisi tallennetulla palautuskoodilla."))
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.fgDim)
+
+                    TextField("", text: $identifier, prompt: Text(L("Käyttäjätunnus tai sähköposti")).foregroundColor(CaliTheme.fgDim))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(CaliTheme.fgStrong)
+                        .padding(12)
+                        .caliGlassTile(radius: 12)
+
+                    if !verifiedByDevice && !useCodeMode {
+                        Button {
+                            Task { await verifyWithDevice() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: BiometricAuth.iconName)
+                                Text(L("Palauta Face ID:llä / pääsykoodilla"))
+                                    .font(.subheadline.weight(.bold))
+                            }
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(CaliTheme.gold.opacity(0.22))
+                            .clipShape(Capsule(style: .continuous))
+                            .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.gold, strong: true), lineWidth: 1.1))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(identifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                        Button {
+                            withAnimation { useCodeMode = true }
+                            statusMsg = ""
+                        } label: {
+                            Text(L("Minulla on palautuskoodi (CALI-XXXX-XXXX)"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(CaliTheme.todayBlue)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    if useCodeMode && !verifiedByDevice {
+                        TextField("", text: $recoveryCode, prompt: Text("CALI-XXXX-XXXX").foregroundColor(CaliTheme.fgDim))
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .padding(12)
+                            .caliGlassTile(radius: 12)
+                    }
+
+                    if verifiedByDevice || useCodeMode {
+                        SecureField("", text: $newPassword, prompt: Text(L("Uusi salasana (väh. 6 merkkiä)")).foregroundColor(CaliTheme.fgDim))
+                            .textContentType(.newPassword)
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .padding(12)
+                            .caliGlassTile(radius: 12)
+
+                        SecureField("", text: $confirmPassword, prompt: Text(L("Vahvista uusi salasana")).foregroundColor(CaliTheme.fgDim))
+                            .textContentType(.newPassword)
+                            .foregroundStyle(CaliTheme.fgStrong)
+                            .padding(12)
+                            .caliGlassTile(radius: 12)
+
+                        Button {
+                            submitReset()
+                        } label: {
+                            Text(L("Vaihda salasana ja kirjaudu"))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(CaliTheme.fgStrong)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(CaliTheme.doneCircle.opacity(0.24))
+                                .clipShape(Capsule(style: .continuous))
+                                .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.glassRim(accent: CaliTheme.doneCircle, strong: true), lineWidth: 1.1))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(newPassword.count < 6 || confirmPassword.isEmpty)
+                    }
+
+                    if !statusMsg.isEmpty {
+                        Text(statusMsg)
+                            .font(.caption)
+                            .foregroundStyle(isError ? CaliTheme.missCircle : CaliTheme.doneCircle)
+                    }
+                }
+                .padding(16)
+            }
+            .background(CaliTheme.bg)
+            .navigationTitle(L("Salasanan palautus"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Sulje")) { dismiss() }
+                }
+            }
+            .onAppear {
+                if identifier.isEmpty {
+                    identifier = prefillIdentifier.isEmpty ? (store.lastSignedInUsername ?? "") : prefillIdentifier
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func verifyWithDevice() async {
+        statusMsg = ""
+        isError = false
+        guard store.accountExists(identifier: identifier) else {
+            statusMsg = L("Tiliä ei löytynyt tältä laitteelta.")
+            isError = true
+            return
+        }
+        let ok = await BiometricAuth.evaluateDeviceOwner(reason: L("Vahvista henkilöllisyytesi salasanan palauttamiseksi"))
+        if ok {
+            verifiedByDevice = true
+            statusMsg = L("Vahvistettu ✓ Aseta uusi salasana.")
+            isError = false
+        } else {
+            statusMsg = L("Laitteen vahvistus peruutettiin.")
+            isError = true
+        }
+    }
+
+    private func submitReset() {
+        guard newPassword == confirmPassword else {
+            statusMsg = L("Salasanat eivät täsmää.")
+            isError = true
+            return
+        }
+        let ok: Bool
+        if verifiedByDevice {
+            ok = store.resetPasswordAfterDeviceAuth(identifier: identifier, newPassword: newPassword)
+        } else {
+            ok = store.resetPasswordWithRecoveryCode(identifier: identifier, code: recoveryCode, newPassword: newPassword)
+        }
+        if ok {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            dismiss()
+        } else {
+            statusMsg = store.authError.isEmpty ? L("Palautus epäonnistui.") : store.authError
+            isError = true
         }
     }
 }
@@ -393,6 +675,7 @@ struct LocalAccountCard: View {
     @State private var confirmPw = ""
     @State private var deletePw = ""
     @State private var statusMsg = ""
+    @State private var generatedRecoveryCode: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -421,7 +704,7 @@ struct LocalAccountCard: View {
             }
 
             if let bioName = BiometricAuth.availableKindName, let user = store.currentUser {
-                Toggle("\(bioName) -pikakirjautuminen", isOn: Binding(
+                Toggle("\(bioName)", isOn: Binding(
                     get: { user.biometricEnabled },
                     set: { store.setBiometricEnabled($0) }
                 ))
@@ -430,10 +713,56 @@ struct LocalAccountCard: View {
                 .tint(CaliTheme.gold)
             }
 
+            // Recovery Code (for Email / Backup without PC!)
+            if let code = generatedRecoveryCode ?? store.latestRecoveryCode {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("PALAUTUSKOODI (TALLENNA SÄHKÖPOSTIIN)"))
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(CaliTheme.gold)
+                    HStack {
+                        Text(code)
+                            .font(.subheadline.weight(.bold).monospaced())
+                            .foregroundStyle(CaliTheme.fgStrong)
+                        Spacer()
+                        Button {
+                            UIPasteboard.general.string = code
+                            statusMsg = L("Palautuskoodi kopioitu ✓")
+                        } label: {
+                            Image(systemName: "doc.on.doc")
+                                .font(.caption)
+                        }
+                        .buttonStyle(CaliPillButtonStyle())
+
+                        if let mailURL = emailBackupURL(code: code) {
+                            Link(destination: mailURL) {
+                                Label(L("Sähköpostiin"), systemImage: "envelope")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(CaliTheme.gold)
+                                    .padding(.horizontal, 9).padding(.vertical, 5)
+                                    .background(CaliTheme.gold.opacity(0.16))
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .background(CaliTheme.card2)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(CaliTheme.gold.opacity(0.45), lineWidth: 0.9))
+            }
+
             HStack(spacing: 8) {
                 Button(L("Vaihda salasana")) {
                     statusMsg = ""
                     showChangePassword = true
+                }
+                .buttonStyle(CaliPillButtonStyle())
+
+                Button(L("Luo palautuskoodi")) {
+                    if let code = store.regenerateRecoveryCode() {
+                        generatedRecoveryCode = code
+                        statusMsg = L("Uusi palautuskoodi luotu ✓")
+                    }
                 }
                 .buttonStyle(CaliPillButtonStyle())
 
@@ -444,7 +773,7 @@ struct LocalAccountCard: View {
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(CaliTheme.missCircle)
-                .padding(.horizontal, 12).padding(.vertical, 7)
+                .padding(.horizontal, 10).padding(.vertical, 7)
                 .background(CaliTheme.missCircle.opacity(0.14))
                 .clipShape(Capsule())
                 .buttonStyle(.plain)
@@ -484,12 +813,12 @@ struct LocalAccountCard: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L("Tallenna")) {
                             guard newPw == confirmPw else {
-                                store.authError = "Uudet salasanat eivät täsmää."
+                                store.authError = L("Salasanat eivät täsmää.")
                                 return
                             }
                             if store.changePassword(current: currentPw, new: newPw) {
                                 currentPw = ""; newPw = ""; confirmPw = ""
-                                statusMsg = "✓ Salasana päivitetty"
+                                statusMsg = L("Tallennettu ✓")
                                 showChangePassword = false
                             }
                         }
@@ -504,7 +833,7 @@ struct LocalAccountCard: View {
             NavigationStack {
                 Form {
                     Section(L("Vahvista tilin poisto")) {
-                        Text("Kaikki tämän tilin paikalliset treenit ja kuvat poistetaan pysyvästi laitteelta.")
+                        Text(L("Kaikki treenimerkinnät, taidot, painotiedot ja kuvat poistetaan pysyvästi eikä niitä voi palauttaa."))
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                         SecureField(L("Syötä salasana vahvistukseksi"), text: $deletePw)
@@ -539,5 +868,20 @@ struct LocalAccountCard: View {
             }
             .preferredColorScheme(.dark)
         }
+    }
+
+    private func emailBackupURL(code: String) -> URL? {
+        let to = store.currentUser?.email ?? ""
+        let user = store.currentUser?.username ?? "CALI"
+        let subject = "CALI Palautuskoodi (\(user))"
+        let body = "CALI-tilin palautuskoodi (\(user)): \(code)\n\nSäilytä tämä koodi tallessa salasanan palautusta varten."
+        var comps = URLComponents()
+        comps.scheme = "mailto"
+        comps.path = to
+        comps.queryItems = [
+            URLQueryItem(name: "subject", value: subject),
+            URLQueryItem(name: "body", value: body)
+        ]
+        return comps.url
     }
 }
