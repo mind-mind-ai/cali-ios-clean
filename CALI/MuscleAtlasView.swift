@@ -2541,7 +2541,7 @@ struct ExerciseMotionView: View {
                     CGPoint(x: cx + x * sc, y: y * sc)
                 }
 
-                // Draw clean, neutral OLED athletic capsule limb from joint p1 -> joint p2
+                // Draw photorealistic carved-stone Kivimies skeletal sprite from joint p1 -> joint p2
                 func drawBone(
                     _ sprite: GraphicsContext.ResolvedImage,
                     from p1: CGPoint,
@@ -2555,26 +2555,16 @@ struct ExerciseMotionView: View {
                     let dx = p2.x - p1.x
                     let dy = p2.y - p1.y
                     let boneLen = max(1.0, hypot(dx, dy))
-                    let isTorso = width >= wTorsoS - 0.5
-                    let thickness = isTorso
-                        ? max(14.0 * sc, width * 0.84)
-                        : max(4.5 * sc, min(14.0 * sc, width * 0.48))
+                    let angle = atan2(dy, dx) - .pi * 0.5
+                    let fullH = boneLen / max(0.05, anchorB - anchorA)
 
-                    var limb = Path()
-                    limb.move(to: p1)
-                    limb.addLine(to: p2)
-
-                    let fillCol = far ? Color(white: 0.36) : Color(white: 0.78)
-                    let rimCol = far ? Color.white.opacity(0.08) : Color.white.opacity(0.26)
-                    ctx.stroke(limb, with: .color(fillCol), style: StrokeStyle(lineWidth: thickness, lineCap: .round))
-                    ctx.stroke(limb, with: .color(rimCol), style: StrokeStyle(lineWidth: max(1.0, thickness * 0.16), lineCap: .round))
-
-                    // Subtle joint highlight
-                    if !far && boneLen > 6 * sc {
-                        let jr = max(2.2 * sc, thickness * 0.24)
-                        let j1 = Path(ellipseIn: CGRect(x: p1.x - jr, y: p1.y - jr, width: jr * 2, height: jr * 2))
-                        ctx.fill(j1, with: .color(goldAccent.opacity(0.75)))
-                    }
+                    var copy = ctx
+                    if far { copy.opacity = 0.50 }
+                    copy.translateBy(x: p1.x, y: p1.y)
+                    copy.rotate(by: .radians(angle))
+                    if flipX { copy.scaleBy(x: -1, y: 1) }
+                    let rect = CGRect(x: -width * 0.5, y: -anchorA * fullH, width: width, height: fullH)
+                    copy.draw(sprite, in: rect)
                 }
 
                 func drawHead(
@@ -2584,11 +2574,13 @@ struct ExerciseMotionView: View {
                     angleDeg: CGFloat = 0,
                     flipX: Bool = false
                 ) {
-                    let r = height * 0.42
-                    let headRect = CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
-                    let path = Path(ellipseIn: headRect)
-                    ctx.fill(path, with: .color(Color(white: 0.84)))
-                    ctx.stroke(path, with: .color(goldAccent.opacity(0.55)), lineWidth: 1.4)
+                    let aspect = sprite.size.width / max(1, sprite.size.height)
+                    let drawW = height * aspect
+                    var copy = ctx
+                    copy.translateBy(x: center.x, y: center.y)
+                    copy.rotate(by: .degrees(angleDeg))
+                    if flipX { copy.scaleBy(x: -1, y: 1) }
+                    copy.draw(sprite, in: CGRect(x: -drawW * 0.5, y: -height * 0.5, width: drawW, height: height))
                 }
 
                 func horizontalLine(_ y: CGFloat, from x0: CGFloat = 0.10, to x1: CGFloat = 0.90, color: Color = floorLine, width: CGFloat = 2.0) {
@@ -2654,7 +2646,7 @@ struct ExerciseMotionView: View {
                     drawBone(spFArm, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm, far: true)
                     drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm)
                     drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm)
-                    drawHead(spHeadF, at: pt(headPt.x, headPt.y), height: 22 * sc)
+                    drawHead(spHeadF, at: pt(headPt.x, headPt.y), height: 22 * sc, angleDeg: 180)
 
                 case .pullUp:
                     let barY: CGFloat = 24
