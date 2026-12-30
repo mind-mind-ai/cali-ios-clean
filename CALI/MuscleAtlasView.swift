@@ -265,6 +265,7 @@ enum AtlasCatalog {
         let isStretch: Bool
         let cue: String
         let instructions: [String]
+        let motionPresetId: String?
     }
 
     private static func mapGroup(_ raw: String) -> MuscleGroup {
@@ -349,7 +350,8 @@ enum AtlasCatalog {
                 steps: steps,
                 tip: item.equipment == "weighted" ? "Lisäpainoliike — pidä tekniikka puhtaana ennen kuorman nostoa." : "Pidä hallittu tempo ja puhdas liikerata.",
                 icon: iconFor(group: group, isSkill: item.isSkill, isStretch: item.isStretch),
-                poseAsset: group.poseAsset
+                poseAsset: group.poseAsset,
+                motionPresetId: item.motionPresetId
             )
         }
     }
