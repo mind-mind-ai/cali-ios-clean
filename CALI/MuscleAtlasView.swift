@@ -2555,7 +2555,10 @@ struct ExerciseMotionView: View {
                     let dx = p2.x - p1.x
                     let dy = p2.y - p1.y
                     let boneLen = max(1.0, hypot(dx, dy))
-                    let thickness = max(4.5 * sc, min(20.0 * sc, width * 0.46))
+                    let isTorso = width >= wTorsoS - 0.5
+                    let thickness = isTorso
+                        ? max(14.0 * sc, width * 0.84)
+                        : max(4.5 * sc, min(14.0 * sc, width * 0.48))
 
                     var limb = Path()
                     limb.move(to: p1)
