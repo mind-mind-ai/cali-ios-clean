@@ -60,13 +60,13 @@ struct PhotoShareStudioSheet: View {
 
                     // Format picker (Story 9:16, Post 1:1, Original)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("MUOTO")
+                        Text(lang.t("MUOTO"))
                             .font(.system(size: 10.5, weight: .bold))
                             .foregroundStyle(CaliTheme.fgDim)
 
-                        Picker("Muoto", selection: $format) {
+                        Picker(lang.t("Muoto"), selection: $format) {
                             ForEach(SocialShareFormat.allCases) { f in
-                                Text(f.rawValue).tag(f)
+                                Text(lang.t(f.rawValue)).tag(f)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -75,13 +75,13 @@ struct PhotoShareStudioSheet: View {
                     // Backdrop style picker
                     if format != .original {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("ASETTELU")
+                            Text(lang.t("ASETTELU"))
                                 .font(.system(size: 10.5, weight: .bold))
                                 .foregroundStyle(CaliTheme.fgDim)
 
-                            Picker("Asettelu", selection: $backdrop) {
+                            Picker(lang.t("Asettelu"), selection: $backdrop) {
                                 ForEach(SocialShareBackdrop.allCases) { b in
-                                    Text(b.rawValue).tag(b)
+                                    Text(lang.t(b.rawValue)).tag(b)
                                 }
                             }
                             .pickerStyle(.segmented)
@@ -90,12 +90,12 @@ struct PhotoShareStudioSheet: View {
 
                     // Overlay tools
                     VStack(spacing: 10) {
-                        Toggle("CALI-leima", isOn: $showBrandBadge)
+                        Toggle(lang.t("CALI-leima"), isOn: $showBrandBadge)
                             .tint(CaliTheme.gold)
-                        Toggle("Päivämäärä & kategoria", isOn: $showDateAndTag)
+                        Toggle(lang.t("Päivämäärä & kategoria"), isOn: $showDateAndTag)
                             .tint(CaliTheme.gold)
 
-                        TextField("Oma teksti kuvaan (valinnainen)", text: $customCaption)
+                        TextField(lang.t("Oma teksti kuvaan (valinnainen)"), text: $customCaption)
                             .font(.subheadline)
                             .foregroundStyle(CaliTheme.fgStrong)
                             .padding(10)
@@ -115,7 +115,7 @@ struct PhotoShareStudioSheet: View {
                                 showShareSheet = true
                             }
                         } label: {
-                            Label("Jaa someen…", systemImage: "square.and.arrow.up")
+                            Label(lang.t("Jaa someen…"), systemImage: "square.and.arrow.up")
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(Color.black)
                                 .frame(maxWidth: .infinity)
@@ -131,10 +131,10 @@ struct PhotoShareStudioSheet: View {
                             if let img = renderedImage {
                                 UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                saveStatus = "Tallennettu Kuvat-kirjastoon!"
+                                saveStatus = lang.t("Tallennettu Kuvat-kirjastoon!")
                             }
                         } label: {
-                            Label("Tallenna", systemImage: "arrow.down.to.line")
+                            Label(lang.t("Tallenna"), systemImage: "arrow.down.to.line")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(CaliTheme.fgStrong)
                                 .padding(.horizontal, 16)
@@ -153,7 +153,7 @@ struct PhotoShareStudioSheet: View {
                             .foregroundStyle(CaliTheme.doneCircle)
                     }
 
-                    Text("Toimii suoraan Instagram Storiesissa, Snapchatissa, WhatsAppissa, TikTokissa ja muissa sovelluksissa.")
+                    Text(lang.t("Toimii suoraan Instagram Storiesissa, Snapchatissa, WhatsAppissa, TikTokissa ja muissa sovelluksissa."))
                         .font(.caption2)
                         .foregroundStyle(CaliTheme.fgDim)
                         .multilineTextAlignment(.center)
@@ -161,11 +161,11 @@ struct PhotoShareStudioSheet: View {
                 .padding(16)
             }
             .background(CaliTheme.bg.ignoresSafeArea())
-            .navigationTitle("Jaa kuva")
+            .navigationTitle(lang.t("Jaa kuva"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Sulje") { dismiss() }
+                    Button(lang.t("Sulje")) { dismiss() }
                 }
             }
             .onAppear {

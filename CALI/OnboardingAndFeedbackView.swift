@@ -80,7 +80,7 @@ struct FirstLaunchOnboardingSheet: View {
             VStack(spacing: 16) {
                 // Top bar with explicit X close button to skip immediately
                 HStack {
-                    Text("PIKAOPAS")
+                    Text(lang.t("PIKAOPAS"))
                         .font(.system(size: 11, weight: .bold))
                         .tracking(1.2)
                         .foregroundStyle(CaliTheme.fgDim)
@@ -100,7 +100,7 @@ struct FirstLaunchOnboardingSheet: View {
                             .overlay(Circle().strokeBorder(CaliTheme.glassRim(strong: true), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Sulje ohje ja aloita treeni")
+                    .accessibilityLabel(lang.t("Sulje ohje ja aloita treeni"))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 14)
@@ -410,11 +410,11 @@ struct FeedbackAndReviewSheet: View {
 
     private func ratingLabel(_ r: Int) -> String {
         switch r {
-        case 1: "Tarvitsee paljon parannusta"
-        case 2: "Vaatii säätöä"
-        case 3: "Ihan ok"
-        case 4: "Hyvä!"
-        default: "Loistava!"
+        case 1: lang.t("Tarvitsee paljon parannusta")
+        case 2: lang.t("Vaatii säätöä")
+        case 3: lang.t("Ihan ok")
+        case 4: lang.t("Hyvä!")
+        default: lang.t("Loistava!")
         }
     }
 
@@ -422,17 +422,16 @@ struct FeedbackAndReviewSheet: View {
         savedRating = rating
         savedFeedbackText = feedbackText.trimmingCharacters(in: .whitespacesAndNewlines)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        statusMessage = "Kiitos palautteesta! (\(rating)/5 ★ tallennettu)"
+        statusMessage = "\(lang.t("Kiitos palautteestasi! ⭐")) (\(rating)/5 ★)"
     }
 
     private func buildShareableFeedback() -> String {
         let trimmed = feedbackText.trimmingCharacters(in: .whitespacesAndNewlines)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.6"
         return """
-        CALI Palaute (v\(version))
-        Arvosana: \(rating)/5 ★
-        Aihe: \(category)
-        \(trimmed.isEmpty ? "(Ei lisäkommenttia)" : trimmed)
+        CALI (v\(version))
+        \(rating)/5 ★ · \(lang.t(category))
+        \(trimmed.isEmpty ? "—" : trimmed)
         """
     }
 
@@ -440,7 +439,7 @@ struct FeedbackAndReviewSheet: View {
         if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
             SKStoreReviewController.requestReview(in: scene)
         }
-        statusMessage = "Arvostelupyyntö lähetetty."
+        statusMessage = lang.t("Arvostelupyyntö lähetetty.")
     }
 }
 
