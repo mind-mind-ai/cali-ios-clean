@@ -862,7 +862,7 @@ struct RemotePhotoView: View {
         }
         .task(id: id) {
             guard !id.isEmpty else { return }
-            image = await store.fetchPhotoImage(id: id)
+            image = store.loadPhotoImage(id: id)
         }
     }
 }
