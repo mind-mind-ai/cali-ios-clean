@@ -56,11 +56,14 @@ struct RootContainerView: View {
     @ObservedObject private var personal = PersonalizationManager.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    @AppStorage("cali.hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
     @State private var activeTab: MainTab = .calendar
     @State private var externalEditDateKey: String?
     @State private var showNotificationsSheet = false
     @State private var showLanguageSheet = false
     @State private var showPersonalizationSheet = false
+    @State private var showOnboardingSheet = false
+    @State private var showFeedbackSheet = false
     @State private var showLogoutConfirm = false
     @Namespace private var dockNamespace
 
@@ -119,6 +122,26 @@ struct RootContainerView: View {
         .sheet(isPresented: $showPersonalizationSheet) {
             PersonalizationSheet()
                 .environmentObject(store)
+        }
+        .sheet(isPresented: $showOnboardingSheet) {
+            FirstLaunchOnboardingSheet {
+                hasSeenOnboarding = true
+            }
+        }
+        .sheet(isPresented: $showFeedbackSheet) {
+            FeedbackAndReviewSheet {
+                showOnboardingSheet = true
+            }
+        }
+        .onAppear {
+            if store.isAuthenticated && !hasSeenOnboarding {
+                showOnboardingSheet = true
+            }
+        }
+        .onChange(of: store.isAuthenticated) { _, authed in
+            if authed && !hasSeenOnboarding {
+                showOnboardingSheet = true
+            }
         }
         .alert(lang.t("Kirjaudutaanko ulos?"), isPresented: $showLogoutConfirm) {
             Button(lang.t("Kirjaudu ulos"), role: .destructive) {
@@ -315,6 +338,24 @@ struct RootContainerView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Oma näkymä ja piilotus")
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showFeedbackSheet = true
+            } label: {
+                Image(systemName: "star.bubble")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(CaliTheme.fg)
+                    .frame(width: 32, height: 32)
+                    .background {
+                        Circle()
+                            .fill(CaliTheme.card2)
+                            .overlay(Circle().fill(CaliTheme.glassSheen))
+                    }
+                    .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(lang.t("Palaute ja arvostelu"))
 
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()

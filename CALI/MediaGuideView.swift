@@ -33,6 +33,7 @@ struct MediaGuideView: View {
     @State private var zoomAssetName: String?
 
     @State private var editingPhoto: PhotoEntry?
+    @State private var sharingPhoto: PhotoEntry?
     @State private var deletingPhoto: PhotoEntry?
     @State private var editingPlanSection: PlanEditSection?
 
@@ -95,6 +96,10 @@ struct MediaGuideView: View {
         }
         .sheet(item: $editingPhoto) { photo in
             PhotoMetadataEditorSheet(photo: photo)
+                .environmentObject(store)
+        }
+        .sheet(item: $sharingPhoto) { photo in
+            PhotoShareStudioSheet(photo: photo)
                 .environmentObject(store)
         }
         .sheet(item: $editingPlanSection) { sec in
@@ -234,6 +239,19 @@ struct MediaGuideView: View {
                                     .background(CaliTheme.color(for: .skill).opacity(0.15))
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
                                 Spacer()
+                                Button {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    sharingPhoto = p
+                                } label: {
+                                    Image(systemName: "square.and.arrow.up")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(CaliTheme.gold)
+                                        .padding(.horizontal, 6).padding(.vertical, 3)
+                                        .background(CaliTheme.card2)
+                                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Jaa kuva someen")
                                 Button(L("Muokkaa")) { editingPhoto = p }
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(CaliTheme.fg)
