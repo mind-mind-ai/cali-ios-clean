@@ -248,7 +248,113 @@ struct AtlasExercise: Identifiable, Hashable {
 }
 
 enum AtlasCatalog {
-    static let exercises: [AtlasExercise] = [
+    static let exercises: [AtlasExercise] = builtInExercises + loadBundledCatalog()
+
+    private struct BundledCatalogPayload: Decodable {
+        let exercises: [BundledCatalogExercise]
+    }
+
+    private struct BundledCatalogExercise: Decodable {
+        let id: String
+        let name: String
+        let muscleGroup: String
+        let primaryZone: String
+        let secondaryMuscles: [String]
+        let equipment: String
+        let isSkill: Bool
+        let isStretch: Bool
+        let cue: String
+        let instructions: [String]
+    }
+
+    private static func mapGroup(_ raw: String) -> MuscleGroup {
+        switch raw.lowercased() {
+        case "core": .core
+        case "arms": .arms
+        case "back": .back
+        case "chest": .chest
+        case "shoulders": .shoulders
+        case "legs": .legs
+        case "conditioning": .conditioning
+        case "mobility": .mobility
+        default: .core
+        }
+    }
+
+    private static func mapZone(_ raw: String) -> MuscleZone? {
+        switch raw.lowercased() {
+        case "deltoid", "shoulders", "delts": .deltoid
+        case "chest", "pectorals": .chest
+        case "biceps": .biceps
+        case "forearms": .forearms
+        case "abs", "core", "hip flexors": .abs
+        case "obliques", "serratus anterior": .obliques
+        case "quads", "quadriceps": .quads
+        case "adductors": .adductors
+        case "tibialis", "shins": .tibialis
+        case "traps", "upper back", "rhomboids": .traps
+        case "lats", "latissimus dorsi": .lats
+        case "triceps": .triceps
+        case "lowerback", "lower back", "spine", "erector spinae": .lowerBack
+        case "glutes": .glutes
+        case "hamstrings": .hamstrings
+        case "calves": .calves
+        default: nil
+        }
+    }
+
+    private static func iconFor(group: MuscleGroup, isSkill: Bool, isStretch: Bool) -> String {
+        if isStretch { return "figure.flexibility" }
+        if isSkill { return "figure.gymnastics" }
+        switch group {
+        case .core: return "figure.core.training"
+        case .arms: return "figure.strengthtraining.functional"
+        case .back: return "figure.climbing"
+        case .chest: return "figure.strengthtraining.traditional"
+        case .shoulders: return "figure.gymnastics"
+        case .legs: return "figure.run"
+        case .conditioning: return "figure.highintensity.intervaltraining"
+        case .mobility: return "figure.flexibility"
+        case .all: return "figure.strengthtraining.traditional"
+        }
+    }
+
+    private static func loadBundledCatalog() -> [AtlasExercise] {
+        guard let url = Bundle.main.url(forResource: "calisthenics-catalog", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let payload = try? JSONDecoder().decode(BundledCatalogPayload.self, from: data) else {
+            return []
+        }
+
+        let existingIds = Set(builtInExercises.map { $0.id.lowercased() })
+        return payload.exercises.compactMap { item in
+            guard !existingIds.contains(item.id.lowercased()) else { return nil }
+            let group = mapGroup(item.muscleGroup)
+            let primary = [mapZone(item.primaryZone) ?? .abs]
+            let secondary = Array(Set(item.secondaryMuscles.compactMap(mapZone))).filter { !primary.contains($0) }
+            let packages: [WorkoutPackageKind] = item.equipment == "weighted"
+                ? [.outdoor, .gym]
+                : (item.isStretch ? [.home, .routine] : [.home, .outdoor])
+            let level = item.isSkill ? "Skill" : (item.equipment == "weighted" ? "Lisäpaino" : (item.isStretch ? "Liikkuvuus" : "Perus"))
+            let steps = item.instructions.isEmpty ? [item.cue].filter { !$0.isEmpty } : item.instructions
+            return AtlasExercise(
+                id: item.id,
+                name: item.name,
+                group: group,
+                primary: primary,
+                secondary: secondary,
+                packages: packages,
+                level: level,
+                summary: item.cue,
+                steps: steps,
+                tip: item.equipment == "weighted" ? "Lisäpainoliike — pidä tekniikka puhtaana ennen kuorman nostoa." : "Pidä hallittu tempo ja puhdas liikerata.",
+                icon: iconFor(group: group, isSkill: item.isSkill, isStretch: item.isStretch),
+                poseAsset: group.poseAsset
+            )
+        }
+    }
+
+    private static let builtInExercises: [AtlasExercise] = [
         AtlasExercise(
             id: "pullup",
             name: "Leuanveto (Myötäote)",
