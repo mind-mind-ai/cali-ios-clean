@@ -464,21 +464,21 @@ final class CaliStore: ObservableObject {
     private func loadLocalState() {
         if let data = try? Data(contentsOf: localStateURL),
            var decoded = try? JSONDecoder().decode(CaliState.self, from: data) {
-            // Strip legacy personal meal/start defaults in CALI Clean while preserving user edits
+            // Strip legacy built-in meal/start defaults in CALI Clean while preserving user edits
             var cleaned = false
             if let meals = decoded.customPlan?.meals,
                !meals.isEmpty,
-               meals.allSatisfy({ $0.desc.contains("proteiinijuoma + 2–3") || $0.desc.contains("riisiä + 1 rkl") || $0.desc.contains("rahka + 🍞") }) {
+               meals.allSatisfy({ ["morning", "warm", "evening"].contains($0.id) && ($0.desc.contains("🥛") || $0.desc.contains("🍚") || $0.desc.contains("🍞")) }) {
                 decoded.customPlan?.meals = nil
                 cleaned = true
             }
             if let tips = decoded.customPlan?.tips,
                !tips.isEmpty,
-               tips.allSatisfy({ $0.contains("Proteiini ~1,8–2,0") || $0.contains("Vesi 2,5–3 L") || $0.contains("Sarjatauko 2–3 min") || $0.contains("Uni 7,5–9 h") }) {
+               tips.allSatisfy({ $0.hasPrefix("🥩") || $0.hasPrefix("💧") || $0.hasPrefix("⏱️") || $0.hasPrefix("😴") }) {
                 decoded.customPlan?.tips = nil
                 cleaned = true
             }
-            if decoded.settings.startNote == "1v 🎂 (jatkuvasti maaliskuusta)" {
+            if decoded.settings.startNote.contains("🎂") {
                 decoded.settings.startNote = ""
                 cleaned = true
             }

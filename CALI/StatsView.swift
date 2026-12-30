@@ -607,7 +607,7 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("Motivaatioteksti"))
                     .font(.caption2).foregroundStyle(CaliTheme.fgDim)
-                TextField("esim. 1v 🎂 (jatkuvasti maaliskuusta)", text: $startNoteDraft)
+                TextField(L("Oma motivaatioteksti (tyhjä = vaihtuva)"), text: $startNoteDraft)
                     .font(.subheadline)
                     .foregroundStyle(CaliTheme.fgStrong)
                     .padding(8)
