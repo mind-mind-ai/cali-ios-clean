@@ -64,6 +64,7 @@ struct RootContainerView: View {
     @State private var showPersonalizationSheet = false
     @State private var showOnboardingSheet = false
     @State private var showFeedbackSheet = false
+    @State private var showTopBarMenu = false
     @State private var showLogoutConfirm = false
     @Namespace private var dockNamespace
 
@@ -288,119 +289,149 @@ struct RootContainerView: View {
                 .buttonStyle(.plain)
             }
 
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                showLanguageSheet = true
-            } label: {
-                VStack(spacing: -1) {
-                    Text(lang.current.flag)
-                        .font(.system(size: 12.5))
-                        .lineLimit(1)
-                    Text(lang.current.shortCode)
-                        .font(.system(size: 7.5, weight: .bold))
-                        .foregroundStyle(CaliTheme.fgStrong)
-                        .lineLimit(1)
-                }
-                .frame(width: 34, height: 34)
-                .background {
-                    Circle()
-                        .fill(CaliTheme.card2)
-                        .overlay(Circle().fill(CaliTheme.glassSheen))
-                }
-                .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: CaliTheme.todayBlue, strong: false), lineWidth: 0.9))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(lang.t("Valitse kieli"))
-
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                showPersonalizationSheet = true
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(personal.prefs.quickHideControls || personal.totalHiddenCount > 0 ? CaliTheme.gold : CaliTheme.fg)
-                        .frame(width: 32, height: 32)
+            if showTopBarMenu {
+                HStack(spacing: 8) {
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { showTopBarMenu = false }
+                        showLanguageSheet = true
+                    } label: {
+                        VStack(spacing: -1) {
+                            Text(lang.current.flag)
+                                .font(.system(size: 12.5))
+                                .lineLimit(1)
+                            Text(lang.current.shortCode)
+                                .font(.system(size: 7.5, weight: .bold))
+                                .foregroundStyle(CaliTheme.fgStrong)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 34, height: 34)
                         .background {
                             Circle()
                                 .fill(CaliTheme.card2)
                                 .overlay(Circle().fill(CaliTheme.glassSheen))
                         }
-                        .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: personal.prefs.quickHideControls ? CaliTheme.gold : nil, strong: personal.prefs.quickHideControls), lineWidth: 0.9))
-
-                    if personal.prefs.quickHideControls {
-                        Circle()
-                            .fill(CaliTheme.gold)
-                            .frame(width: 7, height: 7)
-                            .offset(x: 1, y: -1)
+                        .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: CaliTheme.todayBlue, strong: false), lineWidth: 0.9))
                     }
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Oma näkymä ja piilotus")
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lang.t("Valitse kieli"))
 
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                showFeedbackSheet = true
-            } label: {
-                Image(systemName: "star.bubble")
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(CaliTheme.fg)
-                    .frame(width: 32, height: 32)
-                    .background {
-                        Circle()
-                            .fill(CaliTheme.card2)
-                            .overlay(Circle().fill(CaliTheme.glassSheen))
-                    }
-                    .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(lang.t("Palaute ja arvostelu"))
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { showTopBarMenu = false }
+                        showPersonalizationSheet = true
+                    } label: {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(personal.prefs.quickHideControls || personal.totalHiddenCount > 0 ? CaliTheme.gold : CaliTheme.fg)
+                                .frame(width: 32, height: 32)
+                                .background {
+                                    Circle()
+                                        .fill(CaliTheme.card2)
+                                        .overlay(Circle().fill(CaliTheme.glassSheen))
+                                }
+                                .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: personal.prefs.quickHideControls ? CaliTheme.gold : nil, strong: personal.prefs.quickHideControls), lineWidth: 0.9))
 
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                showNotificationsSheet = true
-            } label: {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: notif.anyRoutineEnabled ? "bell.badge.fill" : "bell")
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(notif.anyRoutineEnabled && notif.authStatus == .authorized ? CaliTheme.gold : CaliTheme.fg)
-                        .frame(width: 32, height: 32)
-                        .background {
-                            Circle()
-                                .fill(CaliTheme.card2)
-                                .overlay(Circle().fill(CaliTheme.glassSheen))
+                            if personal.prefs.quickHideControls {
+                                Circle()
+                                    .fill(CaliTheme.gold)
+                                    .frame(width: 7, height: 7)
+                                    .offset(x: 1, y: -1)
+                            }
                         }
-                        .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
-
-                    if notif.authStatus == .notDetermined {
-                        Circle()
-                            .fill(CaliTheme.gold)
-                            .frame(width: 7, height: 7)
-                            .offset(x: 1, y: -1)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Oma näkymä ja piilotus")
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { showTopBarMenu = false }
+                        showFeedbackSheet = true
+                    } label: {
+                        Image(systemName: "star.bubble")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(CaliTheme.fg)
+                            .frame(width: 32, height: 32)
+                            .background {
+                                Circle()
+                                    .fill(CaliTheme.card2)
+                                    .overlay(Circle().fill(CaliTheme.glassSheen))
+                            }
+                            .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lang.t("Palaute ja arvostelu"))
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { showTopBarMenu = false }
+                        showNotificationsSheet = true
+                    } label: {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: notif.anyRoutineEnabled ? "bell.badge.fill" : "bell")
+                                .font(.system(size: 13.5, weight: .semibold))
+                                .foregroundStyle(notif.anyRoutineEnabled && notif.authStatus == .authorized ? CaliTheme.gold : CaliTheme.fg)
+                                .frame(width: 32, height: 32)
+                                .background {
+                                    Circle()
+                                        .fill(CaliTheme.card2)
+                                        .overlay(Circle().fill(CaliTheme.glassSheen))
+                                }
+                                .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
+
+                            if notif.authStatus == .notDetermined {
+                                Circle()
+                                    .fill(CaliTheme.gold)
+                                    .frame(width: 7, height: 7)
+                                    .offset(x: 1, y: -1)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lang.t("Ilmoitusasetukset"))
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) { showTopBarMenu = false }
+                        showLogoutConfirm = true
+                    } label: {
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(CaliTheme.fg)
+                            .frame(width: 32, height: 32)
+                            .background {
+                                Circle()
+                                    .fill(CaliTheme.card2)
+                                    .overlay(Circle().fill(CaliTheme.glassSheen))
+                            }
+                            .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lang.t("Kirjaudu ulos"))
                 }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(lang.t("Ilmoitusasetukset"))
 
             Button {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                showLogoutConfirm = true
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    showTopBarMenu.toggle()
+                }
             } label: {
-                Image(systemName: "rectangle.portrait.and.arrow.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(CaliTheme.fg)
-                    .frame(width: 32, height: 32)
+                Image(systemName: showTopBarMenu ? "xmark" : "gearshape.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(showTopBarMenu ? CaliTheme.gold : CaliTheme.fgStrong)
+                    .frame(width: 34, height: 34)
                     .background {
                         Circle()
                             .fill(CaliTheme.card2)
                             .overlay(Circle().fill(CaliTheme.glassSheen))
                     }
-                    .overlay(Circle().strokeBorder(CaliTheme.glassRim(), lineWidth: 0.9))
+                    .overlay(Circle().strokeBorder(CaliTheme.glassRim(accent: showTopBarMenu ? CaliTheme.gold : nil, strong: showTopBarMenu), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(lang.t("Kirjaudu ulos"))
+            .accessibilityLabel(lang.t("Asetukset"))
         }
         .frame(maxWidth: isRegular ? 980 : .infinity)
         .padding(.horizontal, isRegular ? 22 : 14)

@@ -5,7 +5,7 @@
   "exercises": [
     {
       "id": "ex_0662",
-      "name": "Push-up",
+      "name": "Punnerrus",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -29,7 +29,7 @@
     },
     {
       "id": "ex_0283",
-      "name": "Diamond push-up",
+      "name": "Timanttipunnerrus",
       "muscleGroup": "chest",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -53,7 +53,7 @@
     },
     {
       "id": "ex_3294",
-      "name": "Archer push up",
+      "name": "Jousimiespunnerrus (Archer)",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -79,7 +79,7 @@
     },
     {
       "id": "ex_0279",
-      "name": "Decline push-up",
+      "name": "Alaviistopunnerrus (jalat korokkeella)",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -103,7 +103,7 @@
     },
     {
       "id": "ex_0493",
-      "name": "Incline push-up",
+      "name": "Yläviistopunnerrus (kädet korokkeella)",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -127,7 +127,7 @@
     },
     {
       "id": "ex_1273",
-      "name": "Clap push up",
+      "name": "Taputuspunnerrus",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -151,7 +151,7 @@
     },
     {
       "id": "ex_1306",
-      "name": "Plyo push up",
+      "name": "Räjähtävä punnerrus",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -176,7 +176,7 @@
     },
     {
       "id": "ex_0251",
-      "name": "Chest dip",
+      "name": "Rintadippi",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -199,7 +199,7 @@
     },
     {
       "id": "ex_2462",
-      "name": "Chest dip on straight bar",
+      "name": "Suoran tangon dippi",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -223,7 +223,7 @@
     },
     {
       "id": "ex_3288",
-      "name": "Korean dips",
+      "name": "Korean dippi",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -246,7 +246,7 @@
     },
     {
       "id": "ex_0258",
-      "name": "Clock push-up",
+      "name": "Kellopunnerrus",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -272,7 +272,7 @@
     },
     {
       "id": "ex_3217",
-      "name": "Modified hindu push-up",
+      "name": "Hindupunnerrus",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -297,7 +297,7 @@
     },
     {
       "id": "ex_3021",
-      "name": "Scapula push-up",
+      "name": "Lapapunnerrus",
       "muscleGroup": "chest",
       "primaryZone": "obliques",
       "target": "serratus anterior",
@@ -321,7 +321,7 @@
     },
     {
       "id": "ex_3327",
-      "name": "Full planche push-up",
+      "name": "Planche-punnerrus",
       "muscleGroup": "chest",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -348,7 +348,7 @@
     },
     {
       "id": "ex_1326",
-      "name": "Chin-up",
+      "name": "Leuanveto (vastaote)",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -372,7 +372,7 @@
     },
     {
       "id": "ex_3293",
-      "name": "Archer pull up",
+      "name": "Jousimiesleuanveto (Archer)",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -397,7 +397,7 @@
     },
     {
       "id": "ex_3418",
-      "name": "L-pull-up",
+      "name": "L-leuanveto",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -422,7 +422,7 @@
     },
     {
       "id": "ex_0631",
-      "name": "Muscle up",
+      "name": "Muscle-Up (Palomiespunnerrus)",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -449,7 +449,7 @@
     },
     {
       "id": "ex_0558",
-      "name": "Kipping muscle up",
+      "name": "Heijari Muscle-Up",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -476,7 +476,7 @@
     },
     {
       "id": "ex_0841",
-      "name": "Weighted pull-up",
+      "name": "Lisäpainoleuanveto",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -501,7 +501,7 @@
     },
     {
       "id": "ex_3286",
-      "name": "Weighted muscle up",
+      "name": "Lisäpaino Muscle-Up",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -528,7 +528,7 @@
     },
     {
       "id": "ex_0638",
-      "name": "One arm chin-up",
+      "name": "Yhden käden leuanveto",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -553,7 +553,7 @@
     },
     {
       "id": "ex_0627",
-      "name": "Mixed grip chin-up",
+      "name": "Ristioteleuanveto",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -578,7 +578,7 @@
     },
     {
       "id": "ex_1327",
-      "name": "Close grip chin-up",
+      "name": "Kapea leuanveto",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "lats",
@@ -603,7 +603,7 @@
     },
     {
       "id": "ex_0499",
-      "name": "Inverted row",
+      "name": "Vaakasoutu (Inverted Row)",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "upper back",
@@ -629,7 +629,7 @@
     },
     {
       "id": "ex_0498",
-      "name": "Inverted row with straps",
+      "name": "Rengas- / hihnasoutu",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "upper back",
@@ -655,7 +655,7 @@
     },
     {
       "id": "ex_3296",
-      "name": "Front lever",
+      "name": "Front Lever (Etuvaaka)",
       "muscleGroup": "back",
       "primaryZone": "abs",
       "target": "abs",
@@ -682,7 +682,7 @@
     },
     {
       "id": "ex_3295",
-      "name": "Front lever reps",
+      "name": "Front Lever -nostot",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "upper back",
@@ -707,7 +707,7 @@
     },
     {
       "id": "ex_3297",
-      "name": "Back lever",
+      "name": "Back Lever (Takavaaka)",
       "muscleGroup": "back",
       "primaryZone": "lats",
       "target": "upper back",
@@ -733,7 +733,7 @@
     },
     {
       "id": "ex_3302",
-      "name": "Handstand",
+      "name": "Käsilläseisonta (Handstand)",
       "muscleGroup": "shoulders",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -755,11 +755,11 @@
         "Repeat for the desired number of repetitions."
       ],
       "rank": 1,
-      "motionPresetId": "pike-pushup"
+      "motionPresetId": "handstand"
     },
     {
       "id": "ex_0471",
-      "name": "Handstand push-up",
+      "name": "Käsilläseisontapunnerrus (HSPU)",
       "muscleGroup": "shoulders",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -780,11 +780,11 @@
         "Repeat for the desired number of repetitions."
       ],
       "rank": 2,
-      "motionPresetId": "pike-pushup"
+      "motionPresetId": "handstand"
     },
     {
       "id": "ex_3662",
-      "name": "Pike-to-cobra push-up",
+      "name": "Pike-kobra-punnerrus",
       "muscleGroup": "shoulders",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -812,7 +812,7 @@
     },
     {
       "id": "ex_3301",
-      "name": "Frog planche",
+      "name": "Sammakko-planche (Frog Stand)",
       "muscleGroup": "shoulders",
       "primaryZone": "abs",
       "target": "abs",
@@ -837,7 +837,7 @@
     },
     {
       "id": "ex_3300",
-      "name": "Lean planche",
+      "name": "Planche-noja (Lean Planche)",
       "muscleGroup": "shoulders",
       "primaryZone": "abs",
       "target": "abs",
@@ -862,7 +862,7 @@
     },
     {
       "id": "ex_3298",
-      "name": "Straddle planche",
+      "name": "Haara-planche (Straddle)",
       "muscleGroup": "shoulders",
       "primaryZone": "abs",
       "target": "abs",
@@ -887,7 +887,7 @@
     },
     {
       "id": "ex_3299",
-      "name": "Full planche",
+      "name": "Täysi Planche",
       "muscleGroup": "shoulders",
       "primaryZone": "abs",
       "target": "abs",
@@ -913,7 +913,7 @@
     },
     {
       "id": "ex_3291",
-      "name": "Stalder press",
+      "name": "Stalder-nosto käsilläseisontaan",
       "muscleGroup": "shoulders",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -934,11 +934,11 @@
         "Repeat for the desired number of repetitions."
       ],
       "rank": 8,
-      "motionPresetId": "pike-pushup"
+      "motionPresetId": "handstand"
     },
     {
       "id": "ex_3315",
-      "name": "Full maltese",
+      "name": "Maltese (Ristiriipunta)",
       "muscleGroup": "shoulders",
       "primaryZone": "abs",
       "target": "abs",
@@ -962,7 +962,7 @@
     },
     {
       "id": "ex_0814",
-      "name": "Triceps dip",
+      "name": "Ojentajadippi",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -986,7 +986,7 @@
     },
     {
       "id": "ex_0677",
-      "name": "Ring dips",
+      "name": "Rengasdippi",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1009,7 +1009,7 @@
     },
     {
       "id": "ex_3289",
-      "name": "Impossible dips",
+      "name": "Impossible-dippi",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1033,7 +1033,7 @@
     },
     {
       "id": "ex_3287",
-      "name": "Elbow dips",
+      "name": "Kyynärpäädippi",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1057,7 +1057,7 @@
     },
     {
       "id": "ex_1399",
-      "name": "Bench dip on floor",
+      "name": "Penkkidippi lattialla",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1081,7 +1081,7 @@
     },
     {
       "id": "ex_0830",
-      "name": "Weighted bench dip",
+      "name": "Lisäpainopenkkidippi",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1105,7 +1105,7 @@
     },
     {
       "id": "ex_0259",
-      "name": "Close-grip push-up",
+      "name": "Kapea punnerrus",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1128,7 +1128,7 @@
     },
     {
       "id": "ex_0137",
-      "name": "Body-up",
+      "name": "Kyynärpääpunnerrus (Body-Up)",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1152,7 +1152,7 @@
     },
     {
       "id": "ex_1771",
-      "name": "Bodyweight kneeling triceps extension",
+      "name": "Ojentaja-ojennus kehonpainolla",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1177,7 +1177,7 @@
     },
     {
       "id": "ex_0140",
-      "name": "Biceps pull-up",
+      "name": "Hauisleuanveto",
       "muscleGroup": "arms",
       "primaryZone": "biceps",
       "target": "biceps",
@@ -1200,7 +1200,7 @@
     },
     {
       "id": "ex_0139",
-      "name": "Biceps narrow pull-ups",
+      "name": "Kapea hauisleuanveto",
       "muscleGroup": "arms",
       "primaryZone": "biceps",
       "target": "biceps",
@@ -1223,7 +1223,7 @@
     },
     {
       "id": "ex_0639",
-      "name": "One arm dip",
+      "name": "Yhden käden dippi",
       "muscleGroup": "arms",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -1248,7 +1248,7 @@
     },
     {
       "id": "ex_3419",
-      "name": "L-sit on floor",
+      "name": "L-istunta lattialla (L-Sit)",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1273,7 +1273,7 @@
     },
     {
       "id": "ex_0472",
-      "name": "Hanging leg raise",
+      "name": "Riipunnasta jalkojen nosto",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1296,7 +1296,7 @@
     },
     {
       "id": "ex_0473",
-      "name": "Hanging pike",
+      "name": "Riipunnasta varpaat tankoon",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1320,7 +1320,7 @@
     },
     {
       "id": "ex_0866",
-      "name": "Weighted hanging leg-hip raise",
+      "name": "Lisäpaino jalkojen nosto riipunnasta",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1344,7 +1344,7 @@
     },
     {
       "id": "ex_3303",
-      "name": "Flag",
+      "name": "Ihmislippu (Human Flag)",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1369,7 +1369,7 @@
     },
     {
       "id": "ex_0276",
-      "name": "Dead bug",
+      "name": "Dead Bug (Vatsapito)",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1395,7 +1395,7 @@
     },
     {
       "id": "ex_0464",
-      "name": "Front plank with twist",
+      "name": "Lankku kiertäen",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1421,7 +1421,7 @@
     },
     {
       "id": "ex_2135",
-      "name": "Weighted front plank",
+      "name": "Lisäpainolankku",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1448,7 +1448,7 @@
     },
     {
       "id": "ex_3544",
-      "name": "Bodyweight incline side plank",
+      "name": "Sivulankku",
       "muscleGroup": "core",
       "primaryZone": "obliques",
       "target": "abs",
@@ -1472,7 +1472,7 @@
     },
     {
       "id": "ex_3663",
-      "name": "Reverse plank with leg lift",
+      "name": "Käänteinen lankku jalannostolla",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1498,7 +1498,7 @@
     },
     {
       "id": "ex_0664",
-      "name": "Push-up to side plank",
+      "name": "Punnerrus sivulankkuun",
       "muscleGroup": "core",
       "primaryZone": "obliques",
       "target": "abs",
@@ -1525,7 +1525,7 @@
     },
     {
       "id": "ex_0870",
-      "name": "Butt-ups",
+      "name": "Lantionnosto lankussa",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1550,7 +1550,7 @@
     },
     {
       "id": "ex_0260",
-      "name": "Cocoons",
+      "name": "Kokonaisrutistus (Cocoon)",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1574,7 +1574,7 @@
     },
     {
       "id": "ex_0003",
-      "name": "Air bike",
+      "name": "Polkupyörärutistus",
       "muscleGroup": "core",
       "primaryZone": "abs",
       "target": "abs",
@@ -1597,7 +1597,7 @@
     },
     {
       "id": "ex_0514",
-      "name": "Jump squat",
+      "name": "Hyppykyykky",
       "muscleGroup": "legs",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -1623,7 +1623,7 @@
     },
     {
       "id": "ex_3643",
-      "name": "Weighted cossack squats",
+      "name": "Lisäpainokasakkakyykky",
       "muscleGroup": "legs",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -1649,7 +1649,7 @@
     },
     {
       "id": "ex_3470",
-      "name": "Forward lunge",
+      "name": "Askelkyykky eteen",
       "muscleGroup": "legs",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -1674,7 +1674,7 @@
     },
     {
       "id": "ex_3582",
-      "name": "Lunge with jump",
+      "name": "Hyppyaskelkyykky",
       "muscleGroup": "legs",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -1699,7 +1699,7 @@
     },
     {
       "id": "ex_3193",
-      "name": "Glute-ham raise",
+      "name": "Takareisikääntö (Glute-Ham)",
       "muscleGroup": "legs",
       "primaryZone": "hamstrings",
       "target": "hamstrings",
@@ -1725,7 +1725,7 @@
     },
     {
       "id": "ex_3561",
-      "name": "Glute bridge march",
+      "name": "Lantionnosto marssien",
       "muscleGroup": "legs",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -1750,7 +1750,7 @@
     },
     {
       "id": "ex_3013",
-      "name": "Low glute bridge on floor",
+      "name": "Lantionnosto lattialla",
       "muscleGroup": "legs",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -1775,7 +1775,7 @@
     },
     {
       "id": "ex_1373",
-      "name": "Bodyweight standing calf raise",
+      "name": "Pohjenousu seisten",
       "muscleGroup": "legs",
       "primaryZone": "calves",
       "target": "calves",
@@ -1799,7 +1799,7 @@
     },
     {
       "id": "ex_0284",
-      "name": "Donkey calf raise",
+      "name": "Aasinpohjenousu",
       "muscleGroup": "legs",
       "primaryZone": "calves",
       "target": "calves",
@@ -1823,7 +1823,7 @@
     },
     {
       "id": "ex_1386",
-      "name": "One leg donkey calf raise",
+      "name": "Yhden jalan pohjenousu",
       "muscleGroup": "legs",
       "primaryZone": "calves",
       "target": "calves",
@@ -1848,7 +1848,7 @@
     },
     {
       "id": "ex_1490",
-      "name": "Standing calf raise (on a staircase)",
+      "name": "Pohjenousu portaalla",
       "muscleGroup": "legs",
       "primaryZone": "calves",
       "target": "calves",
@@ -1872,7 +1872,7 @@
     },
     {
       "id": "ex_1160",
-      "name": "Burpee",
+      "name": "Yleisliike (Burpee)",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -1901,7 +1901,7 @@
     },
     {
       "id": "ex_0501",
-      "name": "Jack burpee",
+      "name": "Haarahyppy-burpee",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -1931,7 +1931,7 @@
     },
     {
       "id": "ex_0630",
-      "name": "Mountain climber",
+      "name": "Vuorikiipeilijä",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -1956,7 +1956,7 @@
     },
     {
       "id": "ex_3360",
-      "name": "Bear crawl",
+      "name": "Karhukävely",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -1982,7 +1982,7 @@
     },
     {
       "id": "ex_3361",
-      "name": "Skater hops",
+      "name": "Luisteluhypyt",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -2010,7 +2010,7 @@
     },
     {
       "id": "ex_3223",
-      "name": "Star jump",
+      "name": "Tähtihyppy",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -2035,7 +2035,7 @@
     },
     {
       "id": "ex_3219",
-      "name": "Scissor jumps",
+      "name": "Saksihypyt",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -2060,7 +2060,7 @@
     },
     {
       "id": "ex_3655",
-      "name": "Walking high knees lunge",
+      "name": "Korkea polvennosto + askelkyykky",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -2088,7 +2088,7 @@
     },
     {
       "id": "ex_3636",
-      "name": "High knee against wall",
+      "name": "Polvennosto seinää vasten",
       "muscleGroup": "conditioning",
       "primaryZone": "quads",
       "target": "cardiovascular system",
@@ -2116,7 +2116,7 @@
     },
     {
       "id": "ex_3543",
-      "name": "Bodyweight drop jump squat",
+      "name": "Pudotushyppykyykky",
       "muscleGroup": "conditioning",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -2142,7 +2142,7 @@
     },
     {
       "id": "ex_1271",
-      "name": "Chest and front of shoulder stretch",
+      "name": "Rinnan ja etuolkapään venytys",
       "muscleGroup": "mobility",
       "primaryZone": "chest",
       "target": "pectorals",
@@ -2167,7 +2167,7 @@
     },
     {
       "id": "ex_1346",
-      "name": "Kneeling lat stretch",
+      "name": "Leveän selkälihaksen venytys",
       "muscleGroup": "mobility",
       "primaryZone": "lats",
       "target": "lats",
@@ -2192,7 +2192,7 @@
     },
     {
       "id": "ex_0669",
-      "name": "Rear deltoid stretch",
+      "name": "Takaolkapään venytys",
       "muscleGroup": "mobility",
       "primaryZone": "deltoid",
       "target": "delts",
@@ -2216,7 +2216,7 @@
     },
     {
       "id": "ex_0643",
-      "name": "Overhead triceps stretch",
+      "name": "Ojentajavenytys pään takana",
       "muscleGroup": "mobility",
       "primaryZone": "triceps",
       "target": "triceps",
@@ -2239,7 +2239,7 @@
     },
     {
       "id": "ex_1511",
-      "name": "Hamstring stretch",
+      "name": "Takareiden venytys",
       "muscleGroup": "mobility",
       "primaryZone": "hamstrings",
       "target": "hamstrings",
@@ -2262,7 +2262,7 @@
     },
     {
       "id": "ex_1576",
-      "name": "Leg up hamstring stretch",
+      "name": "Takareiden venytys jalka ylhäällä",
       "muscleGroup": "mobility",
       "primaryZone": "hamstrings",
       "target": "hamstrings",
@@ -2285,7 +2285,7 @@
     },
     {
       "id": "ex_1494",
-      "name": "Butterfly yoga pose",
+      "name": "Perhosvenytys (lonkat)",
       "muscleGroup": "mobility",
       "primaryZone": "adductors",
       "target": "adductors",
@@ -2311,7 +2311,7 @@
     },
     {
       "id": "ex_1419",
-      "name": "Iron cross stretch",
+      "name": "Rautaristi-venytys (selkä)",
       "muscleGroup": "mobility",
       "primaryZone": "glutes",
       "target": "glutes",
@@ -2336,7 +2336,7 @@
     },
     {
       "id": "ex_1377",
-      "name": "Calf stretch with hands against wall",
+      "name": "Pohjevenytys seinää vasten",
       "muscleGroup": "mobility",
       "primaryZone": "calves",
       "target": "calves",
@@ -2360,7 +2360,7 @@
     },
     {
       "id": "ex_1368",
-      "name": "Ankle circles",
+      "name": "Nilkkojen pyöritys",
       "muscleGroup": "mobility",
       "primaryZone": "calves",
       "target": "calves",

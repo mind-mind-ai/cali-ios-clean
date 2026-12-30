@@ -1144,6 +1144,27 @@ struct DayEditorSheet: View {
                                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedType == t ? CaliTheme.fgStrong : CaliTheme.border, lineWidth: 1))
                             }
                         }
+
+                        // "+" custom workout / status button
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            selectedType = .full
+                            workoutStyle = 2
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "plus")
+                                    .font(.caption.weight(.bold))
+                                Text(lang.t("Muu"))
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(workoutStyle == 2 && selectedType.isDone ? CaliTheme.gold : CaliTheme.fgStrong)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(workoutStyle == 2 && selectedType.isDone ? CaliTheme.gold.opacity(0.14) : CaliTheme.card2)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(workoutStyle == 2 && selectedType.isDone ? CaliTheme.gold : CaliTheme.border, lineWidth: 1))
+                        }
                     }
 
                     if selectedType.isDone {

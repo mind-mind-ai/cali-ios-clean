@@ -2397,6 +2397,7 @@ struct ExerciseMotionView: View {
     private enum MotionKind {
         case pullUp
         case dip
+        case handstand
         case pikePushUp
         case pushUp
         case hammerCurl
@@ -2419,6 +2420,7 @@ struct ExerciseMotionView: View {
         switch key {
         case "pullup": return .pullUp
         case "dip": return .dip
+        case "handstand": return .handstand
         case "pike-pushup": return .pikePushUp
         case "pushup": return .pushUp
         case "hammer-curl": return .hammerCurl
@@ -2444,6 +2446,7 @@ struct ExerciseMotionView: View {
             if n.contains("l-sit") { return .lSit }
             if n.contains("leuanveto") || n.contains("pull") { return .pullUp }
             if n.contains("dip") { return .dip }
+            if n.contains("handstand") || n.contains("käsilläseisonta") { return .handstand }
             if n.contains("pike") || n.contains("hspu") { return .pikePushUp }
             if n.contains("punnerrus") || n.contains("push") { return .pushUp }
             if n.contains("soutu") || n.contains("row") { return .ringRow }
@@ -2538,7 +2541,7 @@ struct ExerciseMotionView: View {
                     CGPoint(x: cx + x * sc, y: y * sc)
                 }
 
-                // Draw any carved-stone skeletal sprite from joint p1 -> joint p2 with fixed anatomical width
+                // Draw clean, neutral OLED athletic capsule limb from joint p1 -> joint p2
                 func drawBone(
                     _ sprite: GraphicsContext.ResolvedImage,
                     from p1: CGPoint,
@@ -2552,16 +2555,23 @@ struct ExerciseMotionView: View {
                     let dx = p2.x - p1.x
                     let dy = p2.y - p1.y
                     let boneLen = max(1.0, hypot(dx, dy))
-                    let angle = atan2(dy, dx) - .pi * 0.5
-                    let fullH = boneLen / max(0.05, anchorB - anchorA)
+                    let thickness = max(4.5 * sc, min(20.0 * sc, width * 0.46))
 
-                    var copy = ctx
-                    if far { copy.opacity = 0.50 }
-                    copy.translateBy(x: p1.x, y: p1.y)
-                    copy.rotate(by: .radians(angle))
-                    if flipX { copy.scaleBy(x: -1, y: 1) }
-                    let rect = CGRect(x: -width * 0.5, y: -anchorA * fullH, width: width, height: fullH)
-                    copy.draw(sprite, in: rect)
+                    var limb = Path()
+                    limb.move(to: p1)
+                    limb.addLine(to: p2)
+
+                    let fillCol = far ? Color(white: 0.36) : Color(white: 0.78)
+                    let rimCol = far ? Color.white.opacity(0.08) : Color.white.opacity(0.26)
+                    ctx.stroke(limb, with: .color(fillCol), style: StrokeStyle(lineWidth: thickness, lineCap: .round))
+                    ctx.stroke(limb, with: .color(rimCol), style: StrokeStyle(lineWidth: max(1.0, thickness * 0.16), lineCap: .round))
+
+                    // Subtle joint highlight
+                    if !far && boneLen > 6 * sc {
+                        let jr = max(2.2 * sc, thickness * 0.24)
+                        let j1 = Path(ellipseIn: CGRect(x: p1.x - jr, y: p1.y - jr, width: jr * 2, height: jr * 2))
+                        ctx.fill(j1, with: .color(goldAccent.opacity(0.75)))
+                    }
                 }
 
                 func drawHead(
@@ -2571,13 +2581,11 @@ struct ExerciseMotionView: View {
                     angleDeg: CGFloat = 0,
                     flipX: Bool = false
                 ) {
-                    let aspect = sprite.size.width / max(1, sprite.size.height)
-                    let drawW = height * aspect
-                    var copy = ctx
-                    copy.translateBy(x: center.x, y: center.y)
-                    copy.rotate(by: .degrees(angleDeg))
-                    if flipX { copy.scaleBy(x: -1, y: 1) }
-                    copy.draw(sprite, in: CGRect(x: -drawW * 0.5, y: -height * 0.5, width: drawW, height: height))
+                    let r = height * 0.42
+                    let headRect = CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
+                    let path = Path(ellipseIn: headRect)
+                    ctx.fill(path, with: .color(Color(white: 0.84)))
+                    ctx.stroke(path, with: .color(goldAccent.opacity(0.55)), lineWidth: 1.4)
                 }
 
                 func horizontalLine(_ y: CGFloat, from x0: CGFloat = 0.10, to x1: CGFloat = 0.90, color: Color = floorLine, width: CGFloat = 2.0) {
@@ -2613,6 +2621,38 @@ struct ExerciseMotionView: View {
                 // MARK: - 17 Authentic Natural Kivimies Exercise Animations
 
                 switch kind {
+                case .handstand:
+                    let floorY: CGFloat = 172
+                    horizontalLine(floorY, from: 0.14, to: 0.86, color: equipColor, width: 3.0)
+                    let sway = CGFloat(sin(t * 1.8)) * 3.5
+                    let dip = smooth * 14.0
+                    let handL = CGPoint(x: -14, y: floorY - 2)
+                    let handR = CGPoint(x: 14, y: floorY - 2)
+                    let shC = CGPoint(x: sway * 0.35, y: 126 + dip)
+                    let shL = CGPoint(x: shC.x - 14, y: shC.y)
+                    let shR = CGPoint(x: shC.x + 14, y: shC.y)
+                    let elbL = solveIK(root: shL, target: handL, l1: 24, l2: 24, bendSign: -1)
+                    let elbR = solveIK(root: shR, target: handR, l1: 24, l2: 24, bendSign: 1)
+                    let hipC = CGPoint(x: sway * 0.75, y: 80 + dip)
+                    let hipL = CGPoint(x: hipC.x - 7, y: hipC.y)
+                    let hipR = CGPoint(x: hipC.x + 7, y: hipC.y)
+                    let kneeL = CGPoint(x: sway * 0.9 - 6, y: 46 + dip)
+                    let kneeR = CGPoint(x: sway * 0.9 + 6, y: 46 + dip)
+                    let footL = CGPoint(x: sway - 5, y: 16 + dip)
+                    let footR = CGPoint(x: sway + 5, y: 16 + dip)
+                    let headPt = CGPoint(x: shC.x, y: shC.y + 15)
+
+                    drawBone(spThigh, from: pt(hipL.x, hipL.y), to: pt(kneeL.x, kneeL.y), anchorA: thA, anchorB: thB, width: wThigh, far: true)
+                    drawBone(spCalfF, from: pt(kneeL.x, kneeL.y), to: pt(footL.x, footL.y), anchorA: cfA, anchorB: cfB, width: wCalfF, far: true)
+                    drawBone(spThigh, from: pt(hipR.x, hipR.y), to: pt(kneeR.x, kneeR.y), anchorA: thA, anchorB: thB, width: wThigh)
+                    drawBone(spCalfF, from: pt(kneeR.x, kneeR.y), to: pt(footR.x, footR.y), anchorA: cfA, anchorB: cfB, width: wCalfF)
+                    drawBone(spTorsoF, from: pt(shC.x, shC.y), to: pt(hipC.x, hipC.y), anchorA: tfA, anchorB: tfB, width: wTorsoF)
+                    drawBone(spUArm, from: pt(shL.x, shL.y), to: pt(elbL.x, elbL.y), anchorA: uaA, anchorB: uaB, width: wUArm, far: true)
+                    drawBone(spFArm, from: pt(elbL.x, elbL.y), to: pt(handL.x, handL.y), anchorA: faA, anchorB: faB, width: wFArm, far: true)
+                    drawBone(spUArm, from: pt(shR.x, shR.y), to: pt(elbR.x, elbR.y), anchorA: uaA, anchorB: uaB, width: wUArm)
+                    drawBone(spFArm, from: pt(elbR.x, elbR.y), to: pt(handR.x, handR.y), anchorA: faA, anchorB: faB, width: wFArm)
+                    drawHead(spHeadF, at: pt(headPt.x, headPt.y), height: 22 * sc)
+
                 case .pullUp:
                     let barY: CGFloat = 24
                     horizontalLine(barY, from: 0.14, to: 0.86, color: equipColor, width: 4.0)
