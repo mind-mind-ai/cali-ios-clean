@@ -815,9 +815,9 @@ struct PlanEditorSheet: View {
                         }
 
                         Menu {
-                            ForEach(AtlasCatalog.allExercises.prefix(40)) { ex in
-                                Button(ex.localizedTitle(lang.current)) {
-                                    let name = ex.localizedTitle(lang.current)
+                            ForEach(AtlasCatalog.exercises.prefix(40)) { ex in
+                                Button(ex.localizedName(lang.current)) {
+                                    let name = ex.localizedName(lang.current)
                                     if draftWeekly[idx].detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                         draftWeekly[idx].detail = name
                                     } else {
@@ -884,9 +884,9 @@ struct PlanEditorSheet: View {
                         }
 
                         Menu {
-                            ForEach(AtlasCatalog.allExercises.prefix(40)) { ex in
-                                Button(ex.localizedTitle(lang.current)) {
-                                    let name = ex.localizedTitle(lang.current)
+                            ForEach(AtlasCatalog.exercises.prefix(40)) { ex in
+                                Button(ex.localizedName(lang.current)) {
+                                    let name = ex.localizedName(lang.current)
                                     if draftPillars[idx].body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                         draftPillars[idx].body = name
                                     } else {
