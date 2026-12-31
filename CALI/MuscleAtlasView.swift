@@ -338,7 +338,7 @@ enum AtlasCatalog {
 
     private static func iconFor(group: MuscleGroup, isSkill: Bool, isStretch: Bool, motionPresetId: String? = nil, equipment: String? = nil) -> String {
         if isStretch { return "figure.flexibility" }
-        if equipment == "weighted" { return "dumbbell.fill" }
+        if equipment == "weighted" { return "figure.strengthtraining.traditional" }
         if let preset = motionPresetId?.lowercased() {
             if preset.contains("jumprope") { return "figure.jumprope" }
             if preset.contains("pullup") || preset.contains("row") { return "figure.climbing" }
@@ -346,7 +346,7 @@ enum AtlasCatalog {
             if preset.contains("lsit") || preset.contains("legraise") { return "figure.core.training" }
             if preset.contains("burpee") { return "figure.highintensity.intervaltraining" }
             if preset.contains("mobility") { return "figure.flexibility" }
-            if preset.contains("curl") { return "dumbbell.fill" }
+            if preset.contains("curl") { return "figure.strengthtraining.functional" }
             if preset.contains("pushup") || preset.contains("dip") || preset.contains("pistol") || preset.contains("glute") {
                 return "figure.strengthtraining.functional"
             }
@@ -354,7 +354,7 @@ enum AtlasCatalog {
         if isSkill { return "figure.gymnastics" }
         switch group {
         case .core: return "figure.core.training"
-        case .arms: return "dumbbell.fill"
+        case .arms: return "figure.strengthtraining.functional"
         case .back: return "figure.climbing"
         case .chest: return "figure.strengthtraining.functional"
         case .shoulders: return "figure.strengthtraining.traditional"
@@ -479,22 +479,23 @@ enum AtlasCatalog {
             poseAsset: "pose-push"
         ),
         AtlasExercise(
-            id: "hammer-curl",
-            name: "Vuorottainen Hammer Curl",
-            group: .arms,
-            primary: [.biceps],
-            secondary: [.forearms],
-            packages: [.gym, .home],
+            id: "band-stretch",
+            name: "Kuminauha-venytys (Olkapää & Rinta)",
+            group: .mobility,
+            primary: [.deltoid],
+            secondary: [.chest, .traps],
+            packages: [.home, .outdoor, .routine],
             level: "Perus",
-            summary: "Neutraaliote kohdistuu hauikseen ja kyynärvarren brachioradialikseen.",
+            summary: "Avaa rintarankaa ja olkaniveliä vastuskuminauhalla ennen tai jälkeen treenin.",
             steps: [
-                "Seiso hartioiden levyisessä asennossa, kämmenet toisiaan kohti.",
-                "Pidä kyynärpäät kyljissä ja nosta toinen käsipaino hallitusti ylös.",
-                "Laske rauhallisesti alas ja toista toisella kädellä."
+                "Ota leveä ote kuminauhasta suorilla käsillä vartalon edessä.",
+                "Vie kädet hallitusti pään yli selän taakse pitäen hartiat alhaalla.",
+                "Palauta rauhallisesti eteen ja toista 10–15 kertaa."
             ],
-            tip: "Älä kierrä rannetta noston aikana.",
-            icon: "dumbbell.fill",
-            poseAsset: "pose-flex"
+            tip: "Säädä otteen leveyttä niin, että venytys tuntuu hallitulta ilman kipua.",
+            icon: "figure.flexibility",
+            poseAsset: "pose-stretch",
+            motionPresetId: "mobility"
         ),
         AtlasExercise(
             id: "ring-row",
