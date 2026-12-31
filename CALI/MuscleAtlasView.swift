@@ -2085,7 +2085,7 @@ struct AtlasExerciseEditorSheet: View {
                         .tint(CaliTheme.gold)
                 }
 
-                Section(L("Kivimies-animaatio")) {
+                Section(L("Liikeanimaatio")) {
                     Picker(L("Animaation malli"), selection: $motionPresetId) {
                         ForEach(motionPresets, id: \.0) { item in
                             Text(item.1).tag(item.0)
@@ -2611,16 +2611,13 @@ struct ExerciseMotionView: View {
                     let dy = p2.y - p1.y
                     let len = max(1.0, hypot(dx, dy))
                     let isTorso = width >= 26.0 * sc
+                    let isFrontTorso = width >= 38.0 * sc
                     let thickness = isTorso ? min(width * 0.72, 26.0 * sc) : min(width * 0.54, 11.5 * sc)
                     let baseColor: Color = far
                         ? Color(red: 0.36, green: 0.40, blue: 0.47).opacity(0.62)
                         : (isTorso
                             ? Color(red: 0.84, green: 0.87, blue: 0.92)
                             : Color(red: 0.76, green: 0.80, blue: 0.87))
-
-                    var line = Path()
-                    line.move(to: p1)
-                    line.addLine(to: p2)
 
                     if isTorso && !far {
                         // Subtle gold athletic spotlight behind torso
@@ -2629,6 +2626,42 @@ struct ExerciseMotionView: View {
                         let halo = Path(ellipseIn: CGRect(x: mid.x - haloR, y: mid.y - haloR, width: haloR * 2, height: haloR * 2))
                         ctx.fill(halo, with: .color(goldAccent.opacity(0.11)))
                     }
+
+                    if isFrontTorso {
+                        // Athletic tapered V-torso spanning full shoulder width (±18*sc) to hip width (±10.5*sc)
+                        // so front-view arms and legs attach seamlessly with zero gaps.
+                        let nx = -dy / len
+                        let ny = dx / len
+                        let shHalf: CGFloat = 18.0 * sc
+                        let hipHalf: CGFloat = 10.5 * sc
+                        let p1L = CGPoint(x: p1.x + nx * shHalf, y: p1.y + ny * shHalf)
+                        let p1R = CGPoint(x: p1.x - nx * shHalf, y: p1.y - ny * shHalf)
+                        let p2R = CGPoint(x: p2.x - nx * hipHalf, y: p2.y - ny * hipHalf)
+                        let p2L = CGPoint(x: p2.x + nx * hipHalf, y: p2.y + ny * hipHalf)
+
+                        var poly = Path()
+                        poly.move(to: p1L)
+                        poly.addLine(to: p1R)
+                        poly.addLine(to: p2R)
+                        poly.addLine(to: p2L)
+                        poly.closeSubpath()
+                        ctx.fill(poly, with: .color(baseColor))
+
+                        // Rounded shoulder bar & pelvis bar
+                        var shBar = Path(); shBar.move(to: p1L); shBar.addLine(to: p1R)
+                        ctx.stroke(shBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 11.0 * sc, lineCap: .round))
+                        var hipBar = Path(); hipBar.move(to: p2L); hipBar.addLine(to: p2R)
+                        ctx.stroke(hipBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 10.0 * sc, lineCap: .round))
+
+                        // Subtle gold spine highlight
+                        var spine = Path(); spine.move(to: p1); spine.addLine(to: p2)
+                        ctx.stroke(spine, with: .color(goldAccent.opacity(0.32)), style: StrokeStyle(lineWidth: max(2.0, 5.5 * sc), lineCap: .round))
+                        return
+                    }
+
+                    var line = Path()
+                    line.move(to: p1)
+                    line.addLine(to: p2)
 
                     // Smooth rounded capsule limb
                     ctx.stroke(

@@ -446,25 +446,30 @@ struct CustomPlan: Codable, Equatable {
 }
 
 enum CaliDefaults {
-    static let meals: [MealPlanItem] = []
+    static let meals: [MealPlanItem] = [
+        MealPlanItem(id: "morning", title: "🍳 Aamu", desc: "🥛 proteiinijuoma + 2–3 🥚 + iso 🥣 + 1 rkl 🥜/🫒 + 🍌"),
+        MealPlanItem(id: "warm", title: "🍗 Lämmin", desc: "2✋ proteiinia + 🍚 3✊ riisiä + 1 rkl 🫒 + 2✊ 🥗"),
+        MealPlanItem(id: "evening", title: "🌙 Ilta", desc: "2 🥚 tai 🥛 rahka + 🍞 1–2 + (🥑 / 🧀 / 🫒)")
+    ]
 
-    static let nutriTips: [String] = []
+    static let nutriTips: [String] = [
+        "🥩 Proteiini ~1,8–2,0 g / kg",
+        "💧 Vesi 2,5–3 L / pv",
+        "⏱️ Sarjatauko 2–3 min voimaliikkeissä",
+        "😴 Uni 7,5–9 h"
+    ]
 
     static let weeklyPlan: [WeeklyPlanDay] = [
-        WeeklyPlanDay(code: "MA", title: "Upper Body Push · Voima", detail: "Wall HSPU / Pike-punnerrukset, renkailla dipit & liukupunnerrus, erillinen keskiolkapää kumilla + puolikkaat loppuun.", intensity: 3),
-        WeeklyPlanDay(code: "TI", title: "Lower Body · Jalka & Räjähtävyys", detail: "Pistol Squat (yksipuolinen), bulgarialainen kyykky / 100 kyykkyä repulla, pohkeet + hyppynaru lämmittelyksi.", intensity: 3),
-        WeeklyPlanDay(code: "KE", title: "Core & Skill · Keskivartalo", detail: "L-Sit → V-Sit pidot renkailla/lattialla, 100 leg raises, dragon flag / rollaattori & käsinseisontatasapaino.", intensity: 2),
-        WeeklyPlanDay(code: "TO", title: "Upper Body Pull · Selkä & Veto", detail: "Räjähtävät leuat rintaan (Muscle-Up -pohja), renkailla yläselkä & takaolkapää, Front Lever -pidot, yksipuolinen veto.", intensity: 3),
-        WeeklyPlanDay(code: "PE", title: "Active Recovery · Liikkuvuus", detail: "Kevyt lenkki tai kävely, ranteiden & olkapäiden huolto, lonkankoukistajien avaus.", intensity: 1),
-        WeeklyPlanDay(code: "LA", title: "Full Body · Heikot kohdat & Renkaat", detail: "Yhdistelmätreeni: yksipuoliset heikommalle puolelle, taka-/keskiolkapää, renkaat + valittu taitoharjoitus.", intensity: 2),
-        WeeklyPlanDay(code: "SU", title: "Recovery · Täysi palautuminen", detail: "Rauhallinen venyttely, uni ja ruokailut kuntoon uutta viikkoa varten.", intensity: 1)
+        WeeklyPlanDay(code: "MA", title: "", detail: "", intensity: 1),
+        WeeklyPlanDay(code: "TI", title: "", detail: "", intensity: 1),
+        WeeklyPlanDay(code: "KE", title: "", detail: "", intensity: 1),
+        WeeklyPlanDay(code: "TO", title: "", detail: "", intensity: 1),
+        WeeklyPlanDay(code: "PE", title: "", detail: "", intensity: 1),
+        WeeklyPlanDay(code: "LA", title: "", detail: "", intensity: 1),
+        WeeklyPlanDay(code: "SU", title: "", detail: "", intensity: 1)
     ]
 
-    static let pillars: [PillarItem] = [
-        PillarItem(cls: "p-str", head: "⚡ 1. Voima & Taitoprogressio", body: "Tee vaativimmat liikkeet (HSPU, Muscle-Up, Front Lever, Pistol) aina treenin alussa tuoreena: 3–5 sarjaa × 3–8 puhdasta toistoa, sarjatauko 2–3 min. Etene seuraavaan portaaseen vasta kun tekniikka on täysin hallittu."),
-        PillarItem(cls: "p-con", head: "🔥 2. Volyymi & Kunto (Finishers)", body: "Lopuksi puolikkaat kertaukset (partials), yksipuoliset liikkeet heikommalle puolelle, 100 kyykkyä tai 10 min hyppynaru kasvattavat työkapasiteettia ja lihaskestävyyttä ilman hermoston ylikuormitusta."),
-        PillarItem(cls: "p-rec", head: "🔄 3. Palautuminen & Jatkuvuus", body: "Lihas ja jänteet vahvistuvat levossa. Kipeänä täysi tauko — parempi yksi kevyt 25–60 % päivä kuin rikkoutunut olkapää. Säännöllisyys pitkällä aikavälillä voittaa yksittäisen tappotreenin.")
-    ]
+    static let pillars: [PillarItem] = []
 
     static let workoutPrograms: [WorkoutProgram] = [
         WorkoutProgram(

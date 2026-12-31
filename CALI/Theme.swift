@@ -36,7 +36,7 @@ enum CaliTheme {
         case .full: Color(red: 0.33, green: 0.66, blue: 0.66)
         case .skill: Color(red: 0.60, green: 0.50, blue: 0.78)
         case .rest: Color(red: 0.43, green: 0.46, blue: 0.51)
-        case .sick: Color(red: 0.72, green: 0.35, blue: 0.35)
+        case .sick: Color(red: 0.43, green: 0.46, blue: 0.51)
         case .miss: Color(red: 0.68, green: 0.32, blue: 0.32)
         }
     }

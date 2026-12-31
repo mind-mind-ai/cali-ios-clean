@@ -366,8 +366,8 @@ struct CalendarView: View {
 
             HStack(spacing: 12) {
                 legendDot(CaliTheme.doneCircle, lang.t("Tehty"))
-                legendDot(CaliTheme.missCircle, lang.t("Ei / kipeä"))
-                legendDot(CaliTheme.restCircle, lang.t("Lepo"))
+                legendDot(CaliTheme.missCircle, lang.t("Ei tehty"))
+                legendDot(CaliTheme.restCircle, "\(lang.t("Lepo")) / \(lang.t("Kipeä"))")
                 HStack(spacing: 3) {
                     Text("★").foregroundStyle(CaliTheme.gold)
                     Text("PR").foregroundStyle(CaliTheme.fgDim)
@@ -454,7 +454,7 @@ struct CalendarView: View {
                     }
                     if let wt {
                         Circle()
-                            .fill(wt.isDone ? CaliTheme.doneCircle : (wt == .rest ? CaliTheme.restCircle : CaliTheme.missCircle))
+                            .fill(wt.isDone ? CaliTheme.doneCircle : ((wt == .rest || wt == .sick) ? CaliTheme.restCircle : CaliTheme.missCircle))
                             .frame(width: 7.5, height: 7.5)
                     }
                 }
@@ -1132,7 +1132,7 @@ struct DayEditorSheet: View {
                             } label: {
                                 HStack(spacing: 5) {
                                     Circle()
-                                        .fill(t.isDone ? CaliTheme.doneCircle : (t == .rest ? CaliTheme.restCircle : CaliTheme.missCircle))
+                                        .fill(t.isDone ? CaliTheme.doneCircle : ((t == .rest || t == .sick) ? CaliTheme.restCircle : CaliTheme.missCircle))
                                         .frame(width: 8, height: 8)
                                     Text(lang.workoutLabel(t)).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                                 }
@@ -1209,11 +1209,11 @@ struct DayEditorSheet: View {
                             .pickerStyle(.segmented)
 
                             if workoutStyle == 1 {
-                                Text("Kirjaa \(selectedType.label)-päivän omana vapaana treeninä (ei sidottu valmisohjelmaan).")
+                                Text("\(lang.workoutLabel(selectedType)) — \(lang.t("Kirjaa omana vapaana treeninä (ei sidottu valmisohjelmaan)."))")
                                     .font(.caption2)
                                     .foregroundStyle(CaliTheme.fgDim)
                             } else if workoutStyle == 2 {
-                                TextField("Oma treenin nimi (esim. Renkaat, Ulkosali, Lenkki)", text: $customTitle)
+                                TextField(lang.t("Oma treenin nimi (esim. Renkaat, Ulkosali, Lenkki)"), text: $customTitle)
                                     .font(.subheadline)
                                     .padding(9)
                                     .background(CaliTheme.card2)
@@ -1233,7 +1233,7 @@ struct DayEditorSheet: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "play.circle.fill")
-                                Text("Avaa päivän treeni ajastimessa (\(selectedType.isDone ? selectedType.label : store.state.nextRecommendedWorkout().label))")
+                                Text("\(lang.t("Avaa päivän treeni ajastimessa")) (\(lang.workoutLabel(selectedType.isDone ? selectedType : store.state.nextRecommendedWorkout())))")
                             }
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(CaliTheme.fgStrong)
@@ -1250,7 +1250,7 @@ struct DayEditorSheet: View {
                         let mins = max(1, Int(round(Double(log.durationSec) / 60.0)))
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                Text("TALLENNETTU TREENILOKI")
+                                Text(lang.t("TALLENNETTU TREENILOKI"))
                                     .font(.system(size: 10, weight: .bold))
                                     .foregroundStyle(CaliTheme.doneCircle)
                                 Spacer()

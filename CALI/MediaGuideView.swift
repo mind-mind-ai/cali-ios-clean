@@ -4,8 +4,8 @@ import UIKit
 
 enum MediaSubTab: String, CaseIterable {
     case photos = "📷 Kuvat"
-    case muscles = "💪 Lihakset"
-    case guide = "🍽️ Ohje"
+    case muscles = "💪 Ohjelmat"
+    case guide = "📋 Ohje"
 }
 
 enum PlanEditSection: String, Identifiable {
@@ -49,7 +49,7 @@ struct MediaGuideView: View {
                     ForEach(personal.visibleMediaSubTabs, id: \.self) { t in
                         Text(
                             t == .photos ? "📷 \(lang.t("Kuvat"))" :
-                            (t == .muscles ? "💪 \(lang.t("Lihakset"))" : "🍽️ \(lang.t("Ohje"))")
+                            (t == .muscles ? "💪 \(lang.t("Ohjelmat"))" : "📋 \(lang.t("Ohje"))")
                         ).tag(t)
                     }
                 }
@@ -118,7 +118,7 @@ struct MediaGuideView: View {
             }
             Button(L("Peruuta"), role: .cancel) { deletingPhoto = nil }
         } message: {
-            Text(L("Kuva poistetaan pysyvästi laitteeltasi."))
+            Text("Kuva poistetaan pysyvästi tästä laitteesta.")
         }
         .onChange(of: selectedPickerItem) { _, item in
             guard let item else { return }
@@ -164,7 +164,7 @@ struct MediaGuideView: View {
                 Text(lang.t("LISÄÄ KEHITYS- TAI TREENIKUVA"))
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(CaliTheme.fgDim)
-                Text(L("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti laitteellesi."))
+                Text(L("Kuvat pakataan automaattisesti kevyeksi ja tallennetaan paikallisesti tälle laitteelle."))
                     .font(.caption)
                     .foregroundStyle(CaliTheme.fgDim)
 
@@ -177,7 +177,7 @@ struct MediaGuideView: View {
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                    TextField("Kuvateksti (esim. 70 kg…)", text: $photoNote)
+                    TextField("Kuvateksti (valinnainen…)", text: $photoNote)
                         .font(.subheadline)
                         .foregroundStyle(CaliTheme.fgStrong)
                         .padding(8)
@@ -228,7 +228,7 @@ struct MediaGuideView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10)], spacing: 10) {
                     ForEach(store.state.photos) { p in
                         VStack(alignment: .leading, spacing: 6) {
-                            RemotePhotoView(id: p.id) { img in zoomImage = img }
+                            LocalPhotoView(id: p.id) { img in zoomImage = img }
                                 .frame(height: 200)
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                             HStack(spacing: 4) {
@@ -305,7 +305,7 @@ struct MediaGuideView: View {
             }
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    RemotePhotoView(id: leftPhoto?.id ?? "") { zoomImage = $0 }
+                    LocalPhotoView(id: leftPhoto?.id ?? "") { zoomImage = $0 }
                         .frame(height: 210)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     if let lp = leftPhoto {
@@ -316,7 +316,7 @@ struct MediaGuideView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    RemotePhotoView(id: rightPhoto?.id ?? "") { zoomImage = $0 }
+                    LocalPhotoView(id: rightPhoto?.id ?? "") { zoomImage = $0 }
                         .frame(height: 210)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
                     if let rp = rightPhoto {
@@ -453,8 +453,23 @@ struct MediaGuideView: View {
                     .buttonStyle(CaliPillButtonStyle())
             }
 
-            ForEach(store.state.activeWeeklyPlan) { day in
-                planRow(lang.weekdayCode(day.code), lang.t(day.title), lang.t(day.detail), day.intensity)
+            let filledDays = store.state.activeWeeklyPlan.filter {
+                !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                !$0.detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            if filledDays.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(lang.t("Ei vielä viikko-ohjelmaa. Lisää päiviä ohjelmista, liikkeistä tai vapaasti omalla tekstillä."))
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Button("+ \(lang.t("Rakenna viikko-ohjelma"))") { editingPlanSection = .weekly }
+                        .buttonStyle(CaliPillButtonStyle(primary: true))
+                }
+                .padding(.vertical, 6)
+            } else {
+                ForEach(filledDays) { day in
+                    planRow(lang.weekdayCode(day.code), lang.t(day.title), lang.t(day.detail), day.intensity)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -465,23 +480,31 @@ struct MediaGuideView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(lang.t("HARJOITTELUN 3 PILARIA & PERIAATTEET"))
+                    Text(lang.t("OMAT OHJEET & PERIAATTEET"))
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(CaliTheme.fgDim)
-                    Text(lang.t("Voima, liikkuvuus & palautuminen"))
+                    Text(lang.t("Omat treeniohjeet, muistiinpanot & ohjelmapoiminnat"))
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fg)
                 }
                 Spacer()
-                Image("pose-power")
-                    .resizable().scaledToFit()
-                    .frame(width: 54, height: 54)
                 Button(lang.t("Muokkaa")) { editingPlanSection = .pillars }
                     .buttonStyle(CaliPillButtonStyle())
             }
 
-            ForEach(Array(store.state.activePillars.enumerated()), id: \.offset) { idx, p in
-                pillarCard(lang.t(p.head), lang.t(p.body), CaliTheme.pillarAccent(for: p.cls, index: idx))
+            if store.state.activePillars.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(lang.t("Ei vielä omia ohjeita. Lisää vapaa ohje tai poimi liikkeistä ja ohjelmista."))
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.fgDim)
+                    Button("+ \(lang.t("Lisää oma ohje"))") { editingPlanSection = .pillars }
+                        .buttonStyle(CaliPillButtonStyle(primary: true))
+                }
+                .padding(.vertical, 6)
+            } else {
+                ForEach(Array(store.state.activePillars.enumerated()), id: \.offset) { idx, p in
+                    pillarCard(lang.t(p.head), lang.t(p.body), CaliTheme.pillarAccent(for: p.cls, index: idx))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -566,7 +589,7 @@ struct MediaGuideView: View {
             photoNote = ""
             uploadStatus = "Kuva tallennettu ✓ (\(jpeg.count / 1024) KB)"
         } else {
-            uploadStatus = "Tallennus epäonnistui (tarkista yhteys)."
+            uploadStatus = "Kuvan tallennus epäonnistui."
         }
     }
 
@@ -740,11 +763,11 @@ struct PlanEditorSheet: View {
             ForEach(Array(draftWeekly.enumerated()), id: \.offset) { idx, _ in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        Text(draftWeekly[idx].code)
+                        Text(lang.weekdayCode(draftWeekly[idx].code))
                             .font(.caption.weight(.heavy))
                             .foregroundStyle(CaliTheme.gold)
                             .frame(width: 28, alignment: .leading)
-                        TextField("Päivän teema", text: $draftWeekly[idx].title)
+                        TextField(lang.t("Päivän teema tai oma treeni"), text: $draftWeekly[idx].title)
                             .font(.subheadline)
                             .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
                         Picker("Int.", selection: $draftWeekly[idx].intensity) {
@@ -753,11 +776,62 @@ struct PlanEditorSheet: View {
                             Text("3").tag(3)
                         }
                         .pickerStyle(.menu)
+                        if !draftWeekly[idx].title.isEmpty || !draftWeekly[idx].detail.isEmpty {
+                            Button {
+                                draftWeekly[idx].title = ""
+                                draftWeekly[idx].detail = ""
+                                draftWeekly[idx].intensity = 1
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(CaliTheme.fgDim)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    TextField("Liikkeet ja sisältö…", text: $draftWeekly[idx].detail, axis: .vertical)
-                        .lineLimit(2...4)
+                    TextField(lang.t("Liikkeet, sarjat tai oma ohje…"), text: $draftWeekly[idx].detail, axis: .vertical)
+                        .lineLimit(2...5)
                         .font(.caption)
                         .padding(7).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+
+                    HStack(spacing: 8) {
+                        Menu {
+                            ForEach(store.state.activeWorkoutPrograms) { prog in
+                                Button(lang.t(prog.title)) {
+                                    if draftWeekly[idx].title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        draftWeekly[idx].title = lang.t(prog.title)
+                                    }
+                                    let exList = prog.exercises.prefix(6).map { lang.t($0.name) }.joined(separator: ", ")
+                                    if draftWeekly[idx].detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        draftWeekly[idx].detail = exList
+                                    } else {
+                                        draftWeekly[idx].detail += "\n" + exList
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label(lang.t("Ohjelma"), systemImage: "plus.circle")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(CaliTheme.todayBlue)
+                        }
+
+                        Menu {
+                            ForEach(AtlasCatalog.allExercises.prefix(40)) { ex in
+                                Button(ex.localizedTitle(lang.current)) {
+                                    let name = ex.localizedTitle(lang.current)
+                                    if draftWeekly[idx].detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        draftWeekly[idx].detail = name
+                                    } else {
+                                        draftWeekly[idx].detail += ", " + name
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label(lang.t("Liike"), systemImage: "plus.circle")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(CaliTheme.gold)
+                        }
+                        Spacer()
+                    }
                 }
                 .padding(10)
                 .background(CaliTheme.card2)
@@ -770,18 +844,79 @@ struct PlanEditorSheet: View {
         VStack(spacing: 10) {
             ForEach(Array(draftPillars.enumerated()), id: \.offset) { idx, _ in
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField(L("Otsikko"), text: $draftPillars[idx].head)
-                        .font(.subheadline.weight(.semibold))
-                        .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
-                    TextField("Kuvaus…", text: $draftPillars[idx].body, axis: .vertical)
+                    HStack(spacing: 8) {
+                        TextField(lang.t("Otsikko"), text: $draftPillars[idx].head)
+                            .font(.subheadline.weight(.semibold))
+                            .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+                        Button(role: .destructive) {
+                            draftPillars.remove(at: idx)
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.missCircle)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    TextField(lang.t("Kuvaus tai oma ohje…"), text: $draftPillars[idx].body, axis: .vertical)
                         .lineLimit(3...6)
                         .font(.caption)
                         .padding(8).background(CaliTheme.card).clipShape(RoundedRectangle(cornerRadius: 7))
+
+                    HStack(spacing: 8) {
+                        Menu {
+                            ForEach(store.state.activeWorkoutPrograms) { prog in
+                                Button(lang.t(prog.title)) {
+                                    if draftPillars[idx].head.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        draftPillars[idx].head = lang.t(prog.title)
+                                    }
+                                    let exList = prog.exercises.map { "\(lang.t($0.name)) (\($0.sets)×\($0.target))" }.joined(separator: "\n")
+                                    if draftPillars[idx].body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        draftPillars[idx].body = exList
+                                    } else {
+                                        draftPillars[idx].body += "\n" + exList
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label(lang.t("Ohjelma"), systemImage: "plus.circle")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(CaliTheme.todayBlue)
+                        }
+
+                        Menu {
+                            ForEach(AtlasCatalog.allExercises.prefix(40)) { ex in
+                                Button(ex.localizedTitle(lang.current)) {
+                                    let name = ex.localizedTitle(lang.current)
+                                    if draftPillars[idx].body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        draftPillars[idx].body = name
+                                    } else {
+                                        draftPillars[idx].body += ", " + name
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label(lang.t("Liike"), systemImage: "plus.circle")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(CaliTheme.gold)
+                        }
+                        Spacer()
+                    }
                 }
                 .padding(10)
                 .background(CaliTheme.card2)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
             }
+
+            Button {
+                let classes = ["p-str", "p-con", "p-rec"]
+                draftPillars.append(PillarItem(cls: classes[draftPillars.count % 3], head: "", body: ""))
+            } label: {
+                Label(lang.t("Lisää oma ohje"), systemImage: "plus")
+                    .font(.caption.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(CaliPillButtonStyle(primary: true))
         }
     }
 
@@ -815,27 +950,29 @@ struct PlanEditorSheet: View {
                     .filter { !$0.isEmpty }
                 plan.tips = Array(tips.prefix(12))
             case .weekly:
+                let codes = ["MA", "TI", "KE", "TO", "PE", "LA", "SU"]
                 plan.weekly = draftWeekly.enumerated().map { idx, d in
-                    let fallback = CaliDefaults.weeklyPlan[min(idx, CaliDefaults.weeklyPlan.count - 1)]
-                    let title = d.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let code = idx < codes.count ? codes[idx] : d.code
                     return WeeklyPlanDay(
-                        code: fallback.code,
-                        title: String((title.isEmpty ? fallback.title : title).prefix(80)),
-                        detail: String(d.detail.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300)),
+                        code: code,
+                        title: String(d.title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)),
+                        detail: String(d.detail.trimmingCharacters(in: .whitespacesAndNewlines).prefix(400)),
                         intensity: min(3, max(1, d.intensity))
                     )
                 }
             case .pillars:
                 let classes = ["p-str", "p-con", "p-rec"]
-                plan.pillars = draftPillars.enumerated().map { idx, p in
-                    let fallback = CaliDefaults.pillars[idx % CaliDefaults.pillars.count]
+                let cleaned = draftPillars.enumerated().compactMap { idx, p -> PillarItem? in
                     let head = p.head.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let body = p.body.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if head.isEmpty && body.isEmpty { return nil }
                     return PillarItem(
                         cls: classes[idx % 3],
-                        head: String((head.isEmpty ? fallback.head : head).prefix(80)),
-                        body: String(p.body.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
+                        head: String(head.prefix(80)),
+                        body: String(body.prefix(800))
                     )
                 }
+                plan.pillars = Array(cleaned.prefix(20))
             }
             s.customPlan = plan
         }
@@ -858,11 +995,12 @@ struct PlanEditorSheet: View {
     }
 }
 
-struct RemotePhotoView: View {
+struct LocalPhotoView: View {
     @EnvironmentObject var store: CaliStore
     let id: String
     var onTap: (UIImage) -> Void
     @State private var image: UIImage?
+    @State private var didLoad = false
 
     var body: some View {
         Group {
@@ -871,6 +1009,13 @@ struct RemotePhotoView: View {
                     .resizable()
                     .scaledToFill()
                     .onTapGesture { onTap(img) }
+            } else if didLoad {
+                ZStack {
+                    CaliTheme.card2
+                    Image(systemName: "photo")
+                        .font(.title3)
+                        .foregroundStyle(CaliTheme.fgDim)
+                }
             } else {
                 ZStack {
                     CaliTheme.card2
@@ -879,8 +1024,13 @@ struct RemotePhotoView: View {
             }
         }
         .task(id: id) {
-            guard !id.isEmpty else { return }
+            didLoad = false
+            guard !id.isEmpty else {
+                didLoad = true
+                return
+            }
             image = store.loadPhotoImage(id: id)
+            didLoad = true
         }
     }
 }

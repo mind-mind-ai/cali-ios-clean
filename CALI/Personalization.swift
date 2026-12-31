@@ -515,7 +515,7 @@ struct PersonalizationSheet: View {
                             )) {
                                 Text(
                                     sub == .photos ? "📷 \(lang.t("Kuvat"))" :
-                                    (sub == .muscles ? "💪 \(lang.t("Lihakset"))" : "🍽️ \(lang.t("Ohje"))")
+                                    (sub == .muscles ? "💪 \(lang.t("Ohjelmat"))" : "📋 \(lang.t("Ohje"))")
                                 )
                                     .font(.subheadline)
                                     .foregroundStyle(CaliTheme.fgStrong)

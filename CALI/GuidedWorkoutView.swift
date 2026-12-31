@@ -550,10 +550,10 @@ struct GuidedWorkoutPane: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(program.title)
+                        Text(lang.t(program.title))
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(CaliTheme.fgStrong)
-                        Text("Päivä: \(CaliDate.formatFi(guided.targetDateKey))")
+                        Text("\(lang.t("Päivä")): \(CaliDate.formatFi(guided.targetDateKey))")
                             .font(.caption2)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
@@ -563,9 +563,9 @@ struct GuidedWorkoutPane: View {
                 }
 
                 HStack(spacing: 8) {
-                    sessionStatChip(title: "AIKA", value: GuidedWorkoutController.formatDuration(guided.elapsedSeconds), accent: CaliTheme.todayBlue)
-                    sessionStatChip(title: "SARJAT", value: "\(guided.totalCompletedSets) / \(guided.totalTargetSets)", accent: CaliTheme.doneCircle)
-                    sessionStatChip(title: "TAUKO YHT.", value: GuidedWorkoutController.formatDuration(guided.totalRestSeconds), accent: CaliTheme.gold)
+                    sessionStatChip(title: lang.t("AIKA"), value: GuidedWorkoutController.formatDuration(guided.elapsedSeconds), accent: CaliTheme.todayBlue)
+                    sessionStatChip(title: lang.t("SARJAT"), value: "\(guided.totalCompletedSets) / \(guided.totalTargetSets)", accent: CaliTheme.doneCircle)
+                    sessionStatChip(title: lang.t("TAUKO YHT."), value: GuidedWorkoutController.formatDuration(guided.totalRestSeconds), accent: CaliTheme.gold)
                 }
 
                 ProgressView(value: pct)
@@ -602,7 +602,7 @@ struct GuidedWorkoutPane: View {
                 let effectiveRest = guided.effectiveRestSeconds(for: cur)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(cur.phase == "warmup" ? "LÄMMITTELY" : "PÄÄTREENI")
+                        Text(cur.phase == "warmup" ? lang.t("LÄMMITTELY") : lang.t("PÄÄTREENI"))
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(cur.phase == "warmup" ? CaliTheme.gold : CaliTheme.doneCircle)
                             .padding(.horizontal, 8).padding(.vertical, 3)
@@ -617,17 +617,17 @@ struct GuidedWorkoutPane: View {
                                 .clipShape(Capsule())
                         }
                         Spacer()
-                        Text("Sarja \(min(doneSets + 1, cur.sets)) / \(cur.sets)")
+                        Text("\(lang.t("Sarja")) \(min(doneSets + 1, cur.sets)) / \(cur.sets)")
                             .font(.caption.weight(.bold).monospacedDigit())
                             .foregroundStyle(CaliTheme.fgStrong)
                     }
 
-                    Text(cur.name)
+                    Text(lang.t(cur.name))
                         .font(.title3.weight(.bold))
                         .foregroundStyle(CaliTheme.fgStrong)
 
                     if !cur.muscles.isEmpty {
-                        Text(cur.muscles)
+                        Text(lang.t(cur.muscles))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(CaliTheme.gold)
                     }
@@ -953,15 +953,15 @@ struct GuidedWorkoutPane: View {
                                             .background(CaliTheme.doneCircle.opacity(0.16))
                                             .clipShape(Capsule())
                                     }
-                                    Text(prog.level)
+                                    Text(lang.t(prog.level))
                                         .font(.system(size: 10, weight: .semibold))
                                         .foregroundStyle(CaliTheme.fgDim)
                                 }
-                                Text(prog.title)
+                                Text(lang.t(prog.title))
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(CaliTheme.fgStrong)
                                     .multilineTextAlignment(.leading)
-                                Text("\(prog.exercises.count) liikettä · \(totalSets) sarjaa" + (prog.summary.isEmpty ? "" : " · \(prog.summary)"))
+                                Text("\(prog.exercises.count) \(lang.t("liikettä")) · \(totalSets) \(lang.t("sarjaa"))" + (prog.summary.isEmpty ? "" : " · \(lang.t(prog.summary))"))
                                     .font(.caption2)
                                     .foregroundStyle(CaliTheme.fgDim)
                                     .lineLimit(2)
@@ -1013,22 +1013,22 @@ struct GuidedWorkoutPane: View {
                                         .foregroundStyle(ex.phase == "warmup" ? CaliTheme.gold : CaliTheme.fgDim)
                                         .frame(width: 18, alignment: .leading)
                                     VStack(alignment: .leading, spacing: 1) {
-                                        Text(ex.name)
+                                        Text(lang.t(ex.name))
                                             .font(.caption.weight(.semibold))
                                             .foregroundStyle(CaliTheme.fgStrong)
                                         if !ex.muscles.isEmpty {
-                                            Text(ex.muscles)
+                                            Text(lang.t(ex.muscles))
                                                 .font(.system(size: 10, weight: .medium))
                                                 .foregroundStyle(CaliTheme.gold)
                                         }
                                         if !ex.cue.isEmpty {
-                                            Text(ex.cue)
+                                            Text(lang.t(ex.cue))
                                                 .font(.system(size: 10.5))
                                                 .foregroundStyle(CaliTheme.fgDim)
                                         }
                                     }
                                     Spacer(minLength: 4)
-                                    Text("\(ex.sets) × \(ex.target)")
+                                    Text("\(ex.sets) × \(lang.t(ex.target))")
                                         .font(.caption2.weight(.semibold).monospacedDigit())
                                         .foregroundStyle(CaliTheme.todayBlue)
                                 }
@@ -1036,7 +1036,7 @@ struct GuidedWorkoutPane: View {
                             }
 
                             if !prog.progressionNote.isEmpty {
-                                Text("Progressio: \(prog.progressionNote)")
+                                Text("\(lang.t("Progressio")): \(lang.t(prog.progressionNote))")
                                     .font(.caption2)
                                     .foregroundStyle(CaliTheme.gold)
                                     .padding(.top, 4)

@@ -9,7 +9,7 @@ enum MainTab: String, CaseIterable {
         case .calendar: "calendar"
         case .skills: "scope"
         case .timer: "timer"
-        case .media: "photo.on.rectangle.angled"
+        case .media: "list.bullet.rectangle.portrait"
         case .stats: "chart.bar.xaxis"
         }
     }
@@ -19,7 +19,7 @@ enum MainTab: String, CaseIterable {
         case .calendar: "Kalenteri"
         case .skills: "Taidot"
         case .timer: "Ajastin"
-        case .media: "Kuvat"
+        case .media: "Ohjelmat"
         case .stats: "Tilastot"
         }
     }
