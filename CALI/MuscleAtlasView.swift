@@ -336,19 +336,32 @@ enum AtlasCatalog {
         }
     }
 
-    private static func iconFor(group: MuscleGroup, isSkill: Bool, isStretch: Bool) -> String {
+    private static func iconFor(group: MuscleGroup, isSkill: Bool, isStretch: Bool, motionPresetId: String? = nil, equipment: String? = nil) -> String {
         if isStretch { return "figure.flexibility" }
+        if equipment == "weighted" { return "dumbbell.fill" }
+        if let preset = motionPresetId?.lowercased() {
+            if preset.contains("jumprope") { return "figure.jumprope" }
+            if preset.contains("pullup") || preset.contains("row") { return "figure.climbing" }
+            if preset.contains("handstand") || preset.contains("pike") { return "figure.gymnastics" }
+            if preset.contains("lsit") || preset.contains("legraise") { return "figure.core.training" }
+            if preset.contains("burpee") { return "figure.highintensity.intervaltraining" }
+            if preset.contains("mobility") { return "figure.flexibility" }
+            if preset.contains("curl") { return "dumbbell.fill" }
+            if preset.contains("pushup") || preset.contains("dip") || preset.contains("pistol") || preset.contains("glute") {
+                return "figure.strengthtraining.functional"
+            }
+        }
         if isSkill { return "figure.gymnastics" }
         switch group {
         case .core: return "figure.core.training"
-        case .arms: return "figure.strengthtraining.functional"
+        case .arms: return "dumbbell.fill"
         case .back: return "figure.climbing"
-        case .chest: return "figure.strengthtraining.traditional"
-        case .shoulders: return "figure.gymnastics"
-        case .legs: return "figure.run"
+        case .chest: return "figure.strengthtraining.functional"
+        case .shoulders: return "figure.strengthtraining.traditional"
+        case .legs: return "figure.strengthtraining.functional"
         case .conditioning: return "figure.highintensity.intervaltraining"
         case .mobility: return "figure.flexibility"
-        case .all: return "figure.strengthtraining.traditional"
+        case .all: return "figure.strengthtraining.functional"
         }
     }
 
@@ -382,7 +395,7 @@ enum AtlasCatalog {
                 summary: fallbackCue,
                 steps: fallbackSteps,
                 tip: item.equipment == "weighted" ? "Lisäpainoliike — pidä tekniikka puhtaana ennen kuorman nostoa." : "Pidä hallittu tempo ja puhdas liikerata.",
-                icon: iconFor(group: group, isSkill: item.isSkill, isStretch: item.isStretch),
+                icon: iconFor(group: group, isSkill: item.isSkill, isStretch: item.isStretch, motionPresetId: item.motionPresetId, equipment: item.equipment),
                 poseAsset: group.poseAsset,
                 motionPresetId: item.motionPresetId,
                 namesByLang: item.names ?? [:],
