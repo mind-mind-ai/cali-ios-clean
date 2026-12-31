@@ -1262,12 +1262,12 @@ struct TimerView: View {
             return timer.holdTargetSec > 0 ? "Pito · tavoite \(TimerController.fmtSecShort(timer.holdTargetSec))" : "Pito / Sekuntikello"
         case .interval:
             if timer.intRunning {
-                return "\(timer.intPhase.rawValue) · kierros \(timer.intRound) / \(timer.intRounds)"
+                return "\(lang.t(timer.intPhase.rawValue)) · \(lang.t("kierros")) \(timer.intRound) / \(timer.intRounds)"
             }
             if timer.intRemaining <= 0 && timer.intRound >= timer.intRounds {
-                return "Intervalli valmis! 🔥"
+                return lang.t("Intervalli valmis! 🔥")
             }
-            return "Intervalli · \(timer.intPhase.rawValue) \(timer.intRound)/\(timer.intRounds)"
+            return "\(lang.t("Intervalli")) · \(lang.t(timer.intPhase.rawValue)) \(timer.intRound)/\(timer.intRounds)"
         case .guided:
             return lang.t("Ohjattu treeni")
         }

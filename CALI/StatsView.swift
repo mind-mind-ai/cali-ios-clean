@@ -244,7 +244,7 @@ struct StatsView: View {
             Text(lang.t("KUUKAUSITRENDI (TEHDYT TREENIT / KK)"))
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(CaliTheme.fgDim)
-            Text("Katkoviiva = kuukausitavoite (\(goalMonth)/kk) · Kulta = huippukuukausi")
+            Text("\(lang.t("Katkoviiva = kuukausitavoite")) (\(goalMonth)/\(lang.t("kk"))) · \(lang.t("Kulta = huippukuukausi"))")
                 .font(.caption2)
                 .foregroundStyle(CaliTheme.fgDim)
 
@@ -399,9 +399,9 @@ struct StatsView: View {
         let ratio = pullC > 0 ? String(format: "%.2f : 1", Double(pushC) / Double(pullC)) : "— : 1"
         let diffPP = pushC - pullC
         let hint: String = {
-            if diffPP >= 8 { return "Työntöjä on \(diffPP) enemmän kuin vetoja — hyvä painottaa vetoja olkapäiden terveydelle." }
-            if diffPP <= -8 { return "Vetoja on \(abs(diffPP)) enemmän kuin työntöjä — loistava pohja HSPU/Push-kehitykselle." }
-            return "Erinomainen tasapaino työntöjen, vetojen ja jalkojen välillä! 💪"
+            if diffPP >= 8 { return lang.t("Työntöjä on enemmän kuin vetoja — hyvä painottaa vetoja olkapäiden terveydelle.") }
+            if diffPP <= -8 { return lang.t("Vetoja on enemmän kuin työntöjä — loistava pohja HSPU/Push-kehitykselle.") }
+            return lang.t("Erinomainen tasapaino työntöjen, vetojen ja jalkojen välillä! 💪")
         }()
 
         return VStack(alignment: .leading, spacing: 9) {
@@ -518,7 +518,7 @@ struct StatsView: View {
                     Button(L("+ Lisää")) { addQuickWeight() }
                         .buttonStyle(CaliPillButtonStyle(primary: true))
                 }
-                TextField("Huomio / fyysinen kunto (valinnainen)", text: $newWeightNote)
+                TextField(lang.t("Huomio / fyysinen kunto (valinnainen)"), text: $newWeightNote)
                     .font(.caption)
                     .padding(8).background(CaliTheme.card2).clipShape(RoundedRectangle(cornerRadius: 7))
             }
@@ -593,14 +593,14 @@ struct StatsView: View {
                 }
             }
 
-            Stepper("Viikkotavoite: \(store.state.settings.weeklyGoal) treeniä / vko", value: Binding(
+            Stepper("\(lang.t("Viikkotavoite")): \(store.state.settings.weeklyGoal) \(lang.t("treeniä / vko"))", value: Binding(
                 get: { store.state.settings.weeklyGoal },
                 set: { val in store.mutate { $0.settings.weeklyGoal = min(7, max(1, val)) } }
             ), in: 1...7)
             .font(.subheadline)
             .foregroundStyle(CaliTheme.fgStrong)
 
-            DatePicker("Aloituspäivä / vuosipäivä", selection: $startDateDraft, displayedComponents: .date)
+            DatePicker(lang.t("Aloituspäivä / vuosipäivä"), selection: $startDateDraft, displayedComponents: .date)
                 .font(.subheadline)
                 .foregroundStyle(CaliTheme.fgStrong)
 
@@ -1230,7 +1230,7 @@ struct NotificationSettingsCard: View {
                                 .font(.system(size: 10))
                                 .foregroundStyle(CaliTheme.gold)
                                 .padding(.top, 1.5)
-                            Text("Esikatselu: \(previewBody)")
+                            Text("\(lang.t("Esikatselu")): \(previewBody)")
                                 .font(.caption2)
                                 .foregroundStyle(CaliTheme.fgDim)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1341,7 +1341,7 @@ struct NotificationSettingsCard: View {
 
                 if notif.prefs.snoozeMinutes > 0 {
                     let secondary = CaliMotivation.secondarySnoozeMinutes(for: notif.prefs.snoozeMinutes)
-                    Toggle("Automaattinen uusintamuistutus (+\(notif.prefs.snoozeMinutes) min)", isOn: Binding(
+                    Toggle("\(lang.t("Automaattinen uusintamuistutus")) (+\(notif.prefs.snoozeMinutes) min)", isOn: Binding(
                         get: { notif.prefs.autoSnoozeRepeat },
                         set: { v in notif.updatePrefs(state: store.state) { $0.autoSnoozeRepeat = v } }
                     ))

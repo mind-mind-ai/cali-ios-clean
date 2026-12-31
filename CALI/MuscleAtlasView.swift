@@ -426,7 +426,7 @@ enum AtlasCatalog {
                 "Työnnä räjähtävästi ylös lukitsematta hartioita korviin."
             ],
             tip: "Kevyt etunoja korostaa rintaa, pystympi asento ojentajia.",
-            icon: "figure.core.training",
+            icon: "figure.strengthtraining.traditional",
             poseAsset: "pose-push"
         ),
         AtlasExercise(
@@ -444,7 +444,7 @@ enum AtlasCatalog {
                 "Työnnä takaisin ylös ja avaa olkapäät täyteen linjaan."
             ],
             tip: "Nosta jalat korokkeelle kun perusversio kevenee.",
-            icon: "figure.arms.open",
+            icon: "figure.gymnastics",
             poseAsset: "pose-handstand"
         ),
         AtlasExercise(
@@ -498,7 +498,7 @@ enum AtlasCatalog {
                 "Laskeudu hitaasti takaisin suorille käsille."
             ],
             tip: "Mitä vaakasuorempi kulma, sitä raskaampi liike.",
-            icon: "figure.rowing",
+            icon: "figure.strengthtraining.functional",
             poseAsset: "pose-workout"
         ),
         AtlasExercise(
@@ -516,7 +516,7 @@ enum AtlasCatalog {
                 "Hengitä rauhallisesti ja pidä asento 10–25 s."
             ],
             tip: "Aloita yhdellä suoralla jalalla (Tuck / One-leg L-sit).",
-            icon: "circle.grid.2x2.fill",
+            icon: "figure.core.training",
             poseAsset: "pose-lsit"
         ),
         AtlasExercise(
@@ -534,7 +534,7 @@ enum AtlasCatalog {
                 "Laske alas ilman heilahdusta."
             ],
             tip: "Käännä lantiota hieman ylös yläasennossa.",
-            icon: "figure.core.training",
+            icon: "figure.strengthtraining.traditional",
             poseAsset: "pose-skills"
         ),
         AtlasExercise(
@@ -552,7 +552,7 @@ enum AtlasCatalog {
                 "Ponnista suoraksi koko jalkapohjan läpi."
             ],
             tip: "Käytä matalaa penkkiä tai tankoa tukena harjoitellessa.",
-            icon: "figure.run",
+            icon: "figure.strengthtraining.functional",
             poseAsset: "pose-legs"
         ),
         AtlasExercise(
@@ -570,7 +570,7 @@ enum AtlasCatalog {
                 "Pidä 1–2 s ylhäällä ja laske hallitusti alas (8–12 toistoa)."
             ],
             tip: "Pidä keskivartalo tiukkana äläkä yliojenna alaselkää.",
-            icon: "figure.walk",
+            icon: "figure.pilates",
             poseAsset: "pose-legs"
         ),
         AtlasExercise(
@@ -2612,28 +2612,18 @@ struct ExerciseMotionView: View {
                     let len = max(1.0, hypot(dx, dy))
                     let isTorso = width >= 26.0 * sc
                     let isFrontTorso = width >= 38.0 * sc
-                    let thickness = isTorso ? min(width * 0.72, 26.0 * sc) : min(width * 0.54, 11.5 * sc)
+                    let thickness = isTorso ? min(width * 0.56, 18.0 * sc) : min(width * 0.38, 8.2 * sc)
                     let baseColor: Color = far
-                        ? Color(red: 0.36, green: 0.40, blue: 0.47).opacity(0.62)
+                        ? Color(red: 0.30, green: 0.34, blue: 0.40).opacity(0.68)
                         : (isTorso
-                            ? Color(red: 0.84, green: 0.87, blue: 0.92)
-                            : Color(red: 0.76, green: 0.80, blue: 0.87))
-
-                    if isTorso && !far {
-                        // Subtle gold athletic spotlight behind torso
-                        let mid = CGPoint(x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5)
-                        let haloR = max(len * 0.72, 26.0 * sc)
-                        let halo = Path(ellipseIn: CGRect(x: mid.x - haloR, y: mid.y - haloR, width: haloR * 2, height: haloR * 2))
-                        ctx.fill(halo, with: .color(goldAccent.opacity(0.11)))
-                    }
+                            ? Color(red: 0.80, green: 0.84, blue: 0.90)
+                            : Color(red: 0.72, green: 0.76, blue: 0.84))
 
                     if isFrontTorso {
-                        // Athletic tapered V-torso spanning full shoulder width (±18*sc) to hip width (±10.5*sc)
-                        // so front-view arms and legs attach seamlessly with zero gaps.
                         let nx = -dy / len
                         let ny = dx / len
-                        let shHalf: CGFloat = 18.0 * sc
-                        let hipHalf: CGFloat = 10.5 * sc
+                        let shHalf: CGFloat = 17.0 * sc
+                        let hipHalf: CGFloat = 9.5 * sc
                         let p1L = CGPoint(x: p1.x + nx * shHalf, y: p1.y + ny * shHalf)
                         let p1R = CGPoint(x: p1.x - nx * shHalf, y: p1.y - ny * shHalf)
                         let p2R = CGPoint(x: p2.x - nx * hipHalf, y: p2.y - ny * hipHalf)
@@ -2647,15 +2637,10 @@ struct ExerciseMotionView: View {
                         poly.closeSubpath()
                         ctx.fill(poly, with: .color(baseColor))
 
-                        // Rounded shoulder bar & pelvis bar
                         var shBar = Path(); shBar.move(to: p1L); shBar.addLine(to: p1R)
-                        ctx.stroke(shBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 11.0 * sc, lineCap: .round))
+                        ctx.stroke(shBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 8.5 * sc, lineCap: .round))
                         var hipBar = Path(); hipBar.move(to: p2L); hipBar.addLine(to: p2R)
-                        ctx.stroke(hipBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 10.0 * sc, lineCap: .round))
-
-                        // Subtle gold spine highlight
-                        var spine = Path(); spine.move(to: p1); spine.addLine(to: p2)
-                        ctx.stroke(spine, with: .color(goldAccent.opacity(0.32)), style: StrokeStyle(lineWidth: max(2.0, 5.5 * sc), lineCap: .round))
+                        ctx.stroke(hipBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 8.0 * sc, lineCap: .round))
                         return
                     }
 
@@ -2663,26 +2648,15 @@ struct ExerciseMotionView: View {
                     line.move(to: p1)
                     line.addLine(to: p2)
 
-                    // Smooth rounded capsule limb
                     ctx.stroke(
                         line,
                         with: .color(baseColor),
                         style: StrokeStyle(lineWidth: thickness, lineCap: .round, lineJoin: .round)
                     )
 
-                    // Crisp inner highlight along front limbs & torso for sculpted OLED depth
-                    if !far {
-                        ctx.stroke(
-                            line,
-                            with: .color(isTorso ? goldAccent.opacity(0.32) : Color.white.opacity(0.22)),
-                            style: StrokeStyle(lineWidth: max(2.0, thickness * 0.28), lineCap: .round)
-                        )
-                    }
-
-                    // Seamless joint cap at p1 (prevents any detached-shoulder/hip gaps)
-                    let jointR = thickness * 0.46
+                    let jointR = thickness * 0.44
                     let jRect = CGRect(x: p1.x - jointR, y: p1.y - jointR, width: jointR * 2, height: jointR * 2)
-                    ctx.fill(Path(ellipseIn: jRect), with: .color(far ? baseColor : (isTorso ? goldAccent.opacity(0.55) : baseColor)))
+                    ctx.fill(Path(ellipseIn: jRect), with: .color(baseColor))
                 }
 
                 func drawHead(

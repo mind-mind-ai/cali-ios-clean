@@ -170,14 +170,14 @@ struct MediaGuideView: View {
 
                 HStack(spacing: 8) {
                     Picker(L("Kategoria"), selection: $photoTag) {
-                        ForEach(tags, id: \.self) { Text($0).tag($0) }
+                        ForEach(tags, id: \.self) { Text(lang.t($0)).tag($0) }
                     }
                     .pickerStyle(.menu)
                     .padding(.horizontal, 8).padding(.vertical, 5)
                     .background(CaliTheme.card2)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
 
-                    TextField("Kuvateksti (valinnainen…)", text: $photoNote)
+                    TextField(lang.t("Kuvateksti (valinnainen…)"), text: $photoNote)
                         .font(.subheadline)
                         .foregroundStyle(CaliTheme.fgStrong)
                         .padding(8)
