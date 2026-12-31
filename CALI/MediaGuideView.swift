@@ -19,7 +19,7 @@ struct MediaGuideView: View {
     @ObservedObject private var personal = PersonalizationManager.shared
     @ObservedObject private var navBridge = CaliNavigationBridge.shared
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var subTab: MediaSubTab = .photos
+    @State private var subTab: MediaSubTab = .muscles
 
     private var isRegular: Bool { sizeClass == .regular }
 

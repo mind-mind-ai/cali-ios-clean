@@ -254,63 +254,6 @@ struct CalendarView: View {
                 .caliGlassTile(radius: 16, accent: CaliTheme.gold)
             }
             .buttonStyle(.plain)
-            Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                NotificationCenter.default.post(name: Notification.Name("caliOpenJumpRopeTab"), object: nil)
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "figure.jumprope")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(CaliTheme.doneCircle)
-                        .frame(width: 30, height: 30)
-                        .background(CaliTheme.doneCircle.opacity(0.16))
-                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(lang.t("Hyppynaru"))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(CaliTheme.fgStrong)
-                            .lineLimit(1)
-                        Text(lang.t("Ajastin & tekniikat"))
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(CaliTheme.fgDim)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .caliGlassTile(radius: 14, accent: CaliTheme.doneCircle)
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                NotificationCenter.default.post(name: Notification.Name("caliOpenProgramsTab"), object: nil)
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "list.bullet.rectangle.portrait")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(CaliTheme.gold)
-                        .frame(width: 30, height: 30)
-                        .background(CaliTheme.gold.opacity(0.16))
-                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(lang.t("Ohjelmat"))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(CaliTheme.fgStrong)
-                            .lineLimit(1)
-                        Text(lang.t("Ulko · Koti · Sali"))
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(CaliTheme.fgDim)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .caliGlassTile(radius: 14, accent: CaliTheme.gold)
-            }
-            .buttonStyle(.plain)
         }
     }
 
