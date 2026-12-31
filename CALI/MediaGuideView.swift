@@ -663,6 +663,7 @@ struct PhotoMetadataEditorSheet: View {
 
 struct PlanEditorSheet: View {
     @EnvironmentObject var store: CaliStore
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
     let section: PlanEditSection
 
@@ -673,9 +674,9 @@ struct PlanEditorSheet: View {
 
     private var sheetTitle: String {
         switch section {
-        case .meals: "Muokkaa ravinto-ohjetta"
-        case .weekly: "Muokkaa viikko-ohjelmaa"
-        case .pillars: "Muokkaa 3 pilaria"
+        case .meals: lang.t("Muokkaa ravinto-ohjetta")
+        case .weekly: lang.t("Muokkaa viikko-ohjelmaa")
+        case .pillars: lang.t("OMAT OHJEET & PERIAATTEET")
         }
     }
 
