@@ -1000,11 +1000,12 @@ struct MuscleAtlasView: View {
                                 WorkoutExercise(
                                     id: ex.id,
                                     name: ex.localizedName(lang.current),
+                                    muscles: ex.primary.map { lang.t($0.rawValue) }.joined(separator: ", "),
                                     phase: "main",
                                     sets: 3,
                                     target: "10–12",
+                                    holdSeconds: 0,
                                     restSeconds: 75,
-                                    muscles: ex.primary.map { lang.t($0.rawValue) }.joined(separator: ", "),
                                     cue: ex.localizedSummary(lang.current)
                                 )
                             }

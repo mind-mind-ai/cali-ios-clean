@@ -162,12 +162,12 @@ final class GuidedWorkoutController: ObservableObject {
         prog.exercises[idx] = WorkoutExercise(
             id: atlasEx.id,
             name: atlasEx.localizedName(lang),
+            muscles: atlasEx.primary.map { LanguageManager.translate($0.rawValue, for: lang) }.joined(separator: ", "),
             phase: old.phase,
             sets: old.sets,
             target: old.target,
-            restSeconds: old.restSeconds,
             holdSeconds: old.holdSeconds,
-            muscles: atlasEx.primary.map { LanguageManager.translate($0.rawValue, for: lang) }.joined(separator: ", "),
+            restSeconds: old.restSeconds,
             cue: atlasEx.localizedSummary(lang)
         )
         activeProgram = prog
