@@ -424,7 +424,29 @@ enum AtlasCatalog {
         }) {
             return partial
         }
-        return AtlasExercise(
+        // Word-overlap match against 363-exercise catalog so preset templates always get a real 3D video
+        let stopWords: Set<String> = ["with", "and", "the", "for", "hold", "ja", "tai", "sek", "pito"]
+        let tokens = Set(
+            (lowName + " " + ex.muscles.lowercased())
+                .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                .filter { $0.count >= 3 && !stopWords.contains($0) }
+        )
+        if !tokens.isEmpty {
+            var best: AtlasExercise?
+            var bestScore = 0
+            for candidate in exercises {
+                let hay = (candidate.name + " " + candidate.localizedName() + " " + candidate.id).lowercased()
+                let score = tokens.reduce(0) { $0 + (hay.contains($1) ? 1 : 0) }
+                if score > bestScore {
+                    bestScore = score
+                    best = candidate
+                }
+            }
+            if let best, bestScore >= 1 {
+                return best
+            }
+        }
+        return exercises.first ?? AtlasExercise(
             id: ex.id,
             name: ex.name,
             group: .core,
@@ -3013,11 +3035,13 @@ private final class LoopingPlayerUIView: UIView {
     func load(url: URL) {
         guard currentURL != url else { return }
         currentURL = url
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         queuePlayer?.pause()
         looper = nil
         let item = AVPlayerItem(url: url)
         let player = AVQueuePlayer(playerItem: item)
         player.isMuted = true
+        player.preventsDisplaySleepDuringVideoPlayback = false
         looper = AVPlayerLooper(player: player, templateItem: item)
         queuePlayer = player
         playerLayer.player = player
