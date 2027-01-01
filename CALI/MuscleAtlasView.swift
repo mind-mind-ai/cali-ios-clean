@@ -1021,8 +1021,8 @@ struct MuscleAtlasView: View {
                                 program: prog,
                                 isFreestyle: true,
                                 customTitle: prog.title,
-                                sound: timer.soundKind,
-                                volume: timer.soundVolume,
+                                sound: timer.sound,
+                                volume: timer.volume,
                                 ticks: timer.countdownTicks
                             )
                             mode = .packages
