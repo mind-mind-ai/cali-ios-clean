@@ -173,6 +173,9 @@ struct AtlasExercise: Identifiable, Hashable {
     let poseAsset: String
     let isJumpRope: Bool
     let motionPresetId: String
+    let namesByLang: [String: String]
+    let cuesByLang: [String: String]
+    let stepsByLang: [String: [String]]
 
     init(
         id: String,
@@ -188,7 +191,10 @@ struct AtlasExercise: Identifiable, Hashable {
         icon: String,
         poseAsset: String,
         isJumpRope: Bool = false,
-        motionPresetId: String? = nil
+        motionPresetId: String? = nil,
+        namesByLang: [String: String] = [:],
+        cuesByLang: [String: String] = [:],
+        stepsByLang: [String: [String]] = [:]
     ) {
         self.id = id
         self.name = name
@@ -204,6 +210,29 @@ struct AtlasExercise: Identifiable, Hashable {
         self.poseAsset = poseAsset
         self.isJumpRope = isJumpRope
         self.motionPresetId = motionPresetId ?? id
+        self.namesByLang = namesByLang
+        self.cuesByLang = cuesByLang
+        self.stepsByLang = stepsByLang
+    }
+
+    func localizedName(_ lang: AppLanguage = LanguageManager.activeLanguage) -> String {
+        if let v = namesByLang[lang.rawValue], !v.isEmpty { return v }
+        if lang != .fi, let en = namesByLang["en"], !en.isEmpty, lang == .en { return en }
+        return LanguageManager.translate(name, for: lang)
+    }
+
+    func localizedSummary(_ lang: AppLanguage = LanguageManager.activeLanguage) -> String {
+        if let v = cuesByLang[lang.rawValue], !v.isEmpty { return v }
+        return LanguageManager.translate(summary, for: lang)
+    }
+
+    func localizedSteps(_ lang: AppLanguage = LanguageManager.activeLanguage) -> [String] {
+        if let v = stepsByLang[lang.rawValue], !v.isEmpty { return v }
+        return steps.map { LanguageManager.translate($0, for: lang) }
+    }
+
+    func localizedTip(_ lang: AppLanguage = LanguageManager.activeLanguage) -> String {
+        LanguageManager.translate(tip, for: lang)
     }
 
     func toCustom() -> CustomAtlasExercise {
@@ -258,14 +287,17 @@ enum AtlasCatalog {
     private struct BundledCatalogExercise: Decodable {
         let id: String
         let name: String
+        let names: [String: String]?
         let muscleGroup: String
         let primaryZone: String
         let secondaryMuscles: [String]
         let equipment: String
         let isSkill: Bool
         let isStretch: Bool
-        let cue: String
-        let instructions: [String]
+        let cue: String?
+        let cues: [String: String]?
+        let instructions: [String]?
+        let steps: [String: [String]]?
         let motionPresetId: String?
     }
 
@@ -305,19 +337,32 @@ enum AtlasCatalog {
         }
     }
 
-    private static func iconFor(group: MuscleGroup, isSkill: Bool, isStretch: Bool) -> String {
+    private static func iconFor(group: MuscleGroup, isSkill: Bool, isStretch: Bool, motionPresetId: String? = nil, equipment: String? = nil) -> String {
         if isStretch { return "figure.flexibility" }
+        if equipment == "weighted" { return "figure.strengthtraining.traditional" }
+        if let preset = motionPresetId?.lowercased() {
+            if preset.contains("jumprope") { return "figure.jumprope" }
+            if preset.contains("pullup") || preset.contains("row") { return "figure.climbing" }
+            if preset.contains("handstand") || preset.contains("pike") { return "figure.gymnastics" }
+            if preset.contains("lsit") || preset.contains("legraise") { return "figure.core.training" }
+            if preset.contains("burpee") { return "figure.highintensity.intervaltraining" }
+            if preset.contains("mobility") { return "figure.flexibility" }
+            if preset.contains("curl") { return "figure.strengthtraining.functional" }
+            if preset.contains("pushup") || preset.contains("dip") || preset.contains("pistol") || preset.contains("glute") {
+                return "figure.strengthtraining.functional"
+            }
+        }
         if isSkill { return "figure.gymnastics" }
         switch group {
         case .core: return "figure.core.training"
         case .arms: return "figure.strengthtraining.functional"
         case .back: return "figure.climbing"
-        case .chest: return "figure.strengthtraining.traditional"
-        case .shoulders: return "figure.gymnastics"
-        case .legs: return "figure.run"
+        case .chest: return "figure.strengthtraining.functional"
+        case .shoulders: return "figure.strengthtraining.traditional"
+        case .legs: return "figure.strengthtraining.functional"
         case .conditioning: return "figure.highintensity.intervaltraining"
         case .mobility: return "figure.flexibility"
-        case .all: return "figure.strengthtraining.traditional"
+        case .all: return "figure.strengthtraining.functional"
         }
     }
 
@@ -338,21 +383,25 @@ enum AtlasCatalog {
                 ? [.outdoor, .gym]
                 : (item.isStretch ? [.home, .routine] : [.home, .outdoor])
             let level = item.isSkill ? "Skill" : (item.equipment == "weighted" ? "Lisäpaino" : (item.isStretch ? "Liikkuvuus" : "Perus"))
-            let steps = item.instructions.isEmpty ? [item.cue].filter { !$0.isEmpty } : item.instructions
+            let fallbackCue = item.cues?["fi"] ?? item.cue ?? ""
+            let fallbackSteps = item.steps?["fi"] ?? ((item.instructions?.isEmpty == false) ? item.instructions! : [fallbackCue].filter { !$0.isEmpty })
             return AtlasExercise(
                 id: item.id,
-                name: item.name,
+                name: item.names?["fi"] ?? item.name,
                 group: group,
                 primary: primary,
                 secondary: secondary,
                 packages: packages,
                 level: level,
-                summary: item.cue,
-                steps: steps,
+                summary: fallbackCue,
+                steps: fallbackSteps,
                 tip: item.equipment == "weighted" ? "Lisäpainoliike — pidä tekniikka puhtaana ennen kuorman nostoa." : "Pidä hallittu tempo ja puhdas liikerata.",
-                icon: iconFor(group: group, isSkill: item.isSkill, isStretch: item.isStretch),
+                icon: iconFor(group: group, isSkill: item.isSkill, isStretch: item.isStretch, motionPresetId: item.motionPresetId, equipment: item.equipment),
                 poseAsset: group.poseAsset,
-                motionPresetId: item.motionPresetId
+                motionPresetId: item.motionPresetId,
+                namesByLang: item.names ?? [:],
+                cuesByLang: item.cues ?? [:],
+                stepsByLang: item.steps ?? [:]
             )
         }
     }
@@ -1322,14 +1371,14 @@ struct MuscleAtlasView: View {
             let isTimed = ex.isJumpRope || ex.id == "lsit" || ex.name.lowercased().contains("pito") || ex.name.lowercased().contains("lankku")
             return WorkoutExercise(
                 id: "atlas_\(ex.id)",
-                name: ex.name,
-                muscles: ex.primary.map(\.rawValue).joined(separator: ", "),
+                name: ex.localizedName(lang.current),
+                muscles: ex.primary.map { lang.t($0.rawValue) }.joined(separator: ", "),
                 phase: "main",
                 sets: 3,
                 target: ex.isJumpRope ? "1:00" : (isTimed ? "30–45 s" : "8–12"),
                 holdSeconds: ex.isJumpRope ? 60 : (isTimed ? 35 : 0),
                 restSeconds: ex.isJumpRope ? 30 : 75,
-                cue: ex.steps.first ?? ex.summary
+                cue: ex.localizedSteps(lang.current).first ?? ex.localizedSummary(lang.current)
             )
         }
         let program = WorkoutProgram(
@@ -1360,37 +1409,50 @@ struct MuscleAtlasView: View {
                 activeExercise = ex
             } label: {
                 HStack(spacing: 12) {
-                    Image(ex.poseAsset)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 34, height: 34)
-                        .padding(3)
-                        .background(Color.black)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.7))
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [CaliTheme.gold.opacity(0.16), Color(white: 0.06)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .frame(width: 44, height: 44)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(CaliTheme.gold.opacity(0.32), lineWidth: 0.8)
+                            )
+                        Image(systemName: ex.icon)
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(CaliTheme.gold)
+                    }
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ex.name)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(ex.localizedName(lang.current))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(CaliTheme.fgStrong)
+                            .lineLimit(1)
                         Text(ex.primary.map { lang.t($0.rawValue) }.joined(separator: " · "))
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
+                            .lineLimit(1)
                     }
                     Spacer()
                     Text(lang.t(ex.level))
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(CaliTheme.fgDim)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(CaliTheme.fg)
+                        .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(CaliTheme.card2)
                         .clipShape(Capsule())
+                        .overlay(Capsule().strokeBorder(CaliTheme.border, lineWidth: 0.7))
                     if !personal.prefs.quickHideControls {
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(CaliTheme.fgDim)
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 5)
             }
             .buttonStyle(.plain)
 
@@ -1451,6 +1513,7 @@ struct ExerciseDetailSheet: View {
     var onEdit: (() -> Void)? = nil
     var onHide: (() -> Void)? = nil
     @ObservedObject private var personal = PersonalizationManager.shared
+    @ObservedObject private var lang = LanguageManager.shared
     @Environment(\.dismiss) private var dismiss
     @State private var tab: ExerciseDetailTab = .visual
 
@@ -1464,18 +1527,18 @@ struct ExerciseDetailSheet: View {
             ScrollView {
                 VStack(spacing: 14) {
                     VStack(spacing: 4) {
-                        Text(exercise.name)
+                        Text(exercise.localizedName(lang.current))
                             .font(.title3.weight(.bold))
                             .foregroundStyle(CaliTheme.fgStrong)
                             .multilineTextAlignment(.center)
-                        Text("\(L(exercise.group.rawValue)) · \(L(exercise.level))")
+                        Text("\(lang.t(exercise.group.rawValue)) · \(lang.t(exercise.level))")
                             .font(.caption)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
 
-                    Picker(L("Osio"), selection: $tab) {
+                    Picker(lang.t("Osio"), selection: $tab) {
                         ForEach(ExerciseDetailTab.allCases, id: \.self) { t in
-                            Text(L(t.rawValue)).tag(t)
+                            Text(lang.t(t.rawValue)).tag(t)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -1495,7 +1558,7 @@ struct ExerciseDetailSheet: View {
                                     Exercise3DVideoView(exercise: exercise)
                                         .frame(height: 196)
                                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    Text(exercise.summary)
+                                    Text(exercise.localizedSummary(lang.current))
                                         .font(.caption)
                                         .foregroundStyle(CaliTheme.fgDim)
                                         .multilineTextAlignment(.center)
@@ -1581,20 +1644,24 @@ struct ExerciseDetailSheet: View {
                     case .guide:
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
-                                Image(exercise.poseAsset)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 58, height: 64)
-                                Text(exercise.summary)
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(CaliTheme.gold.opacity(0.14))
+                                        .frame(width: 52, height: 52)
+                                    Image(systemName: exercise.icon)
+                                        .font(.system(size: 22, weight: .semibold))
+                                        .foregroundStyle(CaliTheme.gold)
+                                }
+                                Text(exercise.localizedSummary(lang.current))
                                     .font(.subheadline)
                                     .foregroundStyle(CaliTheme.fgStrong)
                             }
 
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(L("Suoritus"))
+                                Text(lang.t("Suoritus"))
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(CaliTheme.gold)
-                                ForEach(Array(exercise.steps.enumerated()), id: \.offset) { idx, step in
+                                ForEach(Array(exercise.localizedSteps(lang.current).enumerated()), id: \.offset) { idx, step in
                                     HStack(alignment: .top, spacing: 8) {
                                         Text("\(idx + 1).")
                                             .font(.caption.weight(.bold))
@@ -1610,7 +1677,7 @@ struct ExerciseDetailSheet: View {
                                 Image(systemName: "lightbulb.fill")
                                     .font(.caption)
                                     .foregroundStyle(CaliTheme.todayBlue)
-                                Text(exercise.tip)
+                                Text(exercise.localizedTip(lang.current))
                                     .font(.caption)
                                     .foregroundStyle(CaliTheme.fgDim)
                             }
@@ -1720,7 +1787,7 @@ struct AtlasExerciseEditorSheet: View {
                         .tint(CaliTheme.gold)
                 }
 
-                Section(L("Kivimies-animaatio")) {
+                Section(L("Liikeanimaatio")) {
                     Picker(L("Animaation malli"), selection: $motionPresetId) {
                         ForEach(motionPresets, id: \.0) { item in
                             Text(item.1).tag(item.0)
@@ -2230,7 +2297,7 @@ struct ExerciseMotionView: View {
                     CGPoint(x: cx + x * sc, y: y * sc)
                 }
 
-                // Draw photorealistic carved-stone Kivimies skeletal sprite from joint p1 -> joint p2
+                // Draw sleek, seamless Apple Fitness+ style OLED anatomical capsule segment from p1 -> p2
                 func drawBone(
                     _ sprite: GraphicsContext.ResolvedImage,
                     from p1: CGPoint,
@@ -2241,19 +2308,57 @@ struct ExerciseMotionView: View {
                     flipX: Bool = false,
                     far: Bool = false
                 ) {
+                    _ = sprite; _ = anchorA; _ = anchorB; _ = flipX
                     let dx = p2.x - p1.x
                     let dy = p2.y - p1.y
-                    let boneLen = max(1.0, hypot(dx, dy))
-                    let angle = atan2(dy, dx) - .pi * 0.5
-                    let fullH = boneLen / max(0.05, anchorB - anchorA)
+                    let len = max(1.0, hypot(dx, dy))
+                    let isTorso = width >= 26.0 * sc
+                    let isFrontTorso = width >= 38.0 * sc
+                    let thickness = isTorso ? min(width * 0.56, 18.0 * sc) : min(width * 0.38, 8.2 * sc)
+                    let baseColor: Color = far
+                        ? Color(red: 0.30, green: 0.34, blue: 0.40).opacity(0.68)
+                        : (isTorso
+                            ? Color(red: 0.80, green: 0.84, blue: 0.90)
+                            : Color(red: 0.72, green: 0.76, blue: 0.84))
 
-                    var copy = ctx
-                    if far { copy.opacity = 0.50 }
-                    copy.translateBy(x: p1.x, y: p1.y)
-                    copy.rotate(by: .radians(angle))
-                    if flipX { copy.scaleBy(x: -1, y: 1) }
-                    let rect = CGRect(x: -width * 0.5, y: -anchorA * fullH, width: width, height: fullH)
-                    copy.draw(sprite, in: rect)
+                    if isFrontTorso {
+                        let nx = -dy / len
+                        let ny = dx / len
+                        let shHalf: CGFloat = 17.0 * sc
+                        let hipHalf: CGFloat = 9.5 * sc
+                        let p1L = CGPoint(x: p1.x + nx * shHalf, y: p1.y + ny * shHalf)
+                        let p1R = CGPoint(x: p1.x - nx * shHalf, y: p1.y - ny * shHalf)
+                        let p2R = CGPoint(x: p2.x - nx * hipHalf, y: p2.y - ny * hipHalf)
+                        let p2L = CGPoint(x: p2.x + nx * hipHalf, y: p2.y + ny * hipHalf)
+
+                        var poly = Path()
+                        poly.move(to: p1L)
+                        poly.addLine(to: p1R)
+                        poly.addLine(to: p2R)
+                        poly.addLine(to: p2L)
+                        poly.closeSubpath()
+                        ctx.fill(poly, with: .color(baseColor))
+
+                        var shBar = Path(); shBar.move(to: p1L); shBar.addLine(to: p1R)
+                        ctx.stroke(shBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 8.5 * sc, lineCap: .round))
+                        var hipBar = Path(); hipBar.move(to: p2L); hipBar.addLine(to: p2R)
+                        ctx.stroke(hipBar, with: .color(baseColor), style: StrokeStyle(lineWidth: 8.0 * sc, lineCap: .round))
+                        return
+                    }
+
+                    var line = Path()
+                    line.move(to: p1)
+                    line.addLine(to: p2)
+
+                    ctx.stroke(
+                        line,
+                        with: .color(baseColor),
+                        style: StrokeStyle(lineWidth: thickness, lineCap: .round, lineJoin: .round)
+                    )
+
+                    let jointR = thickness * 0.44
+                    let jRect = CGRect(x: p1.x - jointR, y: p1.y - jointR, width: jointR * 2, height: jointR * 2)
+                    ctx.fill(Path(ellipseIn: jRect), with: .color(baseColor))
                 }
 
                 func drawHead(
@@ -2263,13 +2368,11 @@ struct ExerciseMotionView: View {
                     angleDeg: CGFloat = 0,
                     flipX: Bool = false
                 ) {
-                    let aspect = sprite.size.width / max(1, sprite.size.height)
-                    let drawW = height * aspect
-                    var copy = ctx
-                    copy.translateBy(x: center.x, y: center.y)
-                    copy.rotate(by: .degrees(angleDeg))
-                    if flipX { copy.scaleBy(x: -1, y: 1) }
-                    copy.draw(sprite, in: CGRect(x: -drawW * 0.5, y: -height * 0.5, width: drawW, height: height))
+                    _ = sprite; _ = angleDeg; _ = flipX
+                    let r = max(7.0 * sc, height * 0.36)
+                    let headRect = CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)
+                    ctx.fill(Path(ellipseIn: headRect), with: .color(Color(red: 0.87, green: 0.90, blue: 0.95)))
+                    ctx.stroke(Path(ellipseIn: headRect), with: .color(goldAccent.opacity(0.45)), lineWidth: 1.2)
                 }
 
                 func horizontalLine(_ y: CGFloat, from x0: CGFloat = 0.10, to x1: CGFloat = 0.90, color: Color = floorLine, width: CGFloat = 2.0) {
