@@ -142,6 +142,38 @@ final class GuidedWorkoutController: ObservableObject {
         ensureTicker()
     }
 
+    func goToPrevious() {
+        guard let prog = activeProgram, !prog.exercises.isEmpty else { return }
+        currentIndex = max(0, currentIndex - 1)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func goToNext() {
+        guard let prog = activeProgram, !prog.exercises.isEmpty else { return }
+        currentIndex = min(prog.exercises.count - 1, currentIndex + 1)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func replaceCurrentExercise(with atlasEx: AtlasExercise) {
+        guard var prog = activeProgram, !prog.exercises.isEmpty else { return }
+        let idx = max(0, min(prog.exercises.count - 1, currentIndex))
+        let old = prog.exercises[idx]
+        let lang = LanguageManager.activeLanguage
+        prog.exercises[idx] = WorkoutExercise(
+            id: atlasEx.id,
+            name: atlasEx.localizedName(lang),
+            phase: old.phase,
+            sets: old.sets,
+            target: old.target,
+            restSeconds: old.restSeconds,
+            holdSeconds: old.holdSeconds,
+            muscles: atlasEx.primary.map { LanguageManager.translate($0.rawValue, for: lang) }.joined(separator: ", "),
+            cue: atlasEx.localizedSummary(lang)
+        )
+        activeProgram = prog
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
     func addLiveExercise(name: String, muscles: String, sets: Int, target: String, restSeconds: Int) {
         let cleanName = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         guard !cleanName.isEmpty, var prog = activeProgram else { return }
@@ -428,6 +460,7 @@ struct GuidedWorkoutPane: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var editingProgram: WorkoutProgram?
+    @State private var inspectingExercise: AtlasExercise?
     @State private var creatingNewProgram = false
     @State private var showFreestyleSheet = false
     @State private var showAddLiveExercise = false
@@ -486,6 +519,9 @@ struct GuidedWorkoutPane: View {
         }
         .onChange(of: timer.volume) { _, v in
             guided.syncAudioSettings(sound: timer.sound, volume: v, ticks: timer.countdownTicks)
+        }
+        .sheet(item: $inspectingExercise) { ex in
+            ExerciseDetailSheet(exercise: ex)
         }
         .sheet(item: $editingProgram) { prog in
             WorkoutProgramEditorSheet(existing: prog)
@@ -550,10 +586,10 @@ struct GuidedWorkoutPane: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(lang.t(program.title))
+                        Text(program.title)
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(CaliTheme.fgStrong)
-                        Text("\(lang.t("Päivä")): \(CaliDate.formatFi(guided.targetDateKey))")
+                        Text("Päivä: \(CaliDate.formatFi(guided.targetDateKey))")
                             .font(.caption2)
                             .foregroundStyle(CaliTheme.fgDim)
                     }
@@ -563,9 +599,9 @@ struct GuidedWorkoutPane: View {
                 }
 
                 HStack(spacing: 8) {
-                    sessionStatChip(title: lang.t("AIKA"), value: GuidedWorkoutController.formatDuration(guided.elapsedSeconds), accent: CaliTheme.todayBlue)
-                    sessionStatChip(title: lang.t("SARJAT"), value: "\(guided.totalCompletedSets) / \(guided.totalTargetSets)", accent: CaliTheme.doneCircle)
-                    sessionStatChip(title: lang.t("TAUKO YHT."), value: GuidedWorkoutController.formatDuration(guided.totalRestSeconds), accent: CaliTheme.gold)
+                    sessionStatChip(title: "AIKA", value: GuidedWorkoutController.formatDuration(guided.elapsedSeconds), accent: CaliTheme.todayBlue)
+                    sessionStatChip(title: "SARJAT", value: "\(guided.totalCompletedSets) / \(guided.totalTargetSets)", accent: CaliTheme.doneCircle)
+                    sessionStatChip(title: "TAUKO YHT.", value: GuidedWorkoutController.formatDuration(guided.totalRestSeconds), accent: CaliTheme.gold)
                 }
 
                 ProgressView(value: pct)
@@ -602,7 +638,7 @@ struct GuidedWorkoutPane: View {
                 let effectiveRest = guided.effectiveRestSeconds(for: cur)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text(cur.phase == "warmup" ? lang.t("LÄMMITTELY") : lang.t("PÄÄTREENI"))
+                        Text(cur.phase == "warmup" ? "LÄMMITTELY" : "PÄÄTREENI")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(cur.phase == "warmup" ? CaliTheme.gold : CaliTheme.doneCircle)
                             .padding(.horizontal, 8).padding(.vertical, 3)
@@ -617,17 +653,85 @@ struct GuidedWorkoutPane: View {
                                 .clipShape(Capsule())
                         }
                         Spacer()
-                        Text("\(lang.t("Sarja")) \(min(doneSets + 1, cur.sets)) / \(cur.sets)")
+                        Text("Sarja \(min(doneSets + 1, cur.sets)) / \(cur.sets)")
                             .font(.caption.weight(.bold).monospacedDigit())
                             .foregroundStyle(CaliTheme.fgStrong)
                     }
 
-                    Text(lang.t(cur.name))
+                    Text(cur.name)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(CaliTheme.fgStrong)
+                        .onTapGesture {
+                            inspectingExercise = AtlasCatalog.match(workoutExercise: cur)
+                        }
+
+                    let matchedAtlas = AtlasCatalog.match(workoutExercise: cur)
+                    Exercise3DVideoView(exercise: matchedAtlas)
+                        .frame(height: 170)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .onTapGesture {
+                            inspectingExercise = matchedAtlas
+                        }
+
+                    HStack(spacing: 6) {
+                        Button {
+                            guided.goToPrevious()
+                        } label: {
+                            Label(L("Edellinen"), systemImage: "chevron.left")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(CaliPillButtonStyle())
+                        .disabled(guided.currentIndex <= 0)
+
+                        Button {
+                            inspectingExercise = matchedAtlas
+                        } label: {
+                            Label(L("Ohjeet"), systemImage: "book.fill")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(CaliPillButtonStyle())
+
+                        Spacer()
+
+                        Button {
+                            guided.goToNext()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(L("Seuraava"))
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(CaliPillButtonStyle())
+                        .disabled(guided.currentIndex >= program.exercises.count - 1)
+                    }
+
+                    HStack(spacing: 6) {
+                        Button {
+                            if let alt = AtlasCatalog.alternative(for: matchedAtlas, harder: false) {
+                                guided.replaceCurrentExercise(with: alt)
+                            }
+                        } label: {
+                            Label(L("Helpompi"), systemImage: "arrow.down.circle")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(CaliPillButtonStyle())
+
+                        Button {
+                            if let alt = AtlasCatalog.alternative(for: matchedAtlas, harder: true) {
+                                guided.replaceCurrentExercise(with: alt)
+                            }
+                        } label: {
+                            Label(L("Vaikeampi"), systemImage: "arrow.up.circle")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(CaliPillButtonStyle())
+
+                        Spacer()
+                    }
 
                     if !cur.muscles.isEmpty {
-                        Text(lang.t(cur.muscles))
+                        Text(cur.muscles)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(CaliTheme.gold)
                     }
@@ -953,15 +1057,15 @@ struct GuidedWorkoutPane: View {
                                             .background(CaliTheme.doneCircle.opacity(0.16))
                                             .clipShape(Capsule())
                                     }
-                                    Text(lang.t(prog.level))
+                                    Text(prog.level)
                                         .font(.system(size: 10, weight: .semibold))
                                         .foregroundStyle(CaliTheme.fgDim)
                                 }
-                                Text(lang.t(prog.title))
+                                Text(prog.title)
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(CaliTheme.fgStrong)
                                     .multilineTextAlignment(.leading)
-                                Text("\(prog.exercises.count) \(lang.t("liikettä")) · \(totalSets) \(lang.t("sarjaa"))" + (prog.summary.isEmpty ? "" : " · \(lang.t(prog.summary))"))
+                                Text("\(prog.exercises.count) liikettä · \(totalSets) sarjaa" + (prog.summary.isEmpty ? "" : " · \(prog.summary)"))
                                     .font(.caption2)
                                     .foregroundStyle(CaliTheme.fgDim)
                                     .lineLimit(2)
@@ -1013,22 +1117,22 @@ struct GuidedWorkoutPane: View {
                                         .foregroundStyle(ex.phase == "warmup" ? CaliTheme.gold : CaliTheme.fgDim)
                                         .frame(width: 18, alignment: .leading)
                                     VStack(alignment: .leading, spacing: 1) {
-                                        Text(lang.t(ex.name))
+                                        Text(ex.name)
                                             .font(.caption.weight(.semibold))
                                             .foregroundStyle(CaliTheme.fgStrong)
                                         if !ex.muscles.isEmpty {
-                                            Text(lang.t(ex.muscles))
+                                            Text(ex.muscles)
                                                 .font(.system(size: 10, weight: .medium))
                                                 .foregroundStyle(CaliTheme.gold)
                                         }
                                         if !ex.cue.isEmpty {
-                                            Text(lang.t(ex.cue))
+                                            Text(ex.cue)
                                                 .font(.system(size: 10.5))
                                                 .foregroundStyle(CaliTheme.fgDim)
                                         }
                                     }
                                     Spacer(minLength: 4)
-                                    Text("\(ex.sets) × \(lang.t(ex.target))")
+                                    Text("\(ex.sets) × \(ex.target)")
                                         .font(.caption2.weight(.semibold).monospacedDigit())
                                         .foregroundStyle(CaliTheme.todayBlue)
                                 }
@@ -1036,7 +1140,7 @@ struct GuidedWorkoutPane: View {
                             }
 
                             if !prog.progressionNote.isEmpty {
-                                Text("\(lang.t("Progressio")): \(lang.t(prog.progressionNote))")
+                                Text("Progressio: \(prog.progressionNote)")
                                     .font(.caption2)
                                     .foregroundStyle(CaliTheme.gold)
                                     .padding(.top, 4)

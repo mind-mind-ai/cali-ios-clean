@@ -411,6 +411,49 @@ enum AtlasCatalog {
     static var jumpRopeExercises: [AtlasExercise] {
         exercises.filter(\.isJumpRope)
     }
+
+    static func match(workoutExercise ex: WorkoutExercise) -> AtlasExercise {
+        let lowId = ex.id.lowercased()
+        let lowName = ex.name.lowercased()
+        if let exact = exercises.first(where: { $0.id.lowercased() == lowId || $0.name.lowercased() == lowName || $0.localizedName().lowercased() == lowName }) {
+            return exact
+        }
+        if let partial = exercises.first(where: {
+            $0.name.lowercased().contains(lowName) || lowName.contains($0.name.lowercased()) ||
+            $0.localizedName().lowercased().contains(lowName) || lowName.contains($0.localizedName().lowercased())
+        }) {
+            return partial
+        }
+        return AtlasExercise(
+            id: ex.id,
+            name: ex.name,
+            group: .core,
+            primary: [.abs],
+            secondary: [],
+            packages: [.home],
+            level: "Perus",
+            summary: ex.cue.isEmpty ? ex.muscles : ex.cue,
+            steps: ex.cue.isEmpty ? [] : [ex.cue],
+            tip: "",
+            icon: "figure.strengthtraining.functional",
+            poseAsset: MuscleGroup.core.poseAsset,
+            motionPresetId: "pushup"
+        )
+    }
+
+    static func alternative(for current: AtlasExercise, harder: Bool) -> AtlasExercise? {
+        let sameGroup = exercises.filter { $0.group == current.group && $0.id != current.id }
+        guard !sameGroup.isEmpty else { return nil }
+        let targetPool: [AtlasExercise]
+        if harder {
+            let skills = sameGroup.filter { $0.level == "Skill" || $0.level == "Lisäpaino" }
+            targetPool = skills.isEmpty ? sameGroup : skills
+        } else {
+            let basics = sameGroup.filter { $0.level == "Perus" || $0.level == "Liikkuvuus" }
+            targetPool = basics.isEmpty ? sameGroup : basics
+        }
+        return targetPool.randomElement()
+    }
 }
 
 // MARK: - Dedicated Persistent Jump Rope Timer Controller
@@ -950,6 +993,53 @@ struct MuscleAtlasView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CaliTheme.fgStrong)
                     Spacer()
+                    if !matched.isEmpty {
+                        Button {
+                            let picked = Array(matched.prefix(8))
+                            let wEx = picked.map { ex in
+                                WorkoutExercise(
+                                    id: ex.id,
+                                    name: ex.localizedName(lang.current),
+                                    phase: "main",
+                                    sets: 3,
+                                    target: "10–12",
+                                    restSeconds: 75,
+                                    muscles: ex.primary.map { lang.t($0.rawValue) }.joined(separator: ", "),
+                                    cue: ex.localizedSummary(lang.current)
+                                )
+                            }
+                            let prog = WorkoutProgram(
+                                id: "atlas-\(selectedMuscle.rawValue)",
+                                title: "\(lang.t(selectedMuscle.rawValue))",
+                                category: "full",
+                                level: "Oma",
+                                summary: "\(picked.count) \(lang.t("liikettä"))",
+                                exercises: wEx
+                            )
+                            guided.start(
+                                program: prog,
+                                isFreestyle: true,
+                                customTitle: prog.title,
+                                sound: timer.soundKind,
+                                volume: timer.soundVolume,
+                                ticks: timer.countdownTicks
+                            )
+                            mode = .packages
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                                Text(L("Aloita"))
+                                    .font(.caption.weight(.bold))
+                            }
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(CaliTheme.gold)
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
                     Text("\(matched.count) \(lang.t("kpl"))")
                         .font(.caption)
                         .foregroundStyle(CaliTheme.fgDim)
