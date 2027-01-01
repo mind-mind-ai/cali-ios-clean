@@ -899,6 +899,7 @@ struct GuidedWorkoutPane: View {
                     HStack(spacing: 8) {
                         Button {
                             guided.currentIndex = idx
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         } label: {
                             HStack(spacing: 8) {
                                 Circle()
@@ -916,6 +917,18 @@ struct GuidedWorkoutPane: View {
                                 Spacer(minLength: 4)
                             }
                             .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            inspectingExercise = AtlasCatalog.match(workoutExercise: ex)
+                        } label: {
+                            Image(systemName: "eye")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(CaliTheme.gold)
+                                .frame(width: 26, height: 26)
+                                .background(CaliTheme.card)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
                         }
                         .buttonStyle(.plain)
 
@@ -1111,32 +1124,45 @@ struct GuidedWorkoutPane: View {
 
                         VStack(alignment: .leading, spacing: 5) {
                             ForEach(Array(prog.exercises.enumerated()), id: \.element.id) { idx, ex in
-                                HStack(alignment: .top, spacing: 8) {
-                                    Text("\(idx + 1).")
-                                        .font(.caption2.weight(.bold).monospacedDigit())
-                                        .foregroundStyle(ex.phase == "warmup" ? CaliTheme.gold : CaliTheme.fgDim)
-                                        .frame(width: 18, alignment: .leading)
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(ex.name)
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(CaliTheme.fgStrong)
-                                        if !ex.muscles.isEmpty {
-                                            Text(ex.muscles)
-                                                .font(.system(size: 10, weight: .medium))
-                                                .foregroundStyle(CaliTheme.gold)
+                                Button {
+                                    inspectingExercise = AtlasCatalog.match(workoutExercise: ex)
+                                } label: {
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text("\(idx + 1).")
+                                            .font(.caption2.weight(.bold).monospacedDigit())
+                                            .foregroundStyle(ex.phase == "warmup" ? CaliTheme.gold : CaliTheme.fgDim)
+                                            .frame(width: 18, alignment: .leading)
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(ex.name)
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(CaliTheme.fgStrong)
+                                                .multilineTextAlignment(.leading)
+                                            if !ex.muscles.isEmpty {
+                                                Text(ex.muscles)
+                                                    .font(.system(size: 10, weight: .medium))
+                                                    .foregroundStyle(CaliTheme.gold)
+                                            }
+                                            if !ex.cue.isEmpty {
+                                                Text(ex.cue)
+                                                    .font(.system(size: 10.5))
+                                                    .foregroundStyle(CaliTheme.fgDim)
+                                                    .multilineTextAlignment(.leading)
+                                            }
                                         }
-                                        if !ex.cue.isEmpty {
-                                            Text(ex.cue)
-                                                .font(.system(size: 10.5))
+                                        Spacer(minLength: 4)
+                                        VStack(alignment: .trailing, spacing: 2) {
+                                            Text("\(ex.sets) × \(ex.target)")
+                                                .font(.caption2.weight(.semibold).monospacedDigit())
+                                                .foregroundStyle(CaliTheme.todayBlue)
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 9, weight: .semibold))
                                                 .foregroundStyle(CaliTheme.fgDim)
                                         }
                                     }
-                                    Spacer(minLength: 4)
-                                    Text("\(ex.sets) × \(ex.target)")
-                                        .font(.caption2.weight(.semibold).monospacedDigit())
-                                        .foregroundStyle(CaliTheme.todayBlue)
+                                    .padding(.vertical, 4)
+                                    .contentShape(Rectangle())
                                 }
-                                .padding(.vertical, 2)
+                                .buttonStyle(.plain)
                             }
 
                             if !prog.progressionNote.isEmpty {
