@@ -1423,9 +1423,25 @@ struct MuscleAtlasView: View {
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .strokeBorder(CaliTheme.gold.opacity(0.32), lineWidth: 0.8)
                             )
-                        Image(systemName: ex.icon)
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(CaliTheme.gold)
+                        if let thumbURL = URL(string: "https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@main/images/\(ex.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ex.id).webp") {
+                            AsyncImage(url: thumbURL) { phase in
+                                if let img = phase.image {
+                                    img
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 44, height: 44)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                } else {
+                                    Image(systemName: ex.icon)
+                                        .font(.system(size: 19, weight: .semibold))
+                                        .foregroundStyle(CaliTheme.gold)
+                                }
+                            }
+                        } else {
+                            Image(systemName: ex.icon)
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(CaliTheme.gold)
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: 3) {
