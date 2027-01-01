@@ -5,9 +5,12 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,3 +47,13 @@ jobs:
           name: CALI-ipa
           path: CALI.ipa
           retention-days: 30
+
+      - name: Publish Latest IPA Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest CALI.ipa --clobber
+          else
+            gh release create latest CALI.ipa --title "CALI Latest" --notes "Automated build from main"
+          fi
