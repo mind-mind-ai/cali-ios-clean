@@ -1017,37 +1017,7 @@ struct MuscleAtlasView: View {
                     Spacer()
                     if !matched.isEmpty {
                         Button {
-                            let picked = Array(matched.prefix(8))
-                            let wEx = picked.map { ex in
-                                WorkoutExercise(
-                                    id: ex.id,
-                                    name: ex.localizedName(lang.current),
-                                    muscles: ex.primary.map { lang.t($0.rawValue) }.joined(separator: ", "),
-                                    phase: "main",
-                                    sets: 3,
-                                    target: "10–12",
-                                    holdSeconds: 0,
-                                    restSeconds: 75,
-                                    cue: ex.localizedSummary(lang.current)
-                                )
-                            }
-                            let prog = WorkoutProgram(
-                                id: "atlas-\(selectedMuscle.rawValue)",
-                                title: "\(lang.t(selectedMuscle.rawValue))",
-                                category: "full",
-                                level: "Oma",
-                                summary: "\(picked.count) \(lang.t("liikettä"))",
-                                exercises: wEx
-                            )
-                            guided.start(
-                                program: prog,
-                                isFreestyle: true,
-                                customTitle: prog.title,
-                                sound: timer.sound,
-                                volume: timer.volume,
-                                ticks: timer.countdownTicks
-                            )
-                            mode = .packages
+                            startGuidedFromAtlas(title: lang.t(selectedMuscle.rawValue), exercises: Array(matched.prefix(8)))
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "play.fill")
@@ -1119,6 +1089,29 @@ struct MuscleAtlasView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
+                if !filtered.isEmpty {
+                    Button {
+                        startGuidedFromAtlas(title: lang.t(selectedGroup.rawValue), exercises: Array(filtered.prefix(8)))
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "play.fill")
+                                .font(.caption.weight(.bold))
+                            Text(lang.t("Aloita ohjattu treeni"))
+                                .font(.subheadline.weight(.bold))
+                            Spacer()
+                            Text("\(filtered.count) \(lang.t("liikettä"))")
+                                .font(.caption)
+                                .foregroundStyle(CaliTheme.fgDim)
+                        }
+                        .foregroundStyle(CaliTheme.gold)
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .background(CaliTheme.gold.opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(CaliTheme.gold.opacity(0.45), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 ForEach(filtered) { ex in
                     exerciseRow(ex)
                 }
