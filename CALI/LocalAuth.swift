@@ -4,6 +4,7 @@ import LocalAuthentication
 import Security
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // MARK: - Local Account Model & Secure Keychain + PBKDF2 Storage
 
@@ -221,6 +222,8 @@ struct LocalAuthView: View {
     @State private var enableBiometricsOnSignUp = true
     @State private var didAttemptAutoBiometric = false
     @State private var showForgotSheet = false
+    @State private var showRestoreImporter = false
+    @State private var restoreBanner = ""
     @State private var showLanguageSheet = false
 
     var body: some View {
@@ -315,6 +318,30 @@ struct LocalAuthView: View {
                     .buttonStyle(.plain)
                 }
 
+                Button {
+                    showRestoreImporter = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.down.doc.fill")
+                            .font(.caption.weight(.semibold))
+                        Text(lang.t("Palauta tiedot varmuuskopiosta (.json)"))
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(CaliTheme.fgStrong)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(CaliTheme.card2)
+                    .clipShape(Capsule(style: .continuous))
+                    .overlay(Capsule(style: .continuous).strokeBorder(CaliTheme.border, lineWidth: 0.9))
+                }
+                .buttonStyle(.plain)
+
+                if !restoreBanner.isEmpty {
+                    Text(restoreBanner)
+                        .font(.caption)
+                        .foregroundStyle(CaliTheme.doneCircle)
+                        .multilineTextAlignment(.center)
+                }
+
                 Spacer(minLength: 20)
             }
             .padding(.horizontal, 18)
@@ -326,9 +353,30 @@ struct LocalAuthView: View {
             if identifier.isEmpty, let last = store.lastSignedInUsername {
                 identifier = last
             }
-            if store.canUseBiometricUnlock && !didAttemptAutoBiometric {
+            if store.suppressAutoBiometricOnce {
+                store.suppressAutoBiometricOnce = false
+                didAttemptAutoBiometric = true
+            } else if store.canUseBiometricUnlock && !didAttemptAutoBiometric {
                 didAttemptAutoBiometric = true
                 Task { await store.loginWithBiometrics() }
+            }
+        }
+        .fileImporter(isPresented: $showRestoreImporter, allowedContentTypes: [.json]) { result in
+            switch result {
+            case .success(let url):
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                if let data = try? Data(contentsOf: url) {
+                    if let err = store.importBackupJSON(data) {
+                        store.authError = err
+                    } else {
+                        restoreBanner = lang.t("Tiedot palautettu varmuuskopiosta ✓")
+                    }
+                } else {
+                    store.authError = lang.t("Varmuuskopiotiedosto (.json) ei kelpaa.")
+                }
+            case .failure:
+                break
             }
         }
         .sheet(isPresented: $showForgotSheet) {

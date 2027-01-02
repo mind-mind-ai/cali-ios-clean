@@ -8,6 +8,7 @@ import WidgetKit
 final class CaliStore: ObservableObject {
     @Published var state: CaliState = CaliState.freshDefault()
     @Published var isAuthenticated: Bool = false
+    var suppressAutoBiometricOnce: Bool = false
     @Published var currentUser: LocalUserRecord? = nil
     @Published var authError: String = ""
     @Published var hasAnyAccounts: Bool = false
@@ -258,6 +259,7 @@ final class CaliStore: ObservableObject {
 
         photoMemCache.removeAllObjects()
         currentUser = nil
+        suppressAutoBiometricOnce = true
         isAuthenticated = false
         authError = ""
         state = CaliState.freshDefault()
@@ -442,6 +444,7 @@ final class CaliStore: ObservableObject {
         lastSignedInUsername = vault.users.first?.username
         photoMemCache.removeAllObjects()
         currentUser = nil
+        suppressAutoBiometricOnce = true
         isAuthenticated = false
         state = CaliState.freshDefault()
         if let defaults = UserDefaults(suiteName: CaliConstants.appGroupID) {
