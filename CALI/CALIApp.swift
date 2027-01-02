@@ -9,7 +9,7 @@ enum MainTab: String, CaseIterable {
         case .calendar: "calendar"
         case .skills: "scope"
         case .timer: "timer"
-        case .media: "list.bullet.rectangle.portrait"
+        case .media: "photo.on.rectangle.angled"
         case .stats: "chart.bar.xaxis"
         }
     }
@@ -19,7 +19,7 @@ enum MainTab: String, CaseIterable {
         case .calendar: "Kalenteri"
         case .skills: "Taidot"
         case .timer: "Ajastin"
-        case .media: "Ohjelmat"
+        case .media: "Kuvat"
         case .stats: "Tilastot"
         }
     }
@@ -74,6 +74,9 @@ struct RootContainerView: View {
         ZStack {
             CaliTheme.bg.ignoresSafeArea()
 
+            if !store.isAuthenticated {
+                LocalAuthView()
+            } else {
             ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
                     topBar
@@ -105,6 +108,7 @@ struct RootContainerView: View {
                     liquidGlassDock
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
+            }
             }
         
         }
